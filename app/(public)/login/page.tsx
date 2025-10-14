@@ -5,7 +5,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col lg:flex-row">
       {/* Left Side - Kalam Branding */}
-      <div className="flex-1 bg-gradient-to-br from-[#3f51b5] to-[#13538a] p-4 sm:p-6 lg:p-12 flex flex-col justify-center">
+      <div className="flex-1 bg-[#13538a] p-4 sm:p-6 lg:p-12 flex flex-col justify-center">
         <div className="max-w-md mx-auto lg:mx-0">
           {/* Logo */}
           <div className="mb-4 lg:mb-8 text-center lg:text-left">

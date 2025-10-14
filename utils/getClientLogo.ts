@@ -1,0 +1,12 @@
+// utils/getClientLogo.ts
+export const getClientLogo = () => {
+  const client = process.env.NEXT_PUBLIC_CLIENT?.toLowerCase();
+
+  const logos: Record<string, string> = {
+    care: "/images/cares-logo.png",
+    arcus: "/images/arcus-logo.png",
+    kalam: "/images/kalam-logo.png",
+  };
+
+  return logos[client ?? ""] || "/images/cares-logo.png";
+};

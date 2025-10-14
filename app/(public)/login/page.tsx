@@ -1,4 +1,4 @@
-import { LoginForm } from "@/components/login-form"
+import { LoginForm } from "@/components/login/login-form"
 import { Shield, BarChart3, Users, Clock } from "lucide-react"
 
 export default function LoginPage() {

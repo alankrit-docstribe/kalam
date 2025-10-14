@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
-
+import Navbar from "../components/navigation/Navbar"
+import Sidebar from "../components/navigation/Sidebar"
+import MobileBottomBar from "../components/navigation/mobile/MobileBottomBar"
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -28,7 +30,36 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <Providers>{children}</Providers>
+
+        <Providers>
+          {/* Desktop Navbar */}
+          <header className="hidden md:block">
+            <Navbar />
+          </header>
+
+          {/* Mobile Navbar */}
+          <header className="md:hidden fixed top-0 left-0 w-full z-50">
+            <Navbar />
+          </header>
+
+          <div className="flex pt-14 md:pt-0">
+            {/* Sidebar (desktop) */}
+            <aside className="hidden md:block w-64 h-screen border-r fixed">
+              <Sidebar />
+            </aside>
+
+            {/* PAGE CONTENT */}
+            <main className="flex-1 md:ml-64 p-4">
+              {children}
+            </main>
+          </div>
+
+          {/* Mobile Bottom Navbar */}
+          <footer className="md:hidden fixed bottom-0 left-0 w-full z-50">
+            <MobileBottomBar />
+          </footer>
+        </Providers>
+
       </body>
     </html>
   );

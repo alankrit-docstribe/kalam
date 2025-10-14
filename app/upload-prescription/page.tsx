@@ -1,0 +1,127 @@
+"use client"
+
+import { useState } from "react"
+import { Camera, Upload } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { PrescriptionUploadModal } from "../../components/upload-prescription/prescription-upload-modal"
+import { PrescriptionList } from "../../components/upload-prescription/prescription-list"
+
+export default function PrescriptionsPage() {
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+
+  const handleCameraClick = () => {
+    const input = document.createElement("input")
+    input.type = "file"
+    input.accept = "image/*"
+    input.capture = "environment"
+    input.multiple = true
+    input.onchange = (e) => {
+      const files = Array.from((e.target as HTMLInputElement).files || [])
+      if (files.length > 0) {
+        setSelectedFiles(files)
+        setIsModalOpen(true)
+      }
+    }
+    input.click()
+  }
+
+  const handleUploadClick = () => {
+    const input = document.createElement("input")
+    input.type = "file"
+    input.accept = "image/*"
+    input.multiple = true
+    input.onchange = (e) => {
+      const files = Array.from((e.target as HTMLInputElement).files || [])
+      if (files.length > 0) {
+        setSelectedFiles(files)
+        setIsModalOpen(true)
+      }
+    }
+    input.click()
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto">
+        {/* Page Header */}
+        <header className="bg-white border-b border-gray-200 px-4 lg:px-8 py-4 lg:py-6">
+          <div>
+            <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Prescriptions</h1>
+            <p className="text-sm text-gray-500 mt-1">Manage and track prescription uploads</p>
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className="px-4 lg:px-8 py-6">
+          {/* Status Cards */}
+          <div className="mb-6">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-6">
+              <div className="bg-white border border-gray-200 rounded-lg p-4 lg:p-6 text-center shadow-sm">
+                <div className="text-2xl lg:text-4xl font-bold text-[#2563eb]">6</div>
+                <div className="text-xs lg:text-sm text-gray-600 mt-1 lg:mt-2">Scanned</div>
+              </div>
+              <div className="bg-white border border-gray-200 rounded-lg p-4 lg:p-6 text-center shadow-sm">
+                <div className="text-2xl lg:text-4xl font-bold text-orange-500">0</div>
+                <div className="text-xs lg:text-sm text-gray-600 mt-1 lg:mt-2">Processing</div>
+              </div>
+              <div className="bg-white border border-gray-200 rounded-lg p-4 lg:p-6 text-center shadow-sm">
+                <div className="text-2xl lg:text-4xl font-bold text-green-600">6</div>
+                <div className="text-xs lg:text-sm text-gray-600 mt-1 lg:mt-2">Completed</div>
+              </div>
+              <div className="hidden lg:block bg-white border border-gray-200 rounded-lg p-6 text-center shadow-sm">
+                <div className="text-4xl font-bold text-purple-600">12</div>
+                <div className="text-sm text-gray-600 mt-2">Total Today</div>
+              </div>
+              <div className="hidden lg:block bg-white border border-gray-200 rounded-lg p-6 text-center shadow-sm">
+                <div className="text-4xl font-bold text-blue-600">2</div>
+                <div className="text-sm text-gray-600 mt-2">Pending Review</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Capture Prescription Box */}
+          <div className="mb-6">
+            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 lg:p-8 text-center bg-white hover:border-[#103a6d] transition-colors">
+              <div className="flex justify-center mb-4">
+                <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center">
+                  <Camera className="w-8 h-8 text-[#103a6d]" />
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Capture Prescription</h3>
+              <div className="flex items-center justify-center gap-4">
+                <Button
+                  onClick={handleCameraClick}
+                  className="bg-[#103a6d] hover:bg-[#2d4a6f] text-white px-8"
+                >
+                  <Camera className="w-4 h-4 mr-2" />
+                  Camera
+                </Button>
+                <Button
+                  onClick={handleUploadClick}
+                  className="bg-[#103a6d] hover:bg-[#2d4a6f] text-white px-8"
+                >
+                  <Upload className="w-4 h-4 mr-2" />
+                  Upload
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Prescription List */}
+          <PrescriptionList />
+        </main>
+      </div>
+
+      {/* Upload Modal */}
+      <PrescriptionUploadModal
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false)
+          setSelectedFiles([])
+        }}
+        selectedFiles={selectedFiles}
+      />
+    </div>
+  )
+}

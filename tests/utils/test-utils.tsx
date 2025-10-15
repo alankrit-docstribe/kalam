@@ -1,6 +1,7 @@
 import { ReactElement } from 'react'
 import { render, RenderOptions } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AuthProvider } from '@/lib/context/auth-context'
 
 // Create a custom render function that includes providers
 function createTestQueryClient() {
@@ -25,7 +26,9 @@ function AllTheProviders({ children }: AllTheProvidersProps) {
 
   return (
     <QueryClientProvider client={testQueryClient}>
-      {children}
+      <AuthProvider>
+        {children}
+      </AuthProvider>
     </QueryClientProvider>
   )
 }
@@ -35,5 +38,19 @@ const customRender = (
   options?: Omit<RenderOptions, 'wrapper'>,
 ) => render(ui, { wrapper: AllTheProviders, ...options })
 
+// Helper to render without AuthProvider (for isolated auth tests)
+const renderWithoutAuth = (
+  ui: ReactElement,
+  options?: Omit<RenderOptions, 'wrapper'>,
+) => {
+  const testQueryClient = createTestQueryClient()
+  const Wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={testQueryClient}>
+      {children}
+    </QueryClientProvider>
+  )
+  return render(ui, { wrapper: Wrapper, ...options })
+}
+
 export * from '@testing-library/react'
-export { customRender as render, createTestQueryClient }
+export { customRender as render, renderWithoutAuth, createTestQueryClient }

@@ -1,4 +1,17 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kalaam Frontend
+
+Healthcare coordination platform built with Next.js.
+
+## 📚 Documentation
+
+**→ [View Complete Documentation](docs/README.md)**
+
+### Quick Links
+- 🔐 **[Authentication System](docs/auth/README.md)** - Complete auth documentation
+- 🚀 **[Getting Started with Auth](docs/auth/01-GETTING_STARTED.md)** - Quick start guide
+- 📖 **[Usage Guide](docs/auth/02-USAGE_GUIDE.md)** - Code examples and patterns
+
+---
 
 ## Getting Started
 

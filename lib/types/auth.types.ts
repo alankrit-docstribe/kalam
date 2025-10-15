@@ -1,0 +1,117 @@
+// User types (from /users/me endpoint)
+export interface User {
+  created_at: string;
+  department_id: string;
+  email: string;
+  first_name: string;
+  is_active: boolean;
+  is_verified: boolean;
+  last_login: string;
+  last_name: string;
+  phone: string;
+  role_id: string;
+  updated_at: string;
+  username: string;
+}
+
+// Token types (from login and refresh endpoints)
+export interface AuthToken {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+  user_id: string;
+}
+
+// Refresh token response (from /auth/refresh endpoint)
+export interface RefreshTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+  user_id: string;
+}
+
+// Workflow types
+export interface SubStatus {
+  key: string;
+  display_name: string;
+}
+
+export interface StatusConfig {
+  key: string;
+  display_name: string;
+  is_primary: boolean;
+  allowed_transitions: string[];
+  sub_statuses: SubStatus[];
+}
+
+export interface BucketConfig {
+  order: number;
+  name: string;
+  key: string;
+  is_visible: boolean;
+  is_enabled: boolean;
+}
+
+export interface Workflow {
+  workflow_name: string;
+  display_name: string;
+  category: string;
+  bucket_config: BucketConfig[];
+  status_config: StatusConfig[];
+}
+
+// Form field types (for future use)
+export interface FormField {
+  // Define based on actual structure when available
+  [key: string]: any;
+}
+
+// Login user response (different from /users/me)
+export interface LoginUser {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  is_active: boolean;
+  role: string;
+  permissions: string[];
+  last_login: string;
+}
+
+// Complete login response
+export interface LoginResponse {
+  data: {
+    user: LoginUser;
+    token: AuthToken;
+    last_login: string;
+    client: string;
+    verification_fields: FormField[];
+    upload_form_fields: FormField[];
+    feature_flags: string[];
+    workflows_enabled: Workflow[];
+    permissions: string[];
+    centers: string[];
+  };
+}
+
+// User session (what we store in context)
+// Can use either LoginUser or User depending on source
+export interface UserSession {
+  user: LoginUser | User;
+  permissions: string[];
+  client: string;
+  centers: string[];
+  feature_flags: string[];
+}
+
+// App configuration (what we cache)
+export interface AppConfig {
+  workflows: Workflow[];
+  verification_fields: FormField[];
+  upload_form_fields: FormField[];
+  feature_flags: string[];
+  cachedAt: number; // timestamp
+  version?: string; // for cache invalidation
+}

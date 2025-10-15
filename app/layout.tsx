@@ -1,17 +1,15 @@
+
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
 import Navbar from "../components/navigation/Navbar"
 import Sidebar from "../components/navigation/Sidebar"
+import LayoutWrapper from "../components/navigation/LayoutWrapper"
 import MobileBottomBar from "../components/navigation/mobile/MobileBottomBar"
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+import MobileNavbar from "../components/navigation/mobile/MobileNavbar"
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -28,7 +26,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${inter.variable} antialiased`}
       >
 
         <Providers>
@@ -37,21 +35,17 @@ export default function RootLayout({
             <Navbar />
           </header>
 
-          {/* Mobile Navbar */}
-          <header className="md:hidden fixed top-0 left-0 w-full z-50">
-            <Navbar />
-          </header>
+          {/* Mobile Navigation - Draggable Hamburger Menu */}
+          <MobileNavbar />
 
-          <div className="flex pt-14 md:pt-0">
-            {/* Sidebar (desktop) */}
-            <aside className="hidden md:block w-64 h-screen border-r fixed">
-              <Sidebar />
-            </aside>
+          <div className="flex md:pt-0">
+            {/* Always visible sidebar (desktop) - positioned below navbar */}
+            <Sidebar />
 
-            {/* PAGE CONTENT */}
-            <main className="flex-1 md:ml-64 p-4">
+            {/* PAGE CONTENT - dynamically adjusts based on sidebar state */}
+            <LayoutWrapper>
               {children}
-            </main>
+            </LayoutWrapper>
           </div>
 
           {/* Mobile Bottom Navbar */}

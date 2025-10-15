@@ -2,35 +2,40 @@
 
 import { useAuthStore } from "@/stores/authStore";
 import { Button } from "@/components/ui/button";
-import { Menu, Bell, User } from "lucide-react";
-import { useState } from "react";
+import { useUI } from "@/stores/ui"
+import { sidebarNavigationItems } from "@/lib/navigation-config"
 
-interface NavbarProps {
-  onMenuClick: () => void;
-}
-
-export default function Navbar({ onMenuClick }: NavbarProps) {
+export default function Navbar() {
   const { user, logout } = useAuthStore();
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const { sidebarOpen, setSidebarOpen } = useUI()
+
 
   return (
     <div>
-      <nav className="hidden md:block sticky top-0 z-50 bg-primary text-primary-foreground">
-        <div className="px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
-          {/* Left Section - Hamburger and Branding */}
+      <nav className="hidden md:block sticky top-12 z-50 bg-primary text-primary-foreground">
+        <div className="px-2 lg:px-4 py-2.5 flex items-center justify-between gap-4">
+          {/* Left Section - Sidebar Toggle and Branding */}
           <div className="flex items-center gap-3">
+            {/* Sidebar toggle button */}
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 hover:bg-primary-foreground/10 rounded-md transition-colors"
-              aria-label="Toggle sidebar"
+              className="flex items-center justify-center p-2 hover:bg-primary-foreground/10 rounded-md transition-colors"
+              aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M3 12h18M3 6h18M3 18h18" />
-              </svg>
+              {sidebarOpen ? (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  <line x1="9" y1="3" x2="9" y2="21" />
+                  <path d="M14 10l-3 2 3 2" />
+                </svg>
+              ) : (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  <line x1="9" y1="3" x2="9" y2="21" />
+                  <path d="M6 10l3 2-3 2" />
+                </svg>
+              )}
             </button>
-            <div className="flex items-center justify-center w-8 h-8 bg-primary-foreground/10 rounded">
-              <span className="text-sm font-bold">K</span>
-            </div>
             <div className="flex flex-col">
               <span className="text-base font-semibold leading-tight">Kalaam</span>
               <span className="text-[10px] text-primary-foreground/70 leading-tight">by docscribe</span>
@@ -46,6 +51,17 @@ export default function Navbar({ onMenuClick }: NavbarProps) {
             >
               Main Branch
             </Button>
+            {/* Quick nav icons from the sidebar (first 3) */}
+            <div className="hidden lg:flex items-center gap-2 ml-2">
+              {sidebarNavigationItems.slice(0, 3).map((item) => {
+                const Icon = item.icon
+                return (
+                  <button key={item.title} title={item.title} className="p-2 hover:bg-primary-foreground/10 rounded-md transition-colors">
+                    <Icon size={16} />
+                  </button>
+                )
+              })}
+            </div>
             <div className="flex-1 relative">
               <svg
                 width="16"

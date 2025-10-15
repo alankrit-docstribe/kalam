@@ -1,15 +1,15 @@
+
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+import Navbar from "../components/navigation/Navbar"
+import Sidebar from "../components/navigation/Sidebar"
+import LayoutWrapper from "../components/navigation/LayoutWrapper"
+import MobileBottomBar from "../components/navigation/mobile/MobileBottomBar"
+import MobileNavbar from "../components/navigation/mobile/MobileNavbar"
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -26,9 +26,34 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${inter.variable} antialiased`}
       >
-        <Providers>{children}</Providers>
+
+        <Providers>
+          {/* Desktop Navbar */}
+          <header className="hidden md:block">
+            <Navbar />
+          </header>
+
+          {/* Mobile Navigation - Draggable Hamburger Menu */}
+          <MobileNavbar />
+
+          <div className="flex md:pt-0">
+            {/* Always visible sidebar (desktop) - positioned below navbar */}
+            <Sidebar />
+
+            {/* PAGE CONTENT - dynamically adjusts based on sidebar state */}
+            <LayoutWrapper>
+              {children}
+            </LayoutWrapper>
+          </div>
+
+          {/* Mobile Bottom Navbar */}
+          <footer className="md:hidden fixed bottom-0 left-0 w-full z-50">
+            <MobileBottomBar />
+          </footer>
+        </Providers>
+
       </body>
     </html>
   );

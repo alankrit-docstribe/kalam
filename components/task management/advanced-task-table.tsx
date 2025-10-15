@@ -1,0 +1,539 @@
+"use client"
+
+import * as React from "react"
+import { cn } from "@/lib/utils"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Settings2,
+  Download,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Maximize2,
+  Minimize2,
+  Save,
+  Filter,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu"
+import { MultiSelect, type MultiSelectOption } from "@/components/ui/multi-select"
+import { Input } from "@/components/ui/input"
+
+export type TaskData = {
+  id: string
+  riskLevel: "High Risk" | "Rising Risk" | "Medium Risk" | "Low Risk"
+  status: "Not Worked" | "Worked" | "Completed"
+  taskCount: number
+  name: string
+  age: number
+  gender: "Male" | "Female"
+  patientId: string
+  phone?: string
+  specialty: string
+  diseaseCohort: string
+  patientTrajectory: string
+  patientTimeline: string
+  doctor: string
+  lastVisit: string
+}
+
+type SortDirection = "asc" | "desc" | null
+type Density = "compact" | "comfortable" | "spacious"
+
+type ColumnDef = {
+  id: string
+  label: string
+  width: number
+  visible: boolean
+  sortable: boolean
+  filterable?: boolean
+}
+
+const DEFAULT_COLUMNS: ColumnDef[] = [
+  { id: "name", label: "Patient Name", width: 200, visible: true, sortable: true, filterable: true },
+  { id: "patientId", label: "ID", width: 100, visible: true, sortable: true, filterable: true },
+  { id: "phone", label: "Phone", width: 130, visible: true, sortable: false, filterable: true },
+  { id: "age", label: "Age/Gender", width: 110, visible: true, sortable: true },
+  { id: "riskLevel", label: "Risk", width: 110, visible: true, sortable: true, filterable: true },
+  { id: "status", label: "Status", width: 110, visible: true, sortable: true, filterable: true },
+  { id: "taskCount", label: "Tasks", width: 80, visible: true, sortable: true },
+  { id: "specialty", label: "Specialty", width: 140, visible: true, sortable: true, filterable: true },
+  { id: "diseaseCohort", label: "Disease Cohort", width: 160, visible: false, sortable: true, filterable: true },
+  { id: "patientTrajectory", label: "Trajectory", width: 120, visible: false, sortable: true, filterable: true },
+  { id: "patientTimeline", label: "Timeline", width: 120, visible: false, sortable: true, filterable: true },
+  { id: "doctor", label: "Doctor", width: 160, visible: true, sortable: true, filterable: true },
+  { id: "lastVisit", label: "Last Visit", width: 120, visible: true, sortable: true },
+]
+
+interface AdvancedTaskTableProps {
+  tasks: TaskData[]
+}
+
+export default function AdvancedTaskTable({ tasks }: AdvancedTaskTableProps) {
+  const [columns, setColumns] = React.useState<ColumnDef[]>(DEFAULT_COLUMNS)
+  const [sortColumn, setSortColumn] = React.useState<string | null>(null)
+  const [sortDirection, setSortDirection] = React.useState<SortDirection>(null)
+  const [density, setDensity] = React.useState<Density>("comfortable")
+  const [selectedRows, setSelectedRows] = React.useState<Set<string>>(new Set())
+  const [searchQuery, setSearchQuery] = React.useState("")
+
+  // Filters
+  const [riskFilters, setRiskFilters] = React.useState<string[]>([])
+  const [statusFilters, setStatusFilters] = React.useState<string[]>([])
+  const [specialtyFilters, setSpecialtyFilters] = React.useState<string[]>([])
+  const [doctorFilters, setDoctorFilters] = React.useState<string[]>([])
+
+  // Get unique values for filters
+  const uniqueRisks: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.riskLevel))).map(r => ({
+    label: r,
+    value: r,
+  }))
+
+  const uniqueStatuses: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.status))).map(s => ({
+    label: s,
+    value: s,
+  }))
+
+  const uniqueSpecialties: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.specialty))).map(s => ({
+    label: s,
+    value: s,
+  }))
+
+  const uniqueDoctors: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.doctor))).map(d => ({
+    label: d,
+    value: d,
+  }))
+
+  // Filtering logic
+  const filteredTasks = React.useMemo(() => {
+    return tasks.filter(task => {
+      // Search filter
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase()
+        const matchesSearch =
+          task.name.toLowerCase().includes(query) ||
+          task.patientId.toLowerCase().includes(query) ||
+          task.phone?.toLowerCase().includes(query) ||
+          task.specialty.toLowerCase().includes(query) ||
+          task.doctor.toLowerCase().includes(query)
+
+        if (!matchesSearch) return false
+      }
+
+      // Multi-select filters
+      if (riskFilters.length > 0 && !riskFilters.includes(task.riskLevel)) return false
+      if (statusFilters.length > 0 && !statusFilters.includes(task.status)) return false
+      if (specialtyFilters.length > 0 && !specialtyFilters.includes(task.specialty)) return false
+      if (doctorFilters.length > 0 && !doctorFilters.includes(task.doctor)) return false
+
+      return true
+    })
+  }, [tasks, searchQuery, riskFilters, statusFilters, specialtyFilters, doctorFilters])
+
+  // Sorting logic
+  const sortedTasks = React.useMemo(() => {
+    if (!sortColumn || !sortDirection) return filteredTasks
+
+    return [...filteredTasks].sort((a, b) => {
+      const aValue = a[sortColumn as keyof TaskData]
+      const bValue = b[sortColumn as keyof TaskData]
+
+      if (aValue === undefined || bValue === undefined) return 0
+
+      if (typeof aValue === "string" && typeof bValue === "string") {
+        return sortDirection === "asc"
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue)
+      }
+
+      if (typeof aValue === "number" && typeof bValue === "number") {
+        return sortDirection === "asc" ? aValue - bValue : bValue - aValue
+      }
+
+      return 0
+    })
+  }, [filteredTasks, sortColumn, sortDirection])
+
+  const handleSort = (columnId: string) => {
+    if (sortColumn === columnId) {
+      if (sortDirection === "asc") {
+        setSortDirection("desc")
+      } else if (sortDirection === "desc") {
+        setSortDirection(null)
+        setSortColumn(null)
+      }
+    } else {
+      setSortColumn(columnId)
+      setSortDirection("asc")
+    }
+  }
+
+  const toggleColumn = (columnId: string) => {
+    setColumns(cols =>
+      cols.map(col =>
+        col.id === columnId ? { ...col, visible: !col.visible } : col
+      )
+    )
+  }
+
+  const toggleAllRows = () => {
+    if (selectedRows.size === sortedTasks.length) {
+      setSelectedRows(new Set())
+    } else {
+      setSelectedRows(new Set(sortedTasks.map(t => t.id)))
+    }
+  }
+
+  const toggleRow = (id: string) => {
+    const newSelected = new Set(selectedRows)
+    if (newSelected.has(id)) {
+      newSelected.delete(id)
+    } else {
+      newSelected.add(id)
+    }
+    setSelectedRows(newSelected)
+  }
+
+  const exportToCSV = () => {
+    const visibleColumns = columns.filter(col => col.visible)
+    const headers = visibleColumns.map(col => col.label).join(",")
+    const rows = sortedTasks.map(task =>
+      visibleColumns.map(col => {
+        const value = task[col.id as keyof TaskData]
+        return typeof value === "string" ? `"${value}"` : value
+      }).join(",")
+    )
+    const csv = [headers, ...rows].join("\n")
+    const blob = new Blob([csv], { type: "text/csv" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `tasks-${new Date().toISOString().split("T")[0]}.csv`
+    a.click()
+  }
+
+  const resetFilters = () => {
+    setRiskFilters([])
+    setStatusFilters([])
+    setSpecialtyFilters([])
+    setDoctorFilters([])
+    setSearchQuery("")
+  }
+
+  const getRiskColor = (risk: string) => {
+    switch (risk) {
+      case "High Risk":
+        return "bg-red-100 text-red-700 border-red-300"
+      case "Rising Risk":
+        return "bg-orange-100 text-orange-700 border-orange-300"
+      case "Medium Risk":
+        return "bg-yellow-100 text-yellow-700 border-yellow-300"
+      case "Low Risk":
+        return "bg-green-100 text-green-700 border-green-300"
+      default:
+        return "bg-gray-100 text-gray-700 border-gray-300"
+    }
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "Not Worked":
+        return "bg-red-100 text-red-700"
+      case "Worked":
+        return "bg-blue-100 text-blue-700"
+      case "Completed":
+        return "bg-green-100 text-green-700"
+      default:
+        return "bg-gray-100 text-gray-700"
+    }
+  }
+
+  const densityMap = {
+    compact: { padding: "px-2 py-1", text: "text-xs" },
+    comfortable: { padding: "px-3 py-2.5", text: "text-sm" },
+    spacious: { padding: "px-4 py-4", text: "text-sm" },
+  }
+
+  const visibleColumns = columns.filter(col => col.visible)
+  const hasActiveFilters = riskFilters.length > 0 || statusFilters.length > 0 ||
+    specialtyFilters.length > 0 || doctorFilters.length > 0 || searchQuery
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Toolbar - Single Line */}
+      <div className="flex items-center gap-2 p-3 bg-muted/30 rounded-lg border border-border flex-wrap">
+        {/* Search */}
+        <div className="flex-1 min-w-[200px] max-w-[300px]">
+          <Input
+            placeholder="Search patients, ID, phone, doctor..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-9"
+          />
+        </div>
+
+        {/* Filters */}
+        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Filter className="h-3.5 w-3.5" />
+        </div>
+
+        <MultiSelect
+          options={uniqueRisks}
+          selected={riskFilters}
+          onChange={setRiskFilters}
+          placeholder="Risk"
+          className="w-[140px]"
+        />
+
+        <MultiSelect
+          options={uniqueStatuses}
+          selected={statusFilters}
+          onChange={setStatusFilters}
+          placeholder="Status"
+          className="w-[140px]"
+        />
+
+        <MultiSelect
+          options={uniqueSpecialties}
+          selected={specialtyFilters}
+          onChange={setSpecialtyFilters}
+          placeholder="Specialty"
+          className="w-[140px]"
+        />
+
+        <MultiSelect
+          options={uniqueDoctors}
+          selected={doctorFilters}
+          onChange={setDoctorFilters}
+          placeholder="Doctor"
+          className="w-[140px]"
+        />
+
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-9 px-2">
+            Clear
+          </Button>
+        )}
+
+        {/* Divider */}
+        <div className="h-6 w-px bg-border mx-1" />
+
+        {/* Stats */}
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span>
+            <strong className="text-foreground">{sortedTasks.length}</strong>/{tasks.length}
+          </span>
+          {selectedRows.size > 0 && (
+            <span>
+              <strong className="text-foreground">{selectedRows.size}</strong> selected
+            </span>
+          )}
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-2 ml-auto">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={exportToCSV}
+            className="gap-2 h-9"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export
+          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2 h-9">
+                <Settings2 className="h-3.5 w-3.5" />
+                Columns
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-[200px]">
+              <DropdownMenuLabel>Toggle Columns</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {columns.map(column => (
+                <DropdownMenuCheckboxItem
+                  key={column.id}
+                  checked={column.visible}
+                  onCheckedChange={() => toggleColumn(column.id)}
+                >
+                  {column.label}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="w-full overflow-auto border border-border rounded-lg bg-background shadow-sm">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/50 border-b border-border sticky top-0 z-10">
+            <tr>
+              <th className="w-[40px] px-3 py-3 border-r border-border">
+                <Checkbox
+                  checked={selectedRows.size === sortedTasks.length && sortedTasks.length > 0}
+                  onCheckedChange={toggleAllRows}
+                />
+              </th>
+              {visibleColumns.map(column => (
+                <th
+                  key={column.id}
+                  style={{ width: column.width }}
+                  className={cn(
+                    "px-3 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border last:border-r-0",
+                    column.sortable && "cursor-pointer hover:bg-muted/80 select-none"
+                  )}
+                  onClick={() => column.sortable && handleSort(column.id)}
+                >
+                  <div className="flex items-center gap-2">
+                    <span>{column.label}</span>
+                    {column.sortable && (
+                      <span className="ml-auto">
+                        {sortColumn === column.id ? (
+                          sortDirection === "asc" ? (
+                            <ArrowUp className="h-3 w-3" />
+                          ) : (
+                            <ArrowDown className="h-3 w-3" />
+                          )
+                        ) : (
+                          <ArrowUpDown className="h-3 w-3 opacity-30" />
+                        )}
+                      </span>
+                    )}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {sortedTasks.map((task, index) => (
+              <tr
+                key={task.id}
+                className={cn(
+                  "hover:bg-muted/30 transition-colors",
+                  index % 2 === 0 ? "bg-background" : "bg-muted/10",
+                  selectedRows.has(task.id) && "bg-primary/5"
+                )}
+              >
+                <td className={cn(densityMap[density].padding, "border-r border-border")}>
+                  <Checkbox
+                    checked={selectedRows.has(task.id)}
+                    onCheckedChange={() => toggleRow(task.id)}
+                  />
+                </td>
+                {visibleColumns.map(column => (
+                  <td
+                    key={column.id}
+                    className={cn(
+                      densityMap[density].padding,
+                      densityMap[density].text,
+                      "border-r border-border last:border-r-0"
+                    )}
+                  >
+                    {column.id === "patientId" && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-primary/10 text-primary font-mono font-medium">
+                        {task.patientId}
+                      </span>
+                    )}
+                    {column.id === "name" && (
+                      <div className="font-medium text-foreground truncate" title={task.name}>
+                        {task.name}
+                      </div>
+                    )}
+                    {column.id === "age" && (
+                      <span className="text-muted-foreground">
+                        {task.age}y, {task.gender === "Male" ? "M" : "F"}
+                      </span>
+                    )}
+                    {column.id === "phone" && (
+                      <span className="font-mono text-muted-foreground">
+                        {task.phone || "N/A"}
+                      </span>
+                    )}
+                    {column.id === "riskLevel" && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border whitespace-nowrap",
+                          getRiskColor(task.riskLevel)
+                        )}
+                      >
+                        {task.riskLevel.replace(" Risk", "")}
+                      </span>
+                    )}
+                    {column.id === "status" && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap",
+                          getStatusColor(task.status)
+                        )}
+                      >
+                        {task.status}
+                      </span>
+                    )}
+                    {column.id === "taskCount" && (
+                      <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-semibold">
+                        {task.taskCount}
+                      </span>
+                    )}
+                    {column.id === "specialty" && (
+                      <span className="text-blue-600 hover:underline cursor-pointer truncate block" title={task.specialty}>
+                        {task.specialty}
+                      </span>
+                    )}
+                    {column.id === "diseaseCohort" && (
+                      <span className="truncate block" title={task.diseaseCohort}>
+                        {task.diseaseCohort}
+                      </span>
+                    )}
+                    {column.id === "patientTrajectory" && (
+                      <span className="truncate block" title={task.patientTrajectory}>
+                        {task.patientTrajectory}
+                      </span>
+                    )}
+                    {column.id === "patientTimeline" && (
+                      <span className="truncate block" title={task.patientTimeline}>
+                        {task.patientTimeline}
+                      </span>
+                    )}
+                    {column.id === "doctor" && (
+                      <span className="text-foreground truncate block" title={task.doctor}>
+                        {task.doctor}
+                      </span>
+                    )}
+                    {column.id === "lastVisit" && (
+                      <span className="text-muted-foreground font-medium">{task.lastVisit}</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {sortedTasks.length === 0 && (
+          <div className="py-12 text-center text-muted-foreground">
+            <p className="text-sm">No tasks found matching your criteria</p>
+            {hasActiveFilters && (
+              <Button variant="link" size="sm" onClick={resetFilters} className="mt-2">
+                Clear all filters
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

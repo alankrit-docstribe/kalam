@@ -100,7 +100,7 @@ export default function Navbar() {
                 <span className="text-sm font-medium leading-tight">Sarah Johnson</span>
                 <span className="text-[10px] text-primary-foreground/70 leading-tight">Care Coordinator</span>
               </div>
-              
+
               {/* Logout Button */}
               <Button
                 variant="ghost"

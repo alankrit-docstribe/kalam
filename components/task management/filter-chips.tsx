@@ -42,12 +42,12 @@ export default function FilterChips({
   const activeChip = chips.find(c => c.value === active)
 
   return (
-    <div className={cn("w-full bg-white px-4 py-2.5", className)}>
+    <div className={cn("w-full bg-white px-3 py-1.5", className)}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             className={cn(
-              "h-9 rounded-full border border-gray-300 bg-white px-4 text-xs font-semibold shadow-sm capitalize",
+              "h-8 rounded-full border border-gray-300 bg-white px-3 text-xs font-semibold shadow-sm capitalize",
               "hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/30",
               "flex items-center gap-2 transition-all"
             )}
@@ -59,7 +59,7 @@ export default function FilterChips({
                 {activeChip.count}
               </span>
             )}
-            <ChevronDown className="h-4 w-4 text-gray-600 shrink-0" />
+            <ChevronDown className="h-3 w-3 text-gray-600 shrink-0" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-[280px]">

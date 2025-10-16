@@ -8,35 +8,27 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Eye, EyeOff, User, Lock } from "lucide-react"
 import Image from "next/image"
-import { useAuthStore } from "@/stores/authStore"
+import { useAuth } from "@/lib/context/auth-context"
 import { getClientLogo } from "@/utils/getClientLogo";
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
-  const [username, setUsername] = useState("")
+  const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
 
-  const login = useAuthStore((state) => state.login)
+  const { login, isLoading } = useAuth()
   const router = useRouter()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
     setError("")
 
     try {
-      const success = await login(username, password)
-      if (success) {
-        router.push("/dashboard")
-      } else {
-        setError("Invalid credentials")
-      }
+      await login(email, password)
+      router.push("/upload-prescription") // Redirect to upload prescription page after successful login
     } catch (err) {
-      setError("Login failed. Please try again.")
-    } finally {
-      setIsLoading(false)
+      setError(err instanceof Error ? err.message : "Login failed. Please try again.")
     }
   }
 
@@ -73,19 +65,19 @@ export function LoginForm() {
           </div>
         )}
 
-        {/* Username Field */}
+        {/* Email Field */}
         <div>
-          <Label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1 sm:mb-2">
-            Username *
+          <Label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+            Email *
           </Label>
           <div className="relative">
             <Input
-              id="username"
-              type="text"
-              placeholder="kartikey"
+              id="email"
+              type="email"
+              placeholder="kartikey@example.com"
               className="w-full h-10 sm:h-12 pl-10 border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3f51b5] focus:border-transparent"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
             <div className="absolute left-3 top-1/2 transform -translate-y-1/2">

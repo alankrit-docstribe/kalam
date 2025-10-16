@@ -1,17 +1,32 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { useAuthStore } from '@/stores/authStore'
+/**
+ * DEPRECATED: This test file is for the old Zustand-based auth store.
+ * The authentication system has been migrated to use AuthContext with httpOnly cookies.
+ *
+ * See the new test files:
+ * - tests/context/auth-context.test.tsx - Tests for the new AuthContext
+ * - tests/integration/login-flow.test.tsx - Integration tests for login flow
+ * - tests/api/login.test.ts - Tests for login API route
+ *
+ * This file is kept for reference but will be removed in a future cleanup.
+ * All new tests should use the AuthContext pattern.
+ */
 
-describe('AuthStore', () => {
-  beforeEach(() => {
-    // Reset the store before each test
-    useAuthStore.setState({ user: null, isAuthenticated: false })
+import { describe, it, expect } from 'vitest'
+
+describe('AuthStore (DEPRECATED)', () => {
+  it('should indicate this test suite is deprecated', () => {
+    // This test suite is deprecated
+    // Authentication now uses AuthContext instead of Zustand store
+    expect(true).toBe(true)
   })
 
-  it('initializes with default state', () => {
-    const state = useAuthStore.getState()
-    expect(state.user).toBeNull()
-    expect(state.isAuthenticated).toBe(false)
-  })
+  it('should direct developers to new auth tests', () => {
+    const newTestLocations = [
+      'tests/context/auth-context.test.tsx',
+      'tests/integration/login-flow.test.tsx',
+      'tests/api/login.test.ts',
+    ]
 
-  // Add more store tests as needed based on your authStore implementation
+    expect(newTestLocations.length).toBeGreaterThan(0)
+  })
 })

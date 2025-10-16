@@ -1,0 +1,147 @@
+"use client";
+
+import React, { createContext, useContext, useState, useEffect } from "react";
+import type { UserSession } from "@/lib/types/auth.types";
+
+interface AuthContextType {
+  user: UserSession | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  refreshSession: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<UserSession | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Check if user is authenticated on mount
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
+  const checkAuth = async () => {
+    try {
+      // Check if user has valid session by calling a session endpoint
+      const response = await fetch("/api/auth/me");
+      if (response.ok) {
+        const data = await response.json();
+        setUser(data.user);
+      }
+    } catch (error) {
+      console.error("Auth check failed:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const login = async (email: string, password: string) => {
+    setIsLoading(true);
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Login failed");
+      }
+
+      const result = await response.json();
+
+      // Store user session
+      const userSession: UserSession = {
+        user: result.data.user,
+        permissions: result.data.permissions,
+        client: result.data.client,
+        centers: result.data.centers,
+        feature_flags: result.data.feature_flags,
+      };
+
+      setUser(userSession);
+
+      // Cache workflows and form fields
+      if (typeof window !== "undefined") {
+        localStorage.setItem(
+          "app_config",
+          JSON.stringify({
+            workflows: result.data.workflows_enabled,
+            verification_fields: result.data.verification_fields,
+            upload_form_fields: result.data.upload_form_fields,
+            feature_flags: result.data.feature_flags,
+            cachedAt: Date.now(),
+          })
+        );
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      // Call logout endpoint to clear cookies
+      await fetch("/api/auth/logout", {
+        method: "POST",
+      });
+
+      // Clear user state
+      setUser(null);
+
+      // Clear cached config
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("app_config");
+      }
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
+
+  const refreshSession = async () => {
+    try {
+      const response = await fetch("/api/auth/refresh", {
+        method: "POST",
+      });
+
+      if (response.ok) {
+        // Session refreshed successfully
+        await checkAuth();
+      } else {
+        // Refresh failed, logout user
+        await logout();
+      }
+    } catch (error) {
+      console.error("Session refresh failed:", error);
+      await logout();
+    }
+  };
+
+  const value = {
+    user,
+    isLoading,
+    isAuthenticated: !!user,
+    login,
+    logout,
+    refreshSession,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}

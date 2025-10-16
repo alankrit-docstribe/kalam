@@ -6,21 +6,22 @@ export function middleware(request: NextRequest) {
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   // add CSP later when routes settle
 
-  // Get auth storage from cookies
-  const authStorage = request.cookies.get("auth-storage")?.value;
-  const isAuthenticated = authStorage ? JSON.parse(authStorage).state.isAuthenticated : false;
+  // Check if user has access token (new auth system)
+  const accessToken = request.cookies.get("access_token")?.value;
+  const isAuthenticated = !!accessToken;
 
-  // Protect dashboard routes
-  if (request.nextUrl.pathname.startsWith("/dashboard")) {
-    if (!isAuthenticated) {
-      return NextResponse.redirect(new URL("/", request.url));
-    }
+  // Redirect to home page if already logged in and trying to access login
+  if (request.nextUrl.pathname === "/login" && isAuthenticated) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
-  // Redirect to dashboard if already logged in
-  if (request.nextUrl.pathname === "/" && isAuthenticated) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
+  // Add more protected route logic here as needed
+  // Example:
+  // if (request.nextUrl.pathname.startsWith("/protected-route")) {
+  //   if (!isAuthenticated) {
+  //     return NextResponse.redirect(new URL("/login", request.url));
+  //   }
+  // }
 
   return res;
 }

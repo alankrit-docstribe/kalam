@@ -26,7 +26,7 @@ export function LoginForm() {
 
     try {
       await login(email, password)
-      router.push("/") // Redirect to home page after successful login
+      router.push("/upload-prescription") // Redirect to upload prescription page after successful login
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed. Please try again.")
     }

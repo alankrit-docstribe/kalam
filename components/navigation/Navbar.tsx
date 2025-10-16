@@ -1,12 +1,14 @@
 "use client";
 
-import { useAuthStore } from "@/stores/authStore";
+import { useAuth } from "@/lib/context/auth-context";
 import { Button } from "@/components/ui/button";
 import { useUI } from "@/stores/ui"
 import { sidebarNavigationItems } from "@/lib/navigation-config"
+import { useRouter } from "next/navigation";
 
 export default function Navbar() {
-  const { logout } = useAuthStore();
+  const { logout } = useAuth();
+  const router = useRouter();
   const { sidebarOpen, setSidebarOpen } = useUI()
 
 
@@ -105,7 +107,10 @@ export default function Navbar() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={logout}
+                onClick={async () => {
+                  await logout();
+                  router.push("/login");
+                }}
                 className="ml-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground p-2"
                 title="Logout"
               >

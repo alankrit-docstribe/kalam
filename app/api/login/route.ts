@@ -7,8 +7,11 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { email, password } = body;
 
+    console.log("[Login API] Received login request for:", email);
+
     // Validate required fields
     if (!email || !password) {
+      console.error("[Login API] Missing email or password");
       return NextResponse.json(
         {
           error: "Email and password are required",
@@ -21,6 +24,7 @@ export async function POST(request: Request) {
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
 
     if (!apiUrl) {
+      console.error("[Login API] API URL not configured in environment variables");
       return NextResponse.json(
         {
           error: "API URL not configured",
@@ -29,7 +33,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const response = await fetch(`${apiUrl}/auth/login`, {
+    const backendUrl = `${apiUrl}/auth/login`;
+    console.log("[Login API] Calling backend:", backendUrl);
+
+    const response = await fetch(backendUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -40,10 +47,17 @@ export async function POST(request: Request) {
       }),
     });
 
+    console.log("[Login API] Backend response status:", response.status);
+
     const data: LoginResponse = await response.json();
 
     // Return the response from the external API
     if (!response.ok) {
+      console.error("[Login API] Backend returned error:", {
+        status: response.status,
+        message: data.message,
+        data: data,
+      });
       return NextResponse.json(
         {
           error: data.message || "Login failed",
@@ -52,6 +66,8 @@ export async function POST(request: Request) {
         { status: response.status }
       );
     }
+
+    console.log("[Login API] Login successful for:", email);
 
     // Extract tokens from response
     const { access_token, refresh_token, expires_in } = data.data.token;

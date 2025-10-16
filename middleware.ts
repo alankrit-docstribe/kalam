@@ -10,18 +10,26 @@ export function middleware(request: NextRequest) {
   const accessToken = request.cookies.get("access_token")?.value;
   const isAuthenticated = !!accessToken;
 
-  // Redirect to home page if already logged in and trying to access login
-  if (request.nextUrl.pathname === "/login" && isAuthenticated) {
-    return NextResponse.redirect(new URL("/", request.url));
+  const { pathname } = request.nextUrl;
+
+  // Public routes that don't require authentication
+  const publicRoutes = ["/login", "/403", "/404"];
+  const isPublicRoute = publicRoutes.some(route => pathname === route || pathname.startsWith(route));
+
+  // Redirect to login if trying to access protected route without authentication
+  if (!isAuthenticated && !isPublicRoute && !pathname.startsWith("/api")) {
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  // Add more protected route logic here as needed
-  // Example:
-  // if (request.nextUrl.pathname.startsWith("/protected-route")) {
-  //   if (!isAuthenticated) {
-  //     return NextResponse.redirect(new URL("/login", request.url));
-  //   }
-  // }
+  // Redirect to upload-prescription if already logged in and trying to access login
+  if (pathname === "/login" && isAuthenticated) {
+    return NextResponse.redirect(new URL("/upload-prescription", request.url));
+  }
+
+  // Redirect root to upload-prescription if authenticated
+  if (pathname === "/" && isAuthenticated) {
+    return NextResponse.redirect(new URL("/upload-prescription", request.url));
+  }
 
   return res;
 }

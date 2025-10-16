@@ -6,13 +6,13 @@ import { useUI } from "@/stores/ui"
 import { sidebarNavigationItems } from "@/lib/navigation-config"
 
 export default function Navbar() {
-  const { user, logout } = useAuthStore();
+  const { logout } = useAuthStore();
   const { sidebarOpen, setSidebarOpen } = useUI()
 
 
   return (
     <div>
-      <nav className="hidden md:block sticky top-12 z-50 bg-primary text-primary-foreground">
+      <nav className="hidden md:block sticky top-0 z-50 bg-primary text-primary-foreground">
         <div className="px-2 lg:px-4 py-2.5 flex items-center justify-between gap-4">
           {/* Left Section - Sidebar Toggle and Branding */}
           <div className="flex items-center gap-3">
@@ -100,6 +100,21 @@ export default function Navbar() {
                 <span className="text-sm font-medium leading-tight">Sarah Johnson</span>
                 <span className="text-[10px] text-primary-foreground/70 leading-tight">Care Coordinator</span>
               </div>
+              
+              {/* Logout Button */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={logout}
+                className="ml-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground p-2"
+                title="Logout"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16,17 21,12 16,7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </Button>
             </div>
           </div>
         </div>

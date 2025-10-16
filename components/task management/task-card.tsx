@@ -28,47 +28,47 @@ export default function TaskCard({
   const initials = name.charAt(0).toUpperCase()
 
   return (
-    <Card className="shadow-xs hover:shadow-sm transition-shadow border border-border">
-      <CardContent className="p-2">
-        <div className="flex flex-col gap-1.5">
+    <Card className="shadow-sm hover:shadow-md transition-shadow border border-gray-200 bg-white">
+      <CardContent className="p-3.5 py-3">
+        <div className="flex flex-col gap-2">
           {/* Top row: Status badges and time */}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-start justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1">
               {badges.map((b, i) => {
                 const getBadgeStyle = (text: string) => {
                   const lowerText = text.toLowerCase()
                   if (lowerText.includes('new')) {
-                    return 'bg-blue-100 text-blue-700 border-0'
+                    return 'bg-blue-100 text-blue-700'
                   }
                   if (lowerText.includes('not worked') || lowerText.includes('not connected')) {
-                    return 'bg-red-100 text-red-700 border-0'
+                    return 'bg-red-100 text-red-700'
                   }
                   if (lowerText.includes('high risk')) {
-                    return 'bg-red-100 text-red-700 border-0'
+                    return 'bg-red-100 text-red-700'
                   }
                   if (lowerText.includes('high') && !lowerText.includes('risk')) {
-                    return 'bg-red-100 text-red-700 border-0'
+                    return 'bg-red-100 text-red-700'
                   }
                   if (lowerText.includes('rising risk')) {
-                    return 'bg-orange-100 text-orange-700 border-0'
+                    return 'bg-orange-100 text-orange-700'
                   }
                   if (lowerText.includes('medium risk')) {
-                    return 'bg-yellow-100 text-yellow-800 border-0'
+                    return 'bg-yellow-100 text-yellow-800'
                   }
                   if (lowerText.includes('low risk')) {
-                    return 'bg-green-100 text-green-700 border-0'
+                    return 'bg-green-100 text-green-700'
                   }
                   if (lowerText.includes('tasks:')) {
-                    return 'bg-blue-100 text-blue-700 border-0'
+                    return 'bg-blue-100 text-blue-700'
                   }
-                  return 'bg-gray-100 text-gray-700 border-0'
+                  return 'bg-gray-100 text-gray-700'
                 }
 
                 return (
                   <span
                     key={i}
                     className={cn(
-                      "px-2 py-0.5 inline-flex items-center rounded-full text-[10px] font-medium",
+                      "px-2 py-0.5 inline-flex items-center rounded-sm text-[10px] font-semibold",
                       getBadgeStyle(b.text)
                     )}
                   >
@@ -79,18 +79,18 @@ export default function TaskCard({
             </div>
 
             {/* Time - parallel to chips */}
-            <div className="text-[11px] text-muted-foreground shrink-0">
+            <div className="text-[11px] text-gray-500 shrink-0">
               {timeAgo}
             </div>
           </div>
 
           {/* Bottom row: Patient info and action buttons */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-0.5 min-w-0 flex-1">
               {/* Patient name */}
-              <h3 className="font-semibold text-[13px] text-foreground leading-tight">{name}</h3>
+              <h3 className="font-semibold text-[14.5px] text-gray-900 leading-tight">{name}</h3>
               {/* Doctor and Date info */}
-              <div className="text-[11px] text-muted-foreground leading-tight">
+              <div className="text-[11px] text-gray-600 leading-tight">
                 {doctor} | {date}
               </div>
             </div>
@@ -124,10 +124,10 @@ function Row({
   )
 }
 
-function IconCall({ size = 20 }: { size?: number }) {
+function IconCall({ size = 18 }: { size?: number }) {
   return (
-    <button aria-label="Call" className="rounded-full bg-background hover:bg-muted/50 p-1.5 transition-colors border border-border">
-      <svg width={size} height={size} viewBox="0 0 24 24" className="fill-muted-foreground">
+    <button aria-label="Call" className="rounded-full bg-white hover:bg-gray-50 p-1.5 transition-colors border border-gray-300">
+      <svg width={size} height={size} viewBox="0 0 24 24" className="fill-gray-600">
         <path d="M6.62 10.79a15.09 15.09 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V21a1 1 0 0 1-1 1C11.85 22 2 12.15 2 1a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.2 2.2z" />
       </svg>
     </button>
@@ -148,11 +148,11 @@ function IconBookmark({
       className={cn(
         "rounded-full p-1.5 transition-colors border",
         active
-          ? "bg-primary/10 text-primary border-primary/20"
-          : "bg-background border-border text-muted-foreground hover:bg-muted/50",
+          ? "bg-blue-50 text-blue-600 border-blue-200"
+          : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50",
       )}
     >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
       </svg>
     </button>

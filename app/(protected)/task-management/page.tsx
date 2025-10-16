@@ -3,6 +3,7 @@
 import { Suspense, useState, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { useAuthStore } from "@/stores/authStore"
 import FilterChips from "../../../components/task management/filter-chips"
 import TaskCard from "../../../components/task management/task-card"
 import AdvancedTaskTable from "../../../components/task management/advanced-task-table"
@@ -11,12 +12,14 @@ type StatusTab = "new" | "today" | "pending" | "booking" | "follow_up" | "not_co
 type TaskCategoryTab = "admission" | "radiology" | "lab_tests" | "pharmacy" | "referrals" | "follow_up_task" | "escalations"
 
 export default function Page() {
+    const { logout } = useAuthStore()
     const [tab, setTab] = useState<"patient" | "task">("patient")
     const [searchOpen, setSearchOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
     const [departmentType, setDepartmentType] = useState<"op" | "ip">("op")
     const [activeStatusTab, setActiveStatusTab] = useState<StatusTab>("new")
     const [activeTaskCategory, setActiveTaskCategory] = useState<TaskCategoryTab>("admission")
+    const [sidebarOpen, setSidebarOpen] = useState(false)
 
     // Sample task data with status categories
     const allTaskData = [
@@ -8543,102 +8546,126 @@ export default function Page() {
     }, [activeStatusTab])
 
     return (
-        <div className="min-h-dvh flex bg-background">
+        <div className="min-h-dvh flex bg-gray-50 overflow-x-hidden">
             {/* Main Content Area */}
-            <main className="flex-1 flex flex-col min-w-0">
+            <main className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
 
                 {/* Mobile Header */}
-                <header className="md:hidden bg-background text-foreground sticky top-0 z-30">
+                <header className="md:hidden bg-[#1e3a5f] text-white sticky top-0 z-30 border-b border-border/20">
+                    {/* Top Bar with Logo and User */}
+                    <div className="flex items-center justify-between px-4 py-3">
+                        <div className="flex items-center gap-2">
+                            <button
+                                className="p-1"
+                                onClick={() => setSidebarOpen(true)}
+                                aria-label="Open menu"
+                            >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <line x1="3" y1="12" x2="21" y2="12" />
+                                    <line x1="3" y1="6" x2="21" y2="6" />
+                                    <line x1="3" y1="18" x2="21" y2="18" />
+                                </svg>
+                            </button>
+                            <h1 className="text-lg font-bold">Kalaam</h1>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium">Gauri</span>
+                            <button className="p-1">a
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <path d="M9 3v18m6-18v18" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
 
-                    {/* Single line with OP/IP, Patient/Task, and Search */}
-                    <div className="bg-background border-b border-border container mx-auto px-3 py-2">
-                        <div className="flex items-center gap-1">
-                            {/* OP/IP Toggle - Compact */}
-                            <div className="inline-flex items-center bg-muted rounded-lg p-0.5 shrink-0">
-                                <button
-                                    onClick={() => setDepartmentType("op")}
-                                    className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${departmentType === "op"
-                                        ? "bg-primary text-primary-foreground shadow-sm"
-                                        : "text-muted-foreground hover:text-foreground"
-                                        }`}
-                                >
-                                    OP
-                                </button>
-                                <button
-                                    onClick={() => setDepartmentType("ip")}
-                                    className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${departmentType === "ip"
-                                        ? "bg-primary text-primary-foreground shadow-sm"
-                                        : "text-muted-foreground hover:text-foreground"
-                                        }`}
-                                >
-                                    IP
-                                </button>
-                            </div>
+                    {/* Tab Navigation Bar */}
+                    <div className="bg-white border-b border-gray-200">
+                        <div className="flex items-center">
+                            {/* OP/IP Toggle */}
+                            <button
+                                onClick={() => setDepartmentType("op")}
+                                className={`px-6 py-3 text-sm font-medium border-b-2 transition-all ${departmentType === "op"
+                                    ? "text-white border-primary bg-primary"
+                                    : "text-gray-600 border-transparent hover:text-gray-800 hover:border-gray-300 hover:bg-gray-50"
+                                    }`}
+                            >
+                                OP
+                            </button>
+                            <button
+                                onClick={() => setDepartmentType("ip")}
+                                className={`px-6 py-3 text-sm font-medium border-b-2 transition-all ${departmentType === "ip"
+                                    ? "text-white border-primary bg-primary"
+                                    : "text-gray-600 border-transparent hover:text-gray-800 hover:border-gray-300 hover:bg-gray-50"
+                                    }`}
+                            >
+                                IP
+                            </button>
 
                             {/* Patient/Task toggle - Only show when OP is selected */}
                             {departmentType === "op" && (
-                                <div className="shrink-0">
-                                    <div className="inline-flex items-center bg-muted rounded-lg p-0.5">
-                                        <button
-                                            onClick={() => setTab("patient")}
-                                            className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded-md transition-all ${tab === "patient"
-                                                ? "bg-primary text-primary-foreground shadow-sm"
-                                                : "text-muted-foreground hover:text-foreground"
-                                                }`}
-                                        >
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5">
-                                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                                <circle cx="12" cy="7" r="4" />
-                                            </svg>
-                                            <span>Patient</span>
-                                        </button>
-                                        <button
-                                            onClick={() => setTab("task")}
-                                            className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded-md transition-all ${tab === "task"
-                                                ? "bg-primary text-primary-foreground shadow-sm"
-                                                : "text-muted-foreground hover:text-foreground"
-                                                }`}
-                                        >
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5">
-                                                <path d="M9 11l3 3L22 4" />
-                                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-                                            </svg>
-                                            <span>Task</span>
-                                        </button>
-                                    </div>
-                                </div>
+                                <>
+                                    <button
+                                        onClick={() => setTab("patient")}
+                                        className={`flex items-center gap-2 px-6 py-3 text-sm font-medium border-b-2 transition-all ${tab === "patient"
+                                            ? "text-white border-primary bg-primary"
+                                            : "text-gray-600 border-transparent hover:text-gray-800 hover:border-gray-300 hover:bg-gray-50"
+                                            }`}
+                                    >
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
+                                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                            <circle cx="12" cy="7" r="4" />
+                                        </svg>
+                                        <span>Patient</span>
+                                    </button>
+                                    <button
+                                        onClick={() => setTab("task")}
+                                        className={`flex items-center gap-2 px-6 py-3 text-sm font-medium border-b-2 transition-all ${tab === "task"
+                                            ? "text-white border-primary bg-primary"
+                                            : "text-gray-600 border-transparent hover:text-gray-800 hover:border-gray-300 hover:bg-gray-50"
+                                            }`}
+                                    >
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
+                                            <path d="M9 11l3 3L22 4" />
+                                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                                        </svg>
+                                        <span>Task</span>
+                                    </button>
+                                </>
                             )}
 
                             <div className="flex-1"></div>
 
-                            {/* Search Icon - Click to open popup */}
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Search"
-                                className="h-8 w-8 shrink-0 text-muted-foreground hover:bg-muted/50"
-                                onClick={() => setSearchOpen(!searchOpen)}
-                            >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <circle cx="11" cy="11" r="8" />
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                                </svg>
-                            </Button>
+                            {/* Action buttons */}
+                            <div className="flex items-center gap-2 px-4">
+                                {/* Search Icon */}
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label="Search"
+                                    className="h-8 w-8 shrink-0 text-gray-700 hover:bg-gray-100 rounded-full"
+                                    onClick={() => setSearchOpen(!searchOpen)}
+                                >
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <circle cx="11" cy="11" r="8" />
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                                    </svg>
+                                </Button>
 
-                            {/* Filter Icon */}
-                            <Button variant="ghost" size="icon" aria-label="Filter" className="h-8 w-8 shrink-0 text-muted-foreground hover:bg-muted/50">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <line x1="4" y1="21" x2="4" y2="14" />
-                                    <line x1="4" y1="10" x2="4" y2="3" />
-                                    <line x1="12" y1="21" x2="12" y2="12" />
-                                    <line x1="12" y1="8" x2="12" y2="3" />
-                                    <line x1="20" y1="21" x2="20" y2="16" />
-                                    <line x1="20" y1="12" x2="20" y2="3" />
-                                    <line x1="1" y1="14" x2="7" y2="14" />
-                                    <line x1="9" y1="8" x2="15" y2="8" />
-                                    <line x1="17" y1="16" x2="23" y2="16" />
-                                </svg>
-                            </Button>
+                                {/* Filter Icon */}
+                                <Button variant="ghost" size="icon" aria-label="Filter" className="h-8 w-8 shrink-0 text-gray-700 hover:bg-gray-100 rounded-full">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <line x1="4" y1="21" x2="4" y2="14" />
+                                        <line x1="4" y1="10" x2="4" y2="3" />
+                                        <line x1="12" y1="21" x2="12" y2="12" />
+                                        <line x1="12" y1="8" x2="12" y2="3" />
+                                        <line x1="20" y1="21" x2="20" y2="16" />
+                                        <line x1="20" y1="12" x2="20" y2="3" />
+                                        <line x1="1" y1="14" x2="7" y2="14" />
+                                        <line x1="9" y1="8" x2="15" y2="8" />
+                                        <line x1="17" y1="16" x2="23" y2="16" />
+                                    </svg>
+                                </Button>
+                            </div>
                         </div>
 
                         {/* Search Popup */}
@@ -8650,10 +8677,10 @@ export default function Page() {
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     autoFocus
-                                    className="w-full h-9 pl-9 pr-3 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                    className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                                 />
                                 <svg
-                                    className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground"
+                                    className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
@@ -8667,7 +8694,7 @@ export default function Page() {
                     </div>
 
                     {departmentType === "op" && tab === "patient" ? (
-                        <div className="relative z-10 bg-background text-foreground sticky top-0 overflow-hidden">
+                        <div className="relative z-10 bg-white text-foreground sticky top-0 overflow-hidden">
                             <FilterChips
                                 ariaLabel="Task status filters"
                                 className=""
@@ -8723,12 +8750,34 @@ export default function Page() {
                 <div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border">
                     <div className="px-6 lg:px-8 py-3">
                         <div className="flex items-center gap-1.5">
+                            {/* OP/IP Toggle for Desktop */}
+                            <div className="inline-flex items-center gap-1 mr-4">
+                                <button
+                                    onClick={() => setDepartmentType("op")}
+                                    className={`px-4 py-2 text-sm font-medium rounded border transition-colors ${departmentType === "op"
+                                        ? "bg-primary text-white border-primary"
+                                        : "text-foreground bg-background border-border hover:bg-muted/50"
+                                        }`}
+                                >
+                                    OP
+                                </button>
+                                <button
+                                    onClick={() => setDepartmentType("ip")}
+                                    className={`px-4 py-2 text-sm font-medium rounded border transition-colors ${departmentType === "ip"
+                                        ? "bg-primary text-white border-primary"
+                                        : "text-foreground bg-background border-border hover:bg-muted/50"
+                                        }`}
+                                >
+                                    IP
+                                </button>
+                            </div>
+
                             {/* View Type Toggle */}
                             <div className="inline-flex items-center gap-1">
                                 <button
                                     onClick={() => setTab("patient")}
                                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded border transition-colors ${tab === "patient"
-                                        ? "bg-primary text-primary-foreground border-primary"
+                                        ? "bg-primary text-white border-primary"
                                         : "text-foreground bg-background border-border hover:bg-muted/50"
                                         }`}
                                 >
@@ -8741,7 +8790,7 @@ export default function Page() {
                                 <button
                                     onClick={() => setTab("task")}
                                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded border transition-colors ${tab === "task"
-                                        ? "bg-primary text-primary-foreground border-primary"
+                                        ? "bg-primary text-white border-primary"
                                         : "text-foreground bg-background border-border hover:bg-muted/50"
                                         }`}
                                 >
@@ -8771,7 +8820,7 @@ export default function Page() {
                                             key={chip.label}
                                             onClick={() => setActiveStatusTab(chip.value)}
                                             className={`px-3 py-1.5 text-[13px] font-medium whitespace-nowrap rounded border transition-colors ${activeStatusTab === chip.value
-                                                ? "bg-primary text-primary-foreground border-primary"
+                                                ? "bg-primary text-white border-primary"
                                                 : "text-foreground bg-background border-border hover:bg-muted/50"
                                                 }`}
                                         >
@@ -8794,7 +8843,7 @@ export default function Page() {
                                             key={cat.label}
                                             onClick={() => setActiveTaskCategory(cat.value)}
                                             className={`px-3 py-1.5 text-[13px] font-medium whitespace-nowrap rounded border transition-colors ${activeTaskCategory === cat.value
-                                                ? "bg-primary text-primary-foreground border-primary"
+                                                ? "bg-primary text-white border-primary"
                                                 : "text-foreground bg-background border-border hover:bg-muted/50"
                                                 }`}
                                         >
@@ -8808,7 +8857,7 @@ export default function Page() {
                 </div>
 
                 {/* Content */}
-                <section className="px-4 md:px-6 lg:px-8 py-3 md:py-6 flex-1">
+                <section className="px-4 md:px-6 lg:px-8 py-4 md:py-6 flex-1 bg-gray-50">
                     <Suspense
                         fallback={
                             <Card>
@@ -8817,7 +8866,7 @@ export default function Page() {
                         }
                     >
                         {/* Mobile: Card View */}
-                        <div className="md:hidden grid grid-cols-1 gap-2">
+                        <div className="md:hidden grid grid-cols-1 gap-3">
                             {taskData.slice(0, 20).map((task) => (
                                 <TaskCard
                                     key={task.id}
@@ -8840,8 +8889,130 @@ export default function Page() {
                             <AdvancedTaskTable tasks={taskData} />
                         </div>
                     </Suspense>
-                    {/* floating notifications */}
                 </section>
+
+                {/* Mobile Sidebar */}
+                {sidebarOpen && (
+                    <>
+                        {/* Backdrop */}
+                        <div
+                            className="fixed inset-0 z-40 bg-black/50 md:hidden"
+                            onClick={() => setSidebarOpen(false)}
+                        />
+                        {/* Sidebar */}
+                        <aside className="fixed left-0 top-0 z-50 h-full w-64 bg-[#1e3a5f] text-white shadow-xl md:hidden flex flex-col animate-in slide-in-from-left duration-300">
+                            {/* Sidebar Header */}
+                            <div className="flex items-center justify-between p-4 border-b border-white/10">
+                                <h2 className="text-lg font-bold">Menu</h2>
+                                <button
+                                    onClick={() => setSidebarOpen(false)}
+                                    className="p-2 hover:bg-white/10 rounded-md transition-colors"
+                                    aria-label="Close sidebar"
+                                >
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M18 6L6 18M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            {/* Main Navigation */}
+                            <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+                                <div className="space-y-1">
+                                    <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <path d="M3 10.5 12 3l9 7.5" />
+                                            <path d="M5 10v10h14V10" />
+                                        </svg>
+                                        <span className="font-medium">Prescriptions</span>
+                                    </a>
+                                    <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg bg-white/15 text-white transition-colors">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <rect x="8" y="2" width="8" height="4" rx="1" />
+                                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                                            <path d="M9 12h6M9 16h6" />
+                                        </svg>
+                                        <span className="font-medium">Tasks</span>
+                                    </a>
+                                    <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <circle cx="9" cy="7" r="4" />
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                            <path d="M19 8v6M16 11h6" />
+                                        </svg>
+                                        <span className="font-medium">Register</span>
+                                    </a>
+                                </div>
+
+                                {/* Secondary Items */}
+                                <div className="pt-4 mt-4 border-t border-white/10 space-y-1">
+                                    <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                            <circle cx="9" cy="7" r="4" />
+                                            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                        </svg>
+                                        <span className="font-medium">Referrals</span>
+                                    </a>
+                                    <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <path d="M3 3v18h18" />
+                                            <rect x="7" y="10" width="3" height="7" />
+                                            <rect x="12" y="7" width="3" height="10" />
+                                            <rect x="17" y="12" width="3" height="5" />
+                                        </svg>
+                                        <span className="font-medium">Analytics</span>
+                                    </a>
+                                </div>
+                            </nav>
+
+                            {/* Bottom Navigation */}
+                            <div className="p-4 border-t border-white/10 space-y-1">
+                                <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <circle cx="12" cy="12" r="3" />
+                                        <path d="M12 1v6m0 6v6M4.22 4.22l4.24 4.24m5.08 5.08l4.24 4.24M1 12h6m6 0h6M4.22 19.78l4.24-4.24m5.08-5.08l4.24-4.24" />
+                                    </svg>
+                                    <span className="font-medium">Settings</span>
+                                </a>
+                                <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                                        <path d="M12 17h.01" />
+                                    </svg>
+                                    <span className="font-medium">Support</span>
+                                </a>
+                            </div>
+
+                            {/* User Profile */}
+                            <div className="p-4 border-t border-white/10">
+                                <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-white/10">
+                                    <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center">
+                                        <span className="text-sm font-semibold">G</span>
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-medium truncate">Gauri</p>
+                                        <p className="text-xs text-white/70 truncate">gauri@kalaam.com</p>
+                                    </div>
+                                </div>
+                                
+                                {/* Logout Button */}
+                                <button 
+                                    onClick={logout}
+                                    className="flex items-center gap-3 px-4 py-3 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors w-full mt-2"
+                                >
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                        <polyline points="16,17 21,12 16,7" />
+                                        <line x1="21" y1="12" x2="9" y2="12" />
+                                    </svg>
+                                    <span className="font-medium">Logout</span>
+                                </button>
+                            </div>
+                        </aside>
+                    </>
+                )}
             </main>
         </div >
     )

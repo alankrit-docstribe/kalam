@@ -74,25 +74,29 @@ export interface LoginUser {
   email: string;
   first_name: string;
   last_name: string;
-  is_active: boolean;
+  is_active?: boolean;
   role: string;
-  permissions: string[];
-  last_login: string;
+  permissions?: string[];
+  last_login?: string;
 }
 
 // Complete login response
 export interface LoginResponse {
+  success: boolean;
+  message?: string | null;
   data: {
     user: LoginUser;
     token: AuthToken;
     last_login: string;
-    client: string;
-    verification_fields: FormField[];
-    upload_form_fields: FormField[];
-    feature_flags: string[];
-    workflows_enabled: Workflow[];
+    login_count: number;
     permissions: string[];
-    centers: string[];
+    config_data: {
+      client: string;
+      verification_fields: FormField[];
+      upload_form_fields: FormField[];
+      feature_flags: Record<string, boolean>;
+      workflows_enabled: Workflow[];
+    };
   };
 }
 

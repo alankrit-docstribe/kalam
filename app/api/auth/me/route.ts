@@ -19,8 +19,8 @@ export async function GET() {
       );
     }
 
-    // Call the /users/me endpoint to get current user data
-    const response = await fetch(`${apiUrl}/users/me`, {
+    // Call the /auth/me endpoint to get current user data
+    const response = await fetch(`${apiUrl}/auth/me`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${accessToken.value}`,
@@ -36,6 +36,9 @@ export async function GET() {
 
     const userData = await response.json();
 
+    // The backend returns user data with fields: id, email, first_name, last_name,
+    // phone, is_active, role, department, permissions, last_login, login_count,
+    // fcm_token, created_at
     return NextResponse.json(
       {
         user: userData,

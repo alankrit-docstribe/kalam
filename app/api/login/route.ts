@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const response = await fetch(`${apiUrl}/api/v1/login`, {
+    const response = await fetch(`${apiUrl}/auth/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     if (!response.ok) {
       return NextResponse.json(
         {
-          error: data.data?.user?.email || "Login failed",
+          error: data.message || "Login failed",
           ...data,
         },
         { status: response.status }
@@ -56,13 +56,23 @@ export async function POST(request: Request) {
     // Extract tokens from response
     const { access_token, refresh_token, expires_in } = data.data.token;
 
+    // Extract config_data
+    const config = data.data.config_data;
+
+    // Convert feature_flags from object to array
+    const featureFlags = config.feature_flags
+      ? Object.entries(config.feature_flags)
+          .filter(([_, value]) => value === true)
+          .map(([key]) => key)
+      : [];
+
     // Create response with user session data (WITHOUT tokens)
     const userSession = {
       user: data.data.user,
       permissions: data.data.permissions,
-      client: data.data.client,
-      centers: data.data.centers,
-      feature_flags: data.data.feature_flags,
+      client: config.client,
+      centers: [], // Not provided in response, set empty array
+      feature_flags: featureFlags,
     };
 
     // Prepare response
@@ -71,9 +81,9 @@ export async function POST(request: Request) {
         success: true,
         data: {
           ...userSession,
-          workflows_enabled: data.data.workflows_enabled,
-          verification_fields: data.data.verification_fields,
-          upload_form_fields: data.data.upload_form_fields,
+          workflows_enabled: config.workflows_enabled,
+          verification_fields: config.verification_fields,
+          upload_form_fields: config.upload_form_fields,
         },
       },
       { status: 200 }

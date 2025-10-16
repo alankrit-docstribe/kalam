@@ -12,7 +12,7 @@ export async function POST() {
 
       if (apiUrl) {
         try {
-          await fetch(`${apiUrl}/api/v1/logout`, {
+          await fetch(`${apiUrl}/auth/logout`, {
             method: "POST",
             headers: {
               Authorization: `Bearer ${accessToken.value}`,
@@ -34,6 +34,7 @@ export async function POST() {
     // Clear cookies
     res.cookies.delete("access_token");
     res.cookies.delete("refresh_token");
+    res.cookies.delete("auth-storage"); // Clear old Zustand cookie if it exists
 
     return res;
   } catch (error) {

@@ -35,15 +35,13 @@ export default function ConditionalLayout({ children }: { children: ReactNode })
             {/* Mobile Navigation - Draggable Hamburger Menu - Hide on pages with custom headers */}
             {!hasCustomHeader && <MobileNavbar />}
 
-            <div className="flex md:pt-0">
-                {/* Always visible sidebar (desktop) - positioned below navbar */}
-                <Sidebar />
+            {/* Always visible sidebar (desktop) - fixed position, overlays content */}
+            <Sidebar />
 
-                {/* PAGE CONTENT - dynamically adjusts based on sidebar state */}
-                <LayoutWrapper>
-                    {children}
-                </LayoutWrapper>
-            </div>
+            {/* PAGE CONTENT - has margin-left to account for sidebar width */}
+            <LayoutWrapper>
+                {children}
+            </LayoutWrapper>
 
             {/* Mobile Bottom Navbar */}
             <footer className="md:hidden fixed bottom-0 left-0 w-full z-50">

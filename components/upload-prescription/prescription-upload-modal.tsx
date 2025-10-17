@@ -3,12 +3,13 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
-import { Camera, Upload, X } from "lucide-react"
+import { Camera, Upload, X, Loader2, CheckCircle2, AlertCircle } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { uploadPrescription } from "@/lib/services/prescription.service"
 
 interface PrescriptionUploadModalProps {
   isOpen: boolean
@@ -20,6 +21,11 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
   const [admissionAdvised, setAdmissionAdvised] = useState<string>("no")
   const [patientNumber, setPatientNumber] = useState("")
   const [attachedFiles, setAttachedFiles] = useState<File[]>([])
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [uploadStatus, setUploadStatus] = useState<{
+    type: "success" | "error" | null
+    message: string
+  }>({ type: null, message: "" })
 
   // Update attached files when selectedFiles prop changes
   useEffect(() => {
@@ -27,6 +33,13 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
       setAttachedFiles(selectedFiles)
     }
   }, [selectedFiles])
+
+  // Reset status when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setUploadStatus({ type: null, message: "" })
+    }
+  }, [isOpen])
 
   const handleCameraClick = () => {
     const input = document.createElement("input")
@@ -65,24 +78,77 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
     setAttachedFiles([])
   }
 
-  const handleSubmit = (e: React.FormEvent, addNew: boolean = false) => {
+  const handleSubmit = async (e: React.FormEvent, addNew: boolean = false) => {
     e.preventDefault()
-    // Handle form submission
-    console.log({ admissionAdvised, patientNumber, files: attachedFiles })
 
-    if (addNew) {
-      // Reset form but keep modal open
-      setAdmissionAdvised("no")
-      setPatientNumber("")
-      setAttachedFiles([])
+    // Validation
+    if (attachedFiles.length === 0) {
+      setUploadStatus({
+        type: "error",
+        message: "Please upload at least one prescription image",
+      })
+      return
+    }
 
-      // Automatically open camera after a brief delay
+    if (!patientNumber.trim()) {
+      setUploadStatus({
+        type: "error",
+        message: "Please enter a patient number",
+      })
+      return
+    }
+
+    setIsSubmitting(true)
+    setUploadStatus({ type: null, message: "" })
+
+    try {
+      // Call the API to upload prescription
+      const response = await uploadPrescription(
+        attachedFiles,
+        admissionAdvised === "yes",
+        patientNumber
+      )
+
+      // Show success message
+      setUploadStatus({
+        type: "success",
+        message: "Prescription uploaded successfully!",
+      })
+
+      // Reset form after a short delay to show success message
       setTimeout(() => {
-        handleCameraClick()
-      }, 300)
-    } else {
-      // Close modal
-      onClose()
+        if (addNew) {
+          // Reset form but keep modal open
+          setAdmissionAdvised("no")
+          setPatientNumber("")
+          setAttachedFiles([])
+          setUploadStatus({ type: null, message: "" })
+
+          // Automatically open camera after a brief delay
+          setTimeout(() => {
+            handleCameraClick()
+          }, 300)
+        } else {
+          // Close modal
+          onClose()
+          // Reset form state
+          setAdmissionAdvised("no")
+          setPatientNumber("")
+          setAttachedFiles([])
+          setUploadStatus({ type: null, message: "" })
+        }
+      }, 1500)
+    } catch (error) {
+      // Handle upload error
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to upload prescription. Please try again."
+
+      setUploadStatus({
+        type: "error",
+        message: errorMessage,
+      })
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -94,6 +160,24 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
         </DialogHeader>
 
         <form onSubmit={(e) => handleSubmit(e, false)} className="space-y-6">
+          {/* Status Message */}
+          {uploadStatus.type && (
+            <div
+              className={`flex items-center gap-2 p-3 rounded-lg ${
+                uploadStatus.type === "success"
+                  ? "bg-green-50 text-green-800 border border-green-200"
+                  : "bg-red-50 text-red-800 border border-red-200"
+              }`}
+            >
+              {uploadStatus.type === "success" ? (
+                <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
+              ) : (
+                <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              )}
+              <p className="text-sm font-medium">{uploadStatus.message}</p>
+            </div>
+          )}
+
           {/* Add More Images Buttons */}
           <div className="flex gap-2">
             <Button
@@ -191,16 +275,32 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
           <div className="flex gap-2">
             <Button
               type="submit"
-              className="flex-1 bg-[#2563eb] hover:bg-[#1d4ed8] h-12"
+              disabled={isSubmitting}
+              className="flex-1 bg-[#2563eb] hover:bg-[#1d4ed8] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Submit
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                "Submit"
+              )}
             </Button>
             <Button
               type="button"
               onClick={(e) => handleSubmit(e as any, true)}
-              className="flex-1 bg-[#059669] hover:bg-[#047857] h-12"
+              disabled={isSubmitting}
+              className="flex-1 bg-[#059669] hover:bg-[#047857] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Submit & Add New
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                "Submit & Add New"
+              )}
             </Button>
           </div>
         </form>

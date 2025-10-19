@@ -3,13 +3,14 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
-import { Camera, Upload, X, Loader2, CheckCircle2, AlertCircle } from "lucide-react"
+import { Camera, Upload, X, Loader2, CheckCircle2, AlertCircle, FileText } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { uploadPrescription } from "@/lib/services/prescription.service"
+import cfg from "@/lib/services/prescriptionconfig.json" assert { type: "json" }
 
 interface PrescriptionUploadModalProps {
   isOpen: boolean
@@ -44,7 +45,7 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
   const handleCameraClick = () => {
     const input = document.createElement("input")
     input.type = "file"
-    input.accept = "image/*"
+    input.accept = cfg.allowedFileTypes?.join(",") || "image/*,application/pdf"
     input.capture = "environment"
     input.multiple = true
     input.onchange = (e) => {
@@ -59,7 +60,7 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
   const handleUploadClick = () => {
     const input = document.createElement("input")
     input.type = "file"
-    input.accept = "image/*"
+    input.accept = cfg.allowedFileTypes?.join(",") || "image/*,application/pdf"
     input.multiple = true
     input.onchange = (e) => {
       const files = Array.from((e.target as HTMLInputElement).files || [])
@@ -103,7 +104,7 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
 
     try {
       // Call the API to upload prescription
-      const response = await uploadPrescription(
+      await uploadPrescription(
         attachedFiles,
         admissionAdvised === "yes",
         patientNumber
@@ -163,11 +164,10 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
           {/* Status Message */}
           {uploadStatus.type && (
             <div
-              className={`flex items-center gap-2 p-3 rounded-lg ${
-                uploadStatus.type === "success"
-                  ? "bg-green-50 text-green-800 border border-green-200"
-                  : "bg-red-50 text-red-800 border border-red-200"
-              }`}
+              className={`flex items-center gap-2 p-3 rounded-lg ${uploadStatus.type === "success"
+                ? "bg-green-50 text-green-800 border border-green-200"
+                : "bg-red-50 text-red-800 border border-red-200"
+                }`}
             >
               {uploadStatus.type === "success" ? (
                 <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
@@ -214,22 +214,31 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
                 </Button>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                {attachedFiles.map((file, index) => (
-                  <div key={index} className="relative group">
-                    <img
-                      src={URL.createObjectURL(file)}
-                      alt={`Preview ${index + 1}`}
-                      className="w-full h-20 object-cover rounded-lg border border-gray-200"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeFile(index)}
-                      className="absolute-top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
+                {attachedFiles.map((file, index) => {
+                  const isImage = file.type.startsWith("image/")
+                  const url = isImage ? URL.createObjectURL(file) : undefined
+                  return (
+                    <div key={index} className="relative group flex items-center justify-center border border-gray-200 rounded-lg overflow-hidden h-20 bg-white">
+                      {isImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={url} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="flex items-center justify-center w-full h-full text-gray-600">
+                          <FileText className="w-6 h-6 mr-2" />
+                          <span className="text-xs truncate px-2">{file.name}</span>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeFile(index)}
+                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        aria-label="Remove file"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )
+                })}
               </div>
             </div>
           )}
@@ -289,7 +298,7 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
             </Button>
             <Button
               type="button"
-              onClick={(e) => handleSubmit(e as any, true)}
+              onClick={(e: React.MouseEvent<HTMLButtonElement>) => handleSubmit(e as unknown as React.FormEvent, true)}
               disabled={isSubmitting}
               className="flex-1 bg-[#059669] hover:bg-[#047857] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
             >

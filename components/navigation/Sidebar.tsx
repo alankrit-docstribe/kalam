@@ -6,14 +6,16 @@ import { useUI } from "@/stores/ui"
 import { useAuth } from "@/lib/context/auth-context"
 import { sidebarNavigationItems } from "@/lib/navigation-config"
 import { filterByPermissions } from "@/lib/utils/permissions"
+import { getStoredPermissions } from "@/lib/utils/permissions-storage"
 
 export default function Sidebar() {
     const pathname = usePathname()
     const { sidebarOpen: isOpen } = useUI()
     const { user } = useAuth()
+    const effectivePermissions = user?.permissions ?? getStoredPermissions()
 
     // Filter navigation items based on user permissions
-    const navItems = filterByPermissions(sidebarNavigationItems, user?.permissions)
+    const navItems = filterByPermissions(sidebarNavigationItems, effectivePermissions)
 
     return (
         <>

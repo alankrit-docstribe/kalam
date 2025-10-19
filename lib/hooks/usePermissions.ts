@@ -5,11 +5,29 @@
 
 import { useAuth } from "@/lib/context/auth-context";
 import { hasPermission, hasAllPermissions } from "@/lib/utils/permissions";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  getStoredPermissions,
+  setStoredPermissions,
+} from "@/lib/utils/permissions-storage";
 
 export function usePermissions() {
   const { user } = useAuth();
-  const userPermissions = user?.permissions;
+  const [cachedPermissions, setCachedPermissions] = useState<string[]>(() =>
+    getStoredPermissions()
+  );
+
+  // Keep local state in sync with auth user changes and localStorage
+  useEffect(() => {
+    const perms = user?.permissions ?? getStoredPermissions();
+    setCachedPermissions(perms ?? []);
+    // If auth has permissions, persist them
+    if (user?.permissions) {
+      setStoredPermissions(user.permissions);
+    }
+  }, [user?.permissions]);
+
+  const userPermissions = user?.permissions ?? cachedPermissions;
 
   // Memoize permission check functions to avoid recreating on every render
   const checkPermission = useMemo(

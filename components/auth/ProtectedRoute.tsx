@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/lib/context/auth-context";
 import { hasPermission } from "@/lib/utils/permissions";
+import { getStoredPermissions } from "@/lib/utils/permissions-storage";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -20,6 +21,7 @@ export function ProtectedRoute({
   fallbackUrl = "/403",
 }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const effectivePermissions = user?.permissions ?? getStoredPermissions();
   const router = useRouter();
 
   useEffect(() => {
@@ -37,10 +39,10 @@ export function ProtectedRoute({
     }
 
     // Check if user has required permission
-    if (!hasPermission(user?.permissions, requiredPermission)) {
+    if (!hasPermission(effectivePermissions, requiredPermission)) {
       router.push(fallbackUrl);
     }
-  }, [isAuthenticated, isLoading, user, requiredPermission, fallbackUrl, router]);
+  }, [isAuthenticated, isLoading, effectivePermissions, requiredPermission, fallbackUrl, router]);
 
   // Show loading state while checking auth
   if (isLoading) {
@@ -60,7 +62,7 @@ export function ProtectedRoute({
   }
 
   // Don't render children if missing required permission
-  if (requiredPermission && !hasPermission(user?.permissions, requiredPermission)) {
+  if (requiredPermission && !hasPermission(effectivePermissions, requiredPermission)) {
     return null;
   }
 

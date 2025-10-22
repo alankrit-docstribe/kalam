@@ -79,7 +79,7 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
     setAttachedFiles([])
   }
 
-  const handleSubmit = async (e: React.FormEvent, addNew: boolean = false) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     // Validation
@@ -94,7 +94,15 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
     if (!patientNumber.trim()) {
       setUploadStatus({
         type: "error",
-        message: "Please enter a patient number",
+        message: "Please enter a mobile number",
+      })
+      return
+    }
+
+    if (patientNumber.length !== 10) {
+      setUploadStatus({
+        type: "error",
+        message: "Mobile number must be exactly 10 digits",
       })
       return
     }
@@ -118,26 +126,13 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
 
       // Reset form after a short delay to show success message
       setTimeout(() => {
-        if (addNew) {
-          // Reset form but keep modal open
-          setAdmissionAdvised("no")
-          setPatientNumber("")
-          setAttachedFiles([])
-          setUploadStatus({ type: null, message: "" })
-
-          // Automatically open camera after a brief delay
-          setTimeout(() => {
-            handleCameraClick()
-          }, 300)
-        } else {
-          // Close modal
-          onClose()
-          // Reset form state
-          setAdmissionAdvised("no")
-          setPatientNumber("")
-          setAttachedFiles([])
-          setUploadStatus({ type: null, message: "" })
-        }
+        // Close modal
+        onClose()
+        // Reset form state
+        setAdmissionAdvised("no")
+        setPatientNumber("")
+        setAttachedFiles([])
+        setUploadStatus({ type: null, message: "" })
       }, 1500)
     } catch (error) {
       // Handle upload error
@@ -160,7 +155,7 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
           <DialogTitle className="text-xl font-semibold">Upload Prescription</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={(e) => handleSubmit(e, false)} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
           {/* Status Message */}
           {uploadStatus.type && (
             <div
@@ -269,49 +264,43 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
           {/* Patient Number */}
           <div className="space-y-2">
             <Label htmlFor="patientNumber" className="text-base font-medium">
-              Patient Number <span className="text-red-500">*</span>
+              Patient Mobile Number <span className="text-red-500">*</span>
             </Label>
             <Input
               id="patientNumber"
-              placeholder="Enter patient number"
+              type="tel"
+              placeholder="Enter 10-digit mobile number"
               value={patientNumber}
-              onChange={(e) => setPatientNumber(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value.replace(/\D/g, "")
+                if (value.length <= 10) {
+                  setPatientNumber(value)
+                }
+              }}
               className="border-gray-300"
+              pattern="[0-9]{10}"
+              maxLength={10}
               required
             />
+            {patientNumber && patientNumber.length !== 10 && (
+              <p className="text-sm text-red-500">Mobile number must be exactly 10 digits</p>
+            )}
           </div>
-          {/* Submit Buttons */}
-          <div className="flex gap-2">
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex-1 bg-[#2563eb] hover:bg-[#1d4ed8] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                "Submit"
-              )}
-            </Button>
-            <Button
-              type="button"
-              onClick={(e: React.MouseEvent<HTMLButtonElement>) => handleSubmit(e as unknown as React.FormEvent, true)}
-              disabled={isSubmitting}
-              className="flex-1 bg-[#059669] hover:bg-[#047857] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                "Submit & Add New"
-              )}
-            </Button>
-          </div>
+          {/* Submit Button */}
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Uploading...
+              </>
+            ) : (
+              "Submit"
+            )}
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

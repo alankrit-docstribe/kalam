@@ -1,17 +1,29 @@
-// User types (from /users/me endpoint)
+// User types (from /auth/me endpoint)
+// Backend returns: id, email, first_name, last_name, phone, is_active, role,
+// department, permissions, last_login, login_count, fcm_token, created_at
 export interface User {
-  created_at: string;
-  department_id: string;
+  id?: string;
+  created_at?: string;
+  department?: string;
+  department_id?: string;
   email: string;
   first_name: string;
   is_active: boolean;
-  is_verified: boolean;
-  last_login: string;
+  is_verified?: boolean;
+  last_login?: string;
+  login_count?: number;
   last_name: string;
-  phone: string;
-  role_id: string;
-  updated_at: string;
-  username: string;
+  phone?: string;
+  role?: string;
+  role_id?: string;
+  updated_at?: string;
+  username?: string;
+  fcm_token?: string;
+  permissions?: string[];
+  client?: string;
+  centers?: string[];
+  feature_flags?: string[];
+  profile_image?: string;
 }
 
 // Token types (from login and refresh endpoints)

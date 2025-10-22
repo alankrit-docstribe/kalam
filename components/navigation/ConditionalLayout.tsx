@@ -28,9 +28,7 @@ export default function ConditionalLayout({ children }: { children: ReactNode })
     return (
         <>
             {/* Desktop Navbar */}
-            <header className="hidden md:block">
-                <Navbar />
-            </header>
+            <Navbar />
 
             {/* Mobile Navigation - Draggable Hamburger Menu - Hide on pages with custom headers */}
             {!hasCustomHeader && <MobileNavbar />}

@@ -19,7 +19,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Check if user is authenticated on mount
+  // Check if user zis authenticated on mount
   useEffect(() => {
     checkAuth();
     // If user not yet set but we have stored permissions, keep them available for consumers
@@ -32,7 +32,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await fetch("/api/auth/me");
       if (response.ok) {
         const data = await response.json();
-        setUser(data.user);
+
+        // Transform the response to match UserSession structure
+        const userSession: UserSession = {
+          user: data.user,
+          permissions: data.user?.permissions ?? [],
+          client: data.user?.client ?? "",
+          centers: data.user?.centers ?? [],
+          feature_flags: data.user?.feature_flags ?? [],
+        };
+
+        setUser(userSession);
+
         // Persist permissions if present
         if (Array.isArray(data.user?.permissions)) {
           setStoredPermissions(data.user.permissions);

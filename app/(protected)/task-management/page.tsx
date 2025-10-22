@@ -8748,115 +8748,9 @@ export default function Page() {
 
                 {/* Desktop Filter Bar */}
                 < div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border" >
-                    <div className="px-6 lg:px-8 py-3 z-[-100] ml-8">
-                        <div className="flex items-center gap-1.5">
-                            {/* OP/IP Toggle for Desktop */}
-                            <div className="inline-flex items-center gap-1 mr-4">
-                                <button
-                                    onClick={() => setDepartmentType("op")}
-                                    className={`px-4 py-2 text-sm font-medium rounded border transition-colors ${departmentType === "op"
-                                        ? "bg-primary text-white border-primary"
-                                        : "text-foreground bg-background border-border hover:bg-muted/50"
-                                        }`}
-                                >
-                                    OP
-                                </button>
-                                <button
-                                    onClick={() => setDepartmentType("ip")}
-                                    className={`px-4 py-2 text-sm font-medium rounded border transition-colors ${departmentType === "ip"
-                                        ? "bg-primary text-white border-primary"
-                                        : "text-foreground bg-background border-border hover:bg-muted/50"
-                                        }`}
-                                >
-                                    IP
-                                </button>
-                            </div>
-
-                            {/* View Type Toggle */}
-                            <div className="inline-flex items-center gap-1">
-                                <button
-                                    onClick={() => setTab("patient")}
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded border transition-colors ${tab === "patient"
-                                        ? "bg-primary text-white border-primary"
-                                        : "text-foreground bg-background border-border hover:bg-muted/50"
-                                        }`}
-                                >
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5">
-                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                        <circle cx="12" cy="7" r="4" />
-                                    </svg>
-                                    <span>Patient</span>
-                                </button>
-                                <button
-                                    onClick={() => setTab("task")}
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded border transition-colors ${tab === "task"
-                                        ? "bg-primary text-white border-primary"
-                                        : "text-foreground bg-background border-border hover:bg-muted/50"
-                                        }`}
-                                >
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5">
-                                        <path d="M9 11l3 3L22 4" />
-                                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1-2-2h11" />
-                                    </svg>
-                                    <span>Task</span>
-                                </button>
-                            </div>
-
-                            {/* Status/Category Tabs */}
-                            {tab === "patient" ? (
-                                <div className="flex items-center gap-1.5 flex-1 overflow-x-auto scrollbar-hide">
-                                    {[
-                                        { label: "New", count: 11, value: "new" as StatusTab },
-                                        { label: "Todays Call", count: 1, value: "today" as StatusTab },
-                                        { label: "Pending", count: 11, value: "pending" as StatusTab },
-                                        { label: "Booking", count: 0, value: "booking" as StatusTab },
-                                        { label: "Follow Up", count: 0, value: "follow_up" as StatusTab },
-                                        { label: "Not Connected", count: 5, value: "not_connected" as StatusTab },
-                                        { label: "Completed", count: 25, value: "completed" as StatusTab },
-                                        { label: "Not Interested", count: 0, value: "not_interested" as StatusTab },
-                                        { label: "Not Prescribed", count: 0, value: "not_prescribed" as StatusTab },
-                                    ].map((chip) => (
-                                        <button
-                                            key={chip.label}
-                                            onClick={() => setActiveStatusTab(chip.value)}
-                                            className={`px-3 py-1.5 text-[13px] font-medium whitespace-nowrap rounded border transition-colors ${activeStatusTab === chip.value
-                                                ? "bg-primary text-white border-primary"
-                                                : "text-foreground bg-background border-border hover:bg-muted/50"
-                                                }`}
-                                        >
-                                            {chip.label} ({chip.count})
-                                        </button>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-1.5 flex-1 overflow-x-auto scrollbar-hide">
-                                    {[
-                                        { label: "Admission", count: 102, value: "admission" as TaskCategoryTab },
-                                        { label: "Radiology", count: 188, value: "radiology" as TaskCategoryTab },
-                                        { label: "Lab Tests", count: 234, value: "lab_tests" as TaskCategoryTab },
-                                        { label: "Pharmacy", count: 62, value: "pharmacy" as TaskCategoryTab },
-                                        { label: "Referrals", count: 48, value: "referrals" as TaskCategoryTab },
-                                        { label: "Follow Up", count: 298, value: "follow_up_task" as TaskCategoryTab },
-                                        { label: "Escalations", count: 14, value: "escalations" as TaskCategoryTab },
-                                    ].map((cat) => (
-                                        <button
-                                            key={cat.label}
-                                            onClick={() => setActiveTaskCategory(cat.value)}
-                                            className={`px-3 py-1.5 text-[13px] font-medium whitespace-nowrap rounded border transition-colors ${activeTaskCategory === cat.value
-                                                ? "bg-primary text-white border-primary"
-                                                : "text-foreground bg-background border-border hover:bg-muted/50"
-                                                }`}
-                                        >
-                                            {cat.label} ({cat.count})
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </div>
                 </div >
                 {/* Content */}
-                <section className="px-1 sm:px-2 md:px-6 lg:px-8 py-1 md:py-6 flex-1 bg-gray-50 min-w-0 overflow-hidden">
+                <section className="    px-8 flex-1 bg-gray-50 min-w-0 overflow-hidden">
                     <Suspense
                         fallback={
                             <Card>
@@ -8885,7 +8779,64 @@ export default function Page() {
 
                         {/* Desktop: Advanced Table View */}
                         <div className="hidden md:block">
-                            <AdvancedTaskTable tasks={taskData} />
+                            <AdvancedTaskTable
+                                tasks={taskData}
+                                departmentType={departmentType}
+                                onDepartmentTypeChange={(v) => setDepartmentType(v)}
+                                viewTab={tab}
+                                onViewTabChange={(v) => setTab(v)}
+                                secondaryRow={
+                                    tab === "patient" ? (
+                                        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide px-1">
+                                            {[
+                                                { label: "New", count: 11, value: "new" as StatusTab },
+                                                { label: "Todays Call", count: 1, value: "today" as StatusTab },
+                                                { label: "Pending", count: 11, value: "pending" as StatusTab },
+                                                { label: "Booking", count: 0, value: "booking" as StatusTab },
+                                                { label: "Follow Up", count: 0, value: "follow_up" as StatusTab },
+                                                { label: "Not Connected", count: 5, value: "not_connected" as StatusTab },
+                                                { label: "Completed", count: 25, value: "completed" as StatusTab },
+                                                { label: "Not Interested", count: 0, value: "not_interested" as StatusTab },
+                                                { label: "Not Prescribed", count: 0, value: "not_prescribed" as StatusTab },
+                                            ].map((chip) => (
+                                                <button
+                                                    key={chip.label}
+                                                    onClick={() => setActiveStatusTab(chip.value)}
+                                                    className={`px-3 py-1.5 text-[13px] font-medium whitespace-nowrap rounded border transition-colors ${activeStatusTab === chip.value
+                                                        ? "bg-primary text-white border-primary"
+                                                        : "text-foreground bg-background border-border hover:bg-muted/50"
+                                                        }`}
+                                                >
+                                                    {chip.label} ({chip.count})
+                                                </button>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide px-1">
+                                            {[
+                                                { label: "Admission", count: 102, value: "admission" as TaskCategoryTab },
+                                                { label: "Radiology", count: 188, value: "radiology" as TaskCategoryTab },
+                                                { label: "Lab Tests", count: 234, value: "lab_tests" as TaskCategoryTab },
+                                                { label: "Pharmacy", count: 62, value: "pharmacy" as TaskCategoryTab },
+                                                { label: "Referrals", count: 48, value: "referrals" as TaskCategoryTab },
+                                                { label: "Follow Up", count: 298, value: "follow_up_task" as TaskCategoryTab },
+                                                { label: "Escalations", count: 14, value: "escalations" as TaskCategoryTab },
+                                            ].map((cat) => (
+                                                <button
+                                                    key={cat.label}
+                                                    onClick={() => setActiveTaskCategory(cat.value)}
+                                                    className={`px-3 py-1.5 text-[13px] font-medium whitespace-nowrap rounded border transition-colors ${activeTaskCategory === cat.value
+                                                        ? "bg-primary text-white border-primary"
+                                                        : "text-foreground bg-background border-border hover:bg-muted/50"
+                                                        }`}
+                                                >
+                                                    {cat.label} ({cat.count})
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )
+                                }
+                            />
                         </div>
                     </Suspense>
                 </section >

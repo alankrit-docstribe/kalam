@@ -9,12 +9,6 @@ import {
   ArrowDown,
   Settings2,
   Download,
-  Eye,
-  EyeOff,
-  GripVertical,
-  Maximize2,
-  Minimize2,
-  Save,
   Filter,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -25,10 +19,10 @@ import {
   DropdownMenuTrigger,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
 import { MultiSelect, type MultiSelectOption } from "@/components/ui/multi-select"
 import { Input } from "@/components/ui/input"
+import SegmentedControl from "./segmented-control"
 
 export type TaskData = {
   id: string
@@ -78,13 +72,20 @@ const DEFAULT_COLUMNS: ColumnDef[] = [
 
 interface AdvancedTaskTableProps {
   tasks: TaskData[]
+  // Optional top-level context tabs to mirror the desktop header, shown next to the search
+  departmentType?: "op" | "ip"
+  onDepartmentTypeChange?: (v: "op" | "ip") => void
+  viewTab?: "patient" | "task"
+  onViewTabChange?: (v: "patient" | "task") => void
+  // Optional secondary row that appears directly below the toolbar (used for chips tabs)
+  secondaryRow?: React.ReactNode
 }
 
-export default function AdvancedTaskTable({ tasks }: AdvancedTaskTableProps) {
+export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentTypeChange, viewTab, onViewTabChange, secondaryRow }: AdvancedTaskTableProps) {
   const [columns, setColumns] = React.useState<ColumnDef[]>(DEFAULT_COLUMNS)
   const [sortColumn, setSortColumn] = React.useState<string | null>(null)
   const [sortDirection, setSortDirection] = React.useState<SortDirection>(null)
-  const [density, setDensity] = React.useState<Density>("comfortable")
+  const [density] = React.useState<Density>("comfortable")
   const [selectedRows, setSelectedRows] = React.useState<Set<string>>(new Set())
   const [searchQuery, setSearchQuery] = React.useState("")
 
@@ -273,7 +274,46 @@ export default function AdvancedTaskTable({ tasks }: AdvancedTaskTableProps) {
     <div className="flex flex-col gap-4 ml-8">
       {/* Toolbar - Single Line */}
       <div className="flex items-center gap-2 p-3 bg-muted/30 rounded-lg border border-border flex-wrap">
-        {/* Search */}
+        {/* Context tabs: OP/IP and Patient/Task (now placed before search) */}
+        {typeof departmentType !== "undefined" && typeof viewTab !== "undefined" && (
+          <div className="flex items-center gap-2 shrink-0">
+            <SegmentedControl
+              items={[{ label: "OP", value: "op" }, { label: "IP", value: "ip" }]}
+              defaultValue={departmentType}
+              onChange={(v) => onDepartmentTypeChange?.(v as "op" | "ip")}
+              size="xs"
+            />
+            <SegmentedControl
+              items={[
+                {
+                  label: "Patient",
+                  value: "patient",
+                  icon: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                  ),
+                },
+                {
+                  label: "Task",
+                  value: "task",
+                  icon: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
+                      <path d="M9 11l3 3L22 4" />
+                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1-2-2h11" />
+                    </svg>
+                  ),
+                },
+              ]}
+              defaultValue={viewTab}
+              onChange={(v) => onViewTabChange?.(v as "patient" | "task")}
+              size="xs"
+            />
+          </div>
+        )}
+
+        {/* Search (moved after tabs) */}
         <div className="flex-1 min-w-[200px] max-w-[300px]">
           <Input
             placeholder="Search patients, ID, phone, doctor..."
@@ -376,6 +416,10 @@ export default function AdvancedTaskTable({ tasks }: AdvancedTaskTableProps) {
           </DropdownMenu>
         </div>
       </div>
+
+      {secondaryRow && (
+        <div className="-mt-2">{secondaryRow}</div>
+      )}
 
       {/* Table */}
       <div className="w-full overflow-auto border border-border rounded-lg bg-background shadow-sm">

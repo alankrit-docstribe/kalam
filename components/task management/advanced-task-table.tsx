@@ -270,7 +270,7 @@ export default function AdvancedTaskTable({ tasks }: AdvancedTaskTableProps) {
     specialtyFilters.length > 0 || doctorFilters.length > 0 || searchQuery
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 ml-8">
       {/* Toolbar - Single Line */}
       <div className="flex items-center gap-2 p-3 bg-muted/30 rounded-lg border border-border flex-wrap">
         {/* Search */}

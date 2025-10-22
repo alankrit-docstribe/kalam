@@ -19,8 +19,8 @@ export default function Sidebar() {
 
     return (
         <>
-            {/* Sidebar - visible on md+, collapsed icon-only when closed, expands when opened */}
-            <aside className={`hidden md:flex md:flex-col border-r border-primary/20 bg-primary text-primary-foreground fixed left-0 top-[56px] h-[calc(100vh-56px)] z-40 transition-all duration-300 overflow-y-auto ${isOpen ? 'w-64 lg:w-72' : 'w-14'}`}>
+            {/* Sidebar - visible on md+, fixed to viewport; page content scrolls independently */}
+            <aside className={`hidden md:flex md:flex-col border-r border-primary/20 bg-primary text-primary-foreground fixed left-0 top-[56px] h-[calc(100vh-56px)] z-[60] transition-all duration-300 overflow-y-auto ${isOpen ? 'w-64 lg:w-72' : 'w-14'}`}>
                 {/* Sidebar Header - Only show when open */}
                 {/* Main Navigation */}
                 <nav className="flex-1 py-4">

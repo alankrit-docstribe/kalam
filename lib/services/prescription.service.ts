@@ -283,43 +283,7 @@ export async function getPrescriptions(): Promise<GetPrescriptionsResponse> {
     let prescriptions: Prescription[] = [];
     let total = 0;
 
-    // Check for patient_visits (the actual API format)
-    if (data.data?.patient_visits) {
-      console.log(
-        "[Prescription Service] Using patient_visits format (data.data.patient_visits)"
-      );
-      // Convert PatientVisit to Prescription format
-      prescriptions = data.data.patient_visits.map((visit: PatientVisit) => ({
-        id: visit.uhid,
-        patient_id: visit.uhid,
-        patient_number: visit.uhid,
-        name: visit.name,
-        uhid: visit.uhid,
-        mobile: visit.mobile,
-        admission_advised: visit.is_escalated,
-        status: visit.status,
-        created_at: visit.created_at,
-        updated_at: visit.created_at,
-        files: [],
-      }));
-      total = data.data.counts?.total || prescriptions.length;
-    } else if (data.patient_visits) {
-      console.log("[Prescription Service] Using patient_visits format (data.patient_visits)");
-      prescriptions = data.patient_visits.map((visit: PatientVisit) => ({
-        id: visit.uhid,
-        patient_id: visit.uhid,
-        patient_number: visit.uhid,
-        name: visit.name,
-        uhid: visit.uhid,
-        mobile: visit.mobile,
-        admission_advised: visit.is_escalated,
-        status: visit.status,
-        created_at: visit.created_at,
-        updated_at: visit.created_at,
-        files: [],
-      }));
-      total = data.count || prescriptions.length;
-    } else if (data.data?.prescriptions) {
+    if (data.data?.prescriptions) {
       // Format 1: { success: true, data: { prescriptions: [], total: n } }
       console.log(
         "[Prescription Service] Using Format 1 (data.data.prescriptions)"
@@ -345,6 +309,7 @@ export async function getPrescriptions(): Promise<GetPrescriptionsResponse> {
     });
 
     // Return normalized format
+
     return {
       success: data.success,
       data: {

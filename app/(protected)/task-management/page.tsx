@@ -8748,7 +8748,7 @@ export default function Page() {
 
                 {/* Desktop Filter Bar */}
                 < div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border" >
-                    <div className="px-6 lg:px-8 py-3">
+                    <div className="px-6 lg:px-8 py-3 z-[-100] ml-8">
                         <div className="flex items-center gap-1.5">
                             {/* OP/IP Toggle for Desktop */}
                             <div className="inline-flex items-center gap-1 mr-4">

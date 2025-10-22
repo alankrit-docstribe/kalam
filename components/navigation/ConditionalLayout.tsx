@@ -7,9 +7,11 @@ import Sidebar from "./Sidebar"
 import LayoutWrapper from "./LayoutWrapper"
 import MobileBottomBar from "./mobile/MobileBottomBar"
 import MobileNavbar from "./mobile/MobileNavbar"
+import { useUI } from "@/stores/ui"
 
 export default function ConditionalLayout({ children }: { children: ReactNode }) {
     const pathname = usePathname()
+    const { sidebarOpen, setSidebarOpen } = useUI()
 
     // Routes that should NOT show navigation (public routes)
     const publicRoutes = ["/", "/login"]
@@ -30,16 +32,30 @@ export default function ConditionalLayout({ children }: { children: ReactNode })
             {/* Desktop Navbar */}
             <Navbar />
 
+            {/* Spacer to offset the fixed navbar height */}
+            <div aria-hidden className="h-[56px]" />
+
             {/* Mobile Navigation - Draggable Hamburger Menu - Hide on pages with custom headers */}
             {!hasCustomHeader && <MobileNavbar />}
 
-            {/* Always visible sidebar (desktop) - fixed position, overlays content */}
+            {/* Fixed sidebar (md+); page content should not shift */}
             <Sidebar />
 
-            {/* PAGE CONTENT - has margin-left to account for sidebar width */}
-            <LayoutWrapper>
-                {children}
-            </LayoutWrapper>
+            {/* Desktop overlay when sidebar is open (covers content, sits below sidebar) */}
+            {sidebarOpen && (
+                <div
+                    className="hidden md:block fixed left-0 top-[56px] h-[calc(100vh-56px)] w-full bg-black/40 z-50"
+                    role="presentation"
+                    onClick={() => setSidebarOpen(false)}
+                />
+            )}
+
+            {/* PAGE CONTENT: no left margin; sidebar overlays on top */}
+            <div className={`transition-all duration-300 bg-background min-h-[calc(100vh-56px)]`}>
+                <LayoutWrapper>
+                    {children}
+                </LayoutWrapper>
+            </div>
 
             {/* Mobile Bottom Navbar */}
             <footer className="md:hidden fixed bottom-0 left-0 w-full z-50">

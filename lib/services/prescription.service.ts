@@ -4,7 +4,9 @@
  */
 
 import { fetchWithAuth } from "@/lib/utils/api-client";
-import useState from "react";
+import { getUploader } from "@/lib/services/storage/factory";
+import type { StorageProvider } from "@/lib/services/storage/types";
+import cfg from "@/lib/services/prescriptionconfig.json" assert { type: "json" };
 
 export interface PrescriptionFile {
   filename: string;
@@ -40,74 +42,8 @@ export interface UploadPrescriptionResponse {
   // Add other response fields as needed based on your API response
 }
 
-/**
- * Convert File objects to base64 strings for upload
- */
-async function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        // Remove the data URL prefix (e.g., "data:image/jpeg;base64,")
-        const base64 = reader.result.split(",")[1];
-        resolve(base64);
-      } else {
-        reject(new Error("Failed to convert file to base64"));
-      }
-    };
-    reader.onerror = (error) => reject(error);
-  });
-}
-
-/**
- * Upload a file to Google Cloud Storage using a signed URL
- */
-async function uploadFileToGCS(file: File, uploadUrl: string): Promise<void> {
-  try {
-    console.log(`[GCS Upload] Starting upload for file: ${file.name}`, {
-      size: file.size,
-      type: file.type,
-      url: uploadUrl.substring(0, 100) + "...",
-    });
-
-    const response = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": file.type,
-      },
-      body: file,
-      mode: "cors",
-    }).catch((fetchError) => {
-      console.error(`[GCS Upload] Fetch failed for ${file.name}:`, {
-        error: fetchError,
-        message: fetchError.message,
-        uploadUrlStart: uploadUrl.substring(0, 100),
-      });
-      throw new Error(
-        `Network error uploading ${file.name}: ${fetchError.message}. This might be a CORS issue - check that the GCS bucket has CORS configured.`
-      );
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => "No error details");
-      console.error(`[GCS Upload] Failed to upload ${file.name}:`, {
-        status: response.status,
-        statusText: response.statusText,
-        errorDetails: errorText,
-        headers: Object.fromEntries(response.headers.entries()),
-      });
-      throw new Error(
-        `Failed to upload file ${file.name} to GCS: ${response.status} ${response.statusText}`
-      );
-    }
-
-    console.log(`[GCS Upload] Successfully uploaded: ${file.name}`);
-  } catch (error) {
-    console.error(`[GCS Upload] Error uploading ${file.name}:`, error);
-    throw error;
-  }
-}
+const storageProvider = (cfg.storageProvider as StorageProvider) || "gcp";
+const uploader = getUploader(storageProvider);
 
 /**
  * Upload prescription files
@@ -125,8 +61,25 @@ export async function uploadPrescription(
       patientNumber,
     });
 
+    // Validate and filter files by allowed types
+    const allowed = new Set((cfg.allowedFileTypes || []) as string[]);
+    const filteredFiles = files.filter(
+      (f) => allowed.size === 0 || allowed.has(f.type)
+    );
+    if (filteredFiles.length !== files.length) {
+      console.warn(
+        "[Prescription Upload] Some files were filtered due to unsupported type",
+        {
+          allowed: Array.from(allowed),
+        }
+      );
+    }
+    if (filteredFiles.length === 0) {
+      throw new Error("No supported files to upload");
+    }
+
     // Step 1: Prepare file metadata
-    const fileMetadata: PrescriptionFile[] = files.map((file) => ({
+    const fileMetadata: PrescriptionFile[] = filteredFiles.map((file) => ({
       filename: file.name,
       file_type: file.type,
       file_size: file.size,
@@ -136,8 +89,6 @@ export async function uploadPrescription(
 
     const requestBody: UploadPrescriptionRequest = {
       files: fileMetadata,
-      admission_advised: admissionAdvised,
-      patient_number: patientNumber,
     };
 
     // Step 2: Get upload URLs from backend
@@ -182,7 +133,7 @@ export async function uploadPrescription(
     console.log(
       `[Prescription Upload] Starting GCS uploads for ${files.length} files`
     );
-    const uploadPromises = files.map(async (file, index) => {
+    const uploadPromises = filteredFiles.map(async (file, index) => {
       const uploadUrlData = uploadUrlResponse.data.files[index];
       if (!uploadUrlData) {
         console.error(
@@ -204,7 +155,19 @@ export async function uploadPrescription(
         );
       }
 
-      await uploadFileToGCS(file, uploadUrlData.upload_url);
+      // Upload using selected provider
+      try {
+        await uploader.upload(file, uploadUrlData.upload_url);
+        console.log(
+          `[Upload] Successfully uploaded: ${file.name} via ${storageProvider}`
+        );
+      } catch (e) {
+        console.error(
+          `[Upload] Failed uploading ${file.name} via ${storageProvider}`,
+          e
+        );
+        throw e;
+      }
     });
 
     // Wait for all uploads to complete

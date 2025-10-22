@@ -19,6 +19,14 @@ export const mockUser: User = {
   profile_image: "https://example.com/avatar.jpg",
   created_at: "2024-01-01T00:00:00Z",
   updated_at: "2024-01-01T00:00:00Z",
+  permissions: [
+    "analytics_view",
+    "patients_view",
+    "settings_view",
+    "tasks_view",
+    "upload_page",
+    "users_view",
+  ],
 };
 
 /**

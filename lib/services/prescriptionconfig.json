@@ -1,0 +1,11 @@
+{
+  "storageProvider": "aws",
+  "allowedFileTypes": [
+    "image/jpeg",
+    "image/png",
+    "application/pdf",
+    "image/heic",
+    "image/webp"
+  ],
+  "maxTotalFiles": 10
+}

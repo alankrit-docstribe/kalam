@@ -9,125 +9,125 @@
  * - tests/api/auth-logout.test.ts
  */
 
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest'
-import { server } from '@/tests/mocks/server'
-import { mockCredentials } from '@/tests/fixtures/auth-fixtures'
+import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
+import { server } from "@/tests/mocks/server";
+import { mockCredentials } from "@/tests/fixtures/auth-fixtures";
 
-describe('API Integration Tests', () => {
-  beforeAll(() => server.listen())
-  afterEach(() => server.resetHandlers())
-  afterAll(() => server.close())
+describe("API Integration Tests", () => {
+  beforeAll(() => server.listen());
+  afterEach(() => server.resetHandlers());
+  afterAll(() => server.close());
 
-  describe('General API Endpoints', () => {
-    it('health check endpoint returns OK', async () => {
-      const response = await fetch('/api/health')
-      const data = await response.json()
+  describe("General API Endpoints", () => {
+    it("health check endpoint returns OK", async () => {
+      const response = await fetch("/api/health");
+      const data = await response.json();
 
-      expect(data.status).toBe('ok')
-    })
-  })
+      expect(data.status).toBe("ok");
+    });
+  });
 
-  describe('Authentication API Integration', () => {
-    it('login endpoint returns success for valid credentials', async () => {
-      const response = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+  describe("Authentication API Integration", () => {
+    it("login endpoint returns success for valid credentials", async () => {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(mockCredentials.valid),
-      })
+      });
 
-      const data = await response.json()
-      expect(data.success).toBe(true)
-      expect(data.data.user).toBeDefined()
-      expect(data.data.permissions).toBeDefined()
-    })
+      const data = await response.json();
+      expect(data.success).toBe(true);
+      expect(data.data.user).toBeDefined();
+      expect(data.data.permissions).toBeDefined();
+    });
 
-    it('login endpoint returns error for invalid credentials', async () => {
-      const response = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+    it("login endpoint returns error for invalid credentials", async () => {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(mockCredentials.invalid),
-      })
+      });
 
-      expect(response.status).toBe(401)
-      const data = await response.json()
-      expect(data.success).toBe(false)
-    })
+      expect(response.status).toBe(401);
+      const data = await response.json();
+      expect(data.success).toBe(false);
+    });
 
-    it('session endpoint validates authentication', async () => {
-      const response = await fetch('/api/auth/session', {
+    it("session endpoint validates authentication", async () => {
+      const response = await fetch("/api/auth/session", {
         headers: {
-          Cookie: 'access_token=mock-access-token-abc123',
+          Cookie: "access_token=mock-access-token-abc123",
         },
-      })
+      });
 
-      expect(response.ok).toBe(true)
-      const data = await response.json()
-      expect(data.success).toBe(true)
-      expect(data.user).toBeDefined()
-    })
+      expect(response.ok).toBe(true);
+      const data = await response.json();
+      expect(data.success).toBe(true);
+      expect(data.user).toBeDefined();
+    });
 
-    it('refresh endpoint renews access token', async () => {
-      const response = await fetch('/api/auth/refresh', {
-        method: 'POST',
+    it("refresh endpoint renews access token", async () => {
+      const response = await fetch("/api/auth/refresh", {
+        method: "POST",
         headers: {
-          Cookie: 'refresh_token=mock-refresh-token-xyz789',
+          Cookie: "refresh_token=mock-refresh-token-xyz789",
         },
-      })
+      });
 
-      expect(response.ok).toBe(true)
-      const data = await response.json()
-      expect(data.success).toBe(true)
-      expect(data.data.access_token).toBeDefined()
-    })
+      expect(response.ok).toBe(true);
+      const data = await response.json();
+      expect(data.success).toBe(true);
+      expect(data.data.access_token).toBeDefined();
+    });
 
-    it('logout endpoint clears session', async () => {
-      const response = await fetch('/api/auth/logout', {
-        method: 'POST',
-      })
+    it("logout endpoint clears session", async () => {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+      });
 
-      expect(response.ok).toBe(true)
-      const data = await response.json()
-      expect(data.success).toBe(true)
-    })
-  })
+      expect(response.ok).toBe(true);
+      const data = await response.json();
+      expect(data.success).toBe(true);
+    });
+  });
 
-  describe('Protected API Endpoints', () => {
-    it('should access protected resource with valid token', async () => {
-      const response = await fetch('/api/protected-resource', {
+  describe("Protected API Endpoints", () => {
+    it("should access protected resource with valid token", async () => {
+      const response = await fetch("/api/protected-resource", {
         headers: {
-          Cookie: 'access_token=mock-access-token-abc123',
+          Cookie: "access_token=mock-access-token-abc123",
         },
-      })
+      });
 
-      expect(response.ok).toBe(true)
-      const data = await response.json()
-      expect(data.success).toBe(true)
-    })
+      expect(response.ok).toBe(true);
+      const data = await response.json();
+      expect(data.success).toBe(true);
+    });
 
-    it('should deny access to protected resource without token', async () => {
-      const response = await fetch('/api/protected-resource')
+    it("should deny access to protected resource without token", async () => {
+      const response = await fetch("/api/protected-resource");
 
-      expect(response.status).toBe(401)
-      const data = await response.json()
-      expect(data.success).toBe(false)
-    })
-  })
+      expect(response.status).toBe(401);
+      const data = await response.json();
+      expect(data.success).toBe(false);
+    });
+  });
 
-  describe('API Error Handling', () => {
-    it('should handle network errors gracefully', async () => {
+  describe("API Error Handling", () => {
+    it("should handle network errors gracefully", async () => {
       // The actual implementation would handle network errors
       // This is a placeholder for error handling tests
-      expect(true).toBe(true)
-    })
+      expect(true).toBe(true);
+    });
 
-    it('should handle malformed requests', async () => {
-      const response = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+    it("should handle malformed requests", async () => {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
-      })
+      });
 
-      expect(response.status).toBe(400)
-    })
-  })
-})
+      expect(response.status).toBe(400);
+    });
+  });
+});

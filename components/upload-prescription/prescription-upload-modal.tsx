@@ -3,13 +3,14 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
-import { Camera, Upload, X, Loader2, CheckCircle2, AlertCircle } from "lucide-react"
+import { Camera, Upload, X, Loader2, CheckCircle2, AlertCircle, FileText } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { uploadPrescription } from "@/lib/services/prescription.service"
+import cfg from "@/lib/services/prescriptionconfig.json" assert { type: "json" }
 
 interface PrescriptionUploadModalProps {
   isOpen: boolean
@@ -44,7 +45,7 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
   const handleCameraClick = () => {
     const input = document.createElement("input")
     input.type = "file"
-    input.accept = "image/*"
+    input.accept = cfg.allowedFileTypes?.join(",") || "image/*,application/pdf"
     input.capture = "environment"
     input.multiple = true
     input.onchange = (e) => {
@@ -59,7 +60,7 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
   const handleUploadClick = () => {
     const input = document.createElement("input")
     input.type = "file"
-    input.accept = "image/*"
+    input.accept = cfg.allowedFileTypes?.join(",") || "image/*,application/pdf"
     input.multiple = true
     input.onchange = (e) => {
       const files = Array.from((e.target as HTMLInputElement).files || [])
@@ -78,7 +79,7 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
     setAttachedFiles([])
   }
 
-  const handleSubmit = async (e: React.FormEvent, addNew: boolean = false) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     // Validation
@@ -93,7 +94,15 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
     if (!patientNumber.trim()) {
       setUploadStatus({
         type: "error",
-        message: "Please enter a patient number",
+        message: "Please enter a mobile number",
+      })
+      return
+    }
+
+    if (patientNumber.length !== 10) {
+      setUploadStatus({
+        type: "error",
+        message: "Mobile number must be exactly 10 digits",
       })
       return
     }
@@ -103,7 +112,7 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
 
     try {
       // Call the API to upload prescription
-      const response = await uploadPrescription(
+      await uploadPrescription(
         attachedFiles,
         admissionAdvised === "yes",
         patientNumber
@@ -117,26 +126,13 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
 
       // Reset form after a short delay to show success message
       setTimeout(() => {
-        if (addNew) {
-          // Reset form but keep modal open
-          setAdmissionAdvised("no")
-          setPatientNumber("")
-          setAttachedFiles([])
-          setUploadStatus({ type: null, message: "" })
-
-          // Automatically open camera after a brief delay
-          setTimeout(() => {
-            handleCameraClick()
-          }, 300)
-        } else {
-          // Close modal
-          onClose()
-          // Reset form state
-          setAdmissionAdvised("no")
-          setPatientNumber("")
-          setAttachedFiles([])
-          setUploadStatus({ type: null, message: "" })
-        }
+        // Close modal
+        onClose()
+        // Reset form state
+        setAdmissionAdvised("no")
+        setPatientNumber("")
+        setAttachedFiles([])
+        setUploadStatus({ type: null, message: "" })
       }, 1500)
     } catch (error) {
       // Handle upload error
@@ -159,15 +155,14 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
           <DialogTitle className="text-xl font-semibold">Upload Prescription</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={(e) => handleSubmit(e, false)} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
           {/* Status Message */}
           {uploadStatus.type && (
             <div
-              className={`flex items-center gap-2 p-3 rounded-lg ${
-                uploadStatus.type === "success"
-                  ? "bg-green-50 text-green-800 border border-green-200"
-                  : "bg-red-50 text-red-800 border border-red-200"
-              }`}
+              className={`flex items-center gap-2 p-3 rounded-lg ${uploadStatus.type === "success"
+                ? "bg-green-50 text-green-800 border border-green-200"
+                : "bg-red-50 text-red-800 border border-red-200"
+                }`}
             >
               {uploadStatus.type === "success" ? (
                 <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
@@ -214,22 +209,31 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
                 </Button>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                {attachedFiles.map((file, index) => (
-                  <div key={index} className="relative group">
-                    <img
-                      src={URL.createObjectURL(file)}
-                      alt={`Preview ${index + 1}`}
-                      className="w-full h-20 object-cover rounded-lg border border-gray-200"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeFile(index)}
-                      className="absolute-top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
+                {attachedFiles.map((file, index) => {
+                  const isImage = file.type.startsWith("image/")
+                  const url = isImage ? URL.createObjectURL(file) : undefined
+                  return (
+                    <div key={index} className="relative group flex items-center justify-center border border-gray-200 rounded-lg overflow-hidden h-20 bg-white">
+                      {isImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={url} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="flex items-center justify-center w-full h-full text-gray-600">
+                          <FileText className="w-6 h-6 mr-2" />
+                          <span className="text-xs truncate px-2">{file.name}</span>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeFile(index)}
+                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        aria-label="Remove file"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )
+                })}
               </div>
             </div>
           )}
@@ -260,49 +264,43 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
           {/* Patient Number */}
           <div className="space-y-2">
             <Label htmlFor="patientNumber" className="text-base font-medium">
-              Patient Number <span className="text-red-500">*</span>
+              Patient Mobile Number <span className="text-red-500">*</span>
             </Label>
             <Input
               id="patientNumber"
-              placeholder="Enter patient number"
+              type="tel"
+              placeholder="Enter 10-digit mobile number"
               value={patientNumber}
-              onChange={(e) => setPatientNumber(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value.replace(/\D/g, "")
+                if (value.length <= 10) {
+                  setPatientNumber(value)
+                }
+              }}
               className="border-gray-300"
+              pattern="[0-9]{10}"
+              maxLength={10}
               required
             />
+            {patientNumber && patientNumber.length !== 10 && (
+              <p className="text-sm text-red-500">Mobile number must be exactly 10 digits</p>
+            )}
           </div>
-          {/* Submit Buttons */}
-          <div className="flex gap-2">
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex-1 bg-[#2563eb] hover:bg-[#1d4ed8] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                "Submit"
-              )}
-            </Button>
-            <Button
-              type="button"
-              onClick={(e) => handleSubmit(e as any, true)}
-              disabled={isSubmitting}
-              className="flex-1 bg-[#059669] hover:bg-[#047857] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                "Submit & Add New"
-              )}
-            </Button>
-          </div>
+          {/* Submit Button */}
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Uploading...
+              </>
+            ) : (
+              "Submit"
+            )}
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

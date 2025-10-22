@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import type { UserSession } from "@/lib/types/auth.types";
+import { getStoredPermissions, setStoredPermissions, clearStoredPermissions } from "@/lib/utils/permissions-storage";
 
 interface AuthContextType {
   user: UserSession | null;
@@ -18,9 +19,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Check if user is authenticated on mount
+  // Check if user zis authenticated on mount
   useEffect(() => {
     checkAuth();
+    // If user not yet set but we have stored permissions, keep them available for consumers
+    // We'll only hydrate permissions when user session arrives; this ensures ProtectedRoute/usePermissions have a fallback.
   }, []);
 
   const checkAuth = async () => {
@@ -29,7 +32,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await fetch("/api/auth/me");
       if (response.ok) {
         const data = await response.json();
-        setUser(data.user);
+
+        // Transform the response to match UserSession structure
+        const userSession: UserSession = {
+          user: data.user,
+          permissions: data.user?.permissions ?? [],
+          client: data.user?.client ?? "",
+          centers: data.user?.centers ?? [],
+          feature_flags: data.user?.feature_flags ?? [],
+        };
+
+        setUser(userSession);
+
+        // Persist permissions if present
+        if (Array.isArray(data.user?.permissions)) {
+          setStoredPermissions(data.user.permissions);
+        }
       }
     } catch (error) {
       console.error("Auth check failed:", error);
@@ -67,6 +85,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setUser(userSession);
 
+      // Persist permissions to localStorage
+      setStoredPermissions(userSession.permissions ?? []);
+
       // Cache workflows and form fields
       if (typeof window !== "undefined") {
         localStorage.setItem(
@@ -102,6 +123,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (typeof window !== "undefined") {
         localStorage.removeItem("app_config");
       }
+      // Clear stored permissions
+      clearStoredPermissions();
     } catch (error) {
       console.error("Logout error:", error);
     }

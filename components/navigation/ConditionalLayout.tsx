@@ -32,8 +32,8 @@ export default function ConditionalLayout({ children }: { children: ReactNode })
             {/* Desktop Navbar */}
             <Navbar />
 
-            {/* Spacer to offset the fixed navbar height */}
-            <div aria-hidden className="h-[56px]" />
+            {/* Spacer to offset the fixed navbar height (desktop only) */}
+            <div aria-hidden className="hidden md:block h-[56px]" />
 
             {/* Mobile Navigation - Draggable Hamburger Menu - Hide on pages with custom headers */}
             {!hasCustomHeader && <MobileNavbar />}
@@ -50,8 +50,8 @@ export default function ConditionalLayout({ children }: { children: ReactNode })
                 />
             )}
 
-            {/* PAGE CONTENT: no left margin; sidebar overlays on top */}
-            <div className={`transition-all duration-300 bg-background min-h-[calc(100vh-56px)]`}>
+            {/* PAGE CONTENT: no left margin; sidebar overlays on top. Only enforce desktop min-height accounting for fixed navbar. */}
+            <div className={`transition-all duration-300 bg-background md:min-h-[calc(100vh-56px)]`}>
                 <LayoutWrapper>
                     {children}
                 </LayoutWrapper>

@@ -13,7 +13,7 @@ export default function Navbar() {
 
 
   return (
-    <nav className="block fixed inset-x-0 top-0 z-50 w-full bg-primary text-primary-foreground border-b border-primary/20 min-h-[56px]">
+    <nav className="hidden md:block fixed inset-x-0 top-0 z-50 w-full bg-primary text-primary-foreground border-b border-primary/20 min-h-[56px]">
       <div className="px-2 lg:px-4 py-2.5 flex items-center justify-between gap-4">
         {/* Left Section - Sidebar Toggle and Branding */}
         <div className="flex items-center gap-6">

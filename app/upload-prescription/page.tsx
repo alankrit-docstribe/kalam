@@ -9,6 +9,7 @@ import { PrescriptionList } from "../../components/upload-prescription/prescript
 export default function PrescriptionsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  const [refreshTrigger, setRefreshTrigger] = useState(0)
 
   const handleCameraClick = () => {
     const input = document.createElement("input")
@@ -109,7 +110,7 @@ export default function PrescriptionsPage() {
           </div>
 
           {/* Prescription List */}
-          <PrescriptionList />
+          <PrescriptionList refreshTrigger={refreshTrigger} />
         </main>
       </div>
 
@@ -119,6 +120,10 @@ export default function PrescriptionsPage() {
         onClose={() => {
           setIsModalOpen(false)
           setSelectedFiles([])
+        }}
+        onUploadSuccess={() => {
+          // Trigger a refresh of the prescription list
+          setRefreshTrigger((prev) => prev + 1)
         }}
         selectedFiles={selectedFiles}
       />

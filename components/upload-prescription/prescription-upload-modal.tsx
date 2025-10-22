@@ -16,9 +16,10 @@ interface PrescriptionUploadModalProps {
   isOpen: boolean
   onClose: () => void
   selectedFiles?: File[]
+  onUploadSuccess?: () => void
 }
 
-export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }: PrescriptionUploadModalProps) {
+export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [], onUploadSuccess }: PrescriptionUploadModalProps) {
   const [admissionAdvised, setAdmissionAdvised] = useState<string>("no")
   const [patientNumber, setPatientNumber] = useState("")
   const [attachedFiles, setAttachedFiles] = useState<File[]>([])
@@ -123,6 +124,11 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [] }:
         type: "success",
         message: "Prescription uploaded successfully!",
       })
+
+      // Call onUploadSuccess callback if provided
+      if (onUploadSuccess) {
+        onUploadSuccess()
+      }
 
       // Reset form after a short delay to show success message
       setTimeout(() => {

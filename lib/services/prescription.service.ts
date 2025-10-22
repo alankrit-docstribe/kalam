@@ -42,6 +42,65 @@ export interface UploadPrescriptionResponse {
   // Add other response fields as needed based on your API response
 }
 
+export interface PatientVisit {
+  name: string;
+  uhid: string;
+  status: string;
+  created_at: string;
+  workflow_type: string;
+  is_escalated: boolean;
+  escalation_level: string;
+  mobile: string;
+}
+
+export interface Prescription {
+  id: string;
+  patient_id: string;
+  patient_number?: string;
+  admission_advised?: boolean;
+  files: {
+    file_id: string;
+    filename: string;
+    file_type: string;
+    file_size: number;
+    file_url?: string;
+    uploaded_at: string;
+  }[];
+  created_at: string;
+  updated_at: string;
+  status?: string;
+  // Fields from PatientVisit (for compatibility)
+  name?: string;
+  uhid?: string;
+  mobile?: string;
+}
+
+export interface GetPrescriptionsResponse {
+  success: boolean;
+  data?: {
+    prescriptions?: Prescription[];
+    patient_visits?: PatientVisit[];
+    counts?: {
+      uploaded: number;
+      processing: number;
+      completed: number;
+      total: number;
+      pending_review: number;
+    };
+    total?: number;
+    page?: number;
+    limit?: number;
+  };
+  // Alternative response format (direct array)
+  prescriptions?: Prescription[];
+  patient_visits?: PatientVisit[];
+  total?: number;
+  count?: number;
+  page?: number;
+  limit?: number;
+  message?: string;
+}
+
 const storageProvider = (cfg.storageProvider as StorageProvider) || "gcp";
 const uploader = getUploader(storageProvider);
 
@@ -181,6 +240,126 @@ export async function uploadPrescription(
     };
   } catch (error) {
     console.error("[Prescription Upload] Upload process failed:", error);
+    throw error;
+  }
+}
+
+/**
+ * Get prescriptions
+ * Fetches prescriptions from the backend API
+ */
+export async function getPrescriptions(): Promise<GetPrescriptionsResponse> {
+  try {
+    console.log("[Prescription Service] Fetching prescriptions");
+
+    const response = await fetchWithAuth("/api/prescriptions", {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error("[Prescription Service] Failed to fetch prescriptions:", {
+        status: response.status,
+        errorData,
+      });
+      throw new Error(
+        errorData.message ||
+          errorData.error ||
+          `Failed to fetch prescriptions with status: ${response.status}`
+      );
+    }
+
+    const data: GetPrescriptionsResponse = await response.json();
+
+    console.log(
+      "[Prescription Service] Raw API response:",
+      JSON.stringify(data, null, 2)
+    );
+
+    // Normalize the response to handle both formats
+    let prescriptions: Prescription[] = [];
+    let total = 0;
+
+    // Check for patient_visits (the actual API format)
+    if (data.data?.patient_visits) {
+      console.log(
+        "[Prescription Service] Using patient_visits format (data.data.patient_visits)"
+      );
+      // Convert PatientVisit to Prescription format
+      prescriptions = data.data.patient_visits.map((visit: PatientVisit) => ({
+        id: visit.uhid,
+        patient_id: visit.uhid,
+        patient_number: visit.uhid,
+        name: visit.name,
+        uhid: visit.uhid,
+        mobile: visit.mobile,
+        admission_advised: visit.is_escalated,
+        status: visit.status,
+        created_at: visit.created_at,
+        updated_at: visit.created_at,
+        files: [],
+      }));
+      total = data.data.counts?.total || prescriptions.length;
+    } else if (data.patient_visits) {
+      console.log("[Prescription Service] Using patient_visits format (data.patient_visits)");
+      prescriptions = data.patient_visits.map((visit: PatientVisit) => ({
+        id: visit.uhid,
+        patient_id: visit.uhid,
+        patient_number: visit.uhid,
+        name: visit.name,
+        uhid: visit.uhid,
+        mobile: visit.mobile,
+        admission_advised: visit.is_escalated,
+        status: visit.status,
+        created_at: visit.created_at,
+        updated_at: visit.created_at,
+        files: [],
+      }));
+      total = data.count || prescriptions.length;
+    } else if (data.data?.prescriptions) {
+      // Format 1: { success: true, data: { prescriptions: [], total: n } }
+      console.log(
+        "[Prescription Service] Using Format 1 (data.data.prescriptions)"
+      );
+      prescriptions = data.data.prescriptions;
+      total = data.data.total || prescriptions.length;
+    } else if (data.prescriptions) {
+      // Format 2: { success: true, prescriptions: [], total: n }
+      console.log("[Prescription Service] Using Format 2 (data.prescriptions)");
+      prescriptions = data.prescriptions;
+      total = data.total || data.count || prescriptions.length;
+    } else {
+      console.warn(
+        "[Prescription Service] No prescriptions found in response. Response keys:",
+        Object.keys(data)
+      );
+    }
+
+    console.log("[Prescription Service] Prescriptions fetched successfully:", {
+      total,
+      count: prescriptions.length,
+      prescriptions: prescriptions,
+    });
+
+    // Return normalized format
+    return {
+      success: data.success,
+      data: {
+        prescriptions,
+        total,
+        page: data.page || data.data?.page,
+        limit: data.limit || data.data?.limit,
+      },
+      message: data.message,
+    };
+  } catch (error) {
+    console.error(
+      "[Prescription Service] Error fetching prescriptions:",
+      error
+    );
     throw error;
   }
 }

@@ -16,11 +16,11 @@ export default function Navbar() {
     <nav className="block fixed inset-x-0 top-0 z-50 w-full bg-primary text-primary-foreground border-b border-primary/20 min-h-[56px]">
       <div className="px-2 lg:px-4 py-2.5 flex items-center justify-between gap-4">
         {/* Left Section - Sidebar Toggle and Branding */}
-        <div className="flex items-center gap-10">
+        <div className="flex items-center gap-6">
           {/* Sidebar toggle button */}
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="flex items-center justify-center p-2 hover:bg-primary-foreground/10 rounded-md transition-colors"
+            className="flex items-center justify-center p-1 hover:bg-primary-foreground/10 rounded-md transition-colors"
             aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
           >
             {sidebarOpen ? (

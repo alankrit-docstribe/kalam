@@ -38,10 +38,30 @@ export async function GET() {
 
     // The backend returns user data with fields: id, email, first_name, last_name,
     // phone, is_active, role, department, permissions, last_login, login_count,
-    // fcm_token, created_at
+    // fcm_token, created_at, config_data, client
+
+    // Extract config_data if available
+    const config = userData.config_data || {};
+
+    // Convert feature_flags from object to array if present
+    const featureFlags = config.feature_flags
+      ? Object.entries(config.feature_flags)
+          .filter(([_, value]) => value === true)
+          .map(([key]) => key)
+      : [];
+
     return NextResponse.json(
       {
-        user: userData,
+        user: {
+          ...userData,
+          permissions: userData.permissions || [],
+          client: userData.client || config.client || "",
+          centers: userData.centers || [],
+          feature_flags: featureFlags,
+          workflows_enabled: config.workflows_enabled,
+          verification_fields: config.verification_fields,
+          upload_form_fields: config.upload_form_fields,
+        },
       },
       { status: 200 }
     );

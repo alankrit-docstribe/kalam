@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import type { UserSession } from "@/lib/types/auth.types";
-import { getStoredPermissions, setStoredPermissions, clearStoredPermissions } from "@/lib/utils/permissions-storage";
+import { setStoredPermissions, clearStoredPermissions } from "@/lib/utils/permissions-storage";
 
 interface AuthContextType {
   user: UserSession | null;
@@ -47,6 +47,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Persist permissions if present
         if (Array.isArray(data.user?.permissions)) {
           setStoredPermissions(data.user.permissions);
+        }
+
+        // Cache workflows and form fields (same as login)
+        if (typeof window !== "undefined") {
+          localStorage.setItem(
+            "app_config",
+            JSON.stringify({
+              workflows: data.user?.workflows_enabled,
+              verification_fields: data.user?.verification_fields,
+              upload_form_fields: data.user?.upload_form_fields,
+              feature_flags: data.user?.feature_flags,
+              cachedAt: Date.now(),
+            })
+          );
         }
       }
     } catch (error) {

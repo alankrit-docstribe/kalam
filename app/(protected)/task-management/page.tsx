@@ -1,13 +1,16 @@
 "use client"
 
-import { Suspense, useState, useMemo } from "react"
+import { Suspense, useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useAuthStore } from "@/stores/authStore"
-import FilterChips from "../../../components/task management/filter-chips"
+// import FilterChips from "../../../components/task management/filter-chips"
 import TaskCard from "../../../components/task management/task-card"
 import AdvancedTaskTable from "../../../components/task management/advanced-task-table"
 import TaskFilters from "../../../components/task management/task-filters"
+import PatientFilters from "../../../components/task management/patient-filters"
+import type { TaskData } from "@/components/task management/advanced-task-table"
+import { apiClient } from "@/lib/utils/api-client"
 type StatusTab = "new" | "today" | "pending" | "booking" | "follow_up" | "not_connected" | "completed" | "not_interested" | "not_prescribed"
 type TaskCategoryTab = "admission" | "radiology" | "lab_tests" | "pharmacy" | "referrals" | "follow_up_task" | "escalations"
 
@@ -19,368 +22,123 @@ export default function Page() {
     const [departmentType, setDepartmentType] = useState<"op" | "ip">("op")
     const [activeStatusTab, setActiveStatusTab] = useState<StatusTab>("new")
     const [activeTaskCategory, setActiveTaskCategory] = useState<TaskCategoryTab>("admission")
-    const [sidebarOpen, setSidebarOpen] = useState(false)
 
-    // Sample task data with status categories
-    const allTaskData = [
-        {
-            id: "1",
-            riskLevel: "Medium Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 3,
-            patientId: "CH2000001",
-            name: "Mrs Sujatha Shek",
-            age: 70,
-            gender: "Female" as const,
-            phone: "6380035964",
-            specialty: "Gastroenterology",
-            diseaseCohort: "Hepatitis",
-            patientTrajectory: "Worsening",
-            patientTimeline: "<30 days",
-            doctor: "Dr. Rakesh Jain",
-            lastVisit: "Aug 8, 2025",
-        },
-        {
-            id: "2",
-            riskLevel: "Low Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 3,
-            patientId: "CH2000002",
-            name: "Mrs Shanti Khan",
-            age: 61,
-            gender: "Female" as const,
-            phone: "8314602612",
-            specialty: "General Surgery",
-            diseaseCohort: "Appendicitis",
-            patientTrajectory: "Improving",
-            patientTimeline: "30-60 days",
-            doctor: "Dr. Sumit Shejol",
-            lastVisit: "Sep 20, 2025",
-        },
-        {
-            id: "3",
-            riskLevel: "Rising Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 4,
-            patientId: "CH2000003",
-            name: "Mrs Sunita Joshi",
-            age: 62,
-            gender: "Female" as const,
-            phone: "7920509894",
-            specialty: "Endocrinology",
-            diseaseCohort: "Diabetes Type 2",
-            patientTrajectory: "Improving",
-            patientTimeline: "<30 days",
-            doctor: "Dr. Amit Saxena",
-            lastVisit: "Jun 19, 2025",
-        },
-        {
-            id: "4",
-            riskLevel: "Medium Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 4,
-            patientId: "CH2000004",
-            name: "Mrs Chandrakala Maheshwari",
-            age: 78,
-            gender: "Female" as const,
-            phone: "7035649766",
-            specialty: "Ophthalmology",
-            diseaseCohort: "Glaucoma",
-            patientTrajectory: "Improving",
-            patientTimeline: ">60 days",
-            doctor: "Dr. Anil Kumar",
-            lastVisit: "Jul 18, 2025",
-        },
-        {
-            id: "5",
-            riskLevel: "High Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 4,
-            patientId: "CH2000005",
-            name: "Mr Rajesh Chandra",
-            age: 55,
-            gender: "Male" as const,
-            phone: "6744607720",
-            specialty: "Rheumatology",
-            diseaseCohort: "Rheumatoid Arthritis",
-            patientTrajectory: "Improving",
-            patientTimeline: "30-60 days",
-            doctor: "Dr. Vikram Gupta",
-            lastVisit: "Aug 27, 2025",
-        },
-        {
-            id: "6",
-            riskLevel: "High Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 1,
-            patientId: "CH2000006",
-            name: "Mrs Urmila Chandra",
-            age: 50,
-            gender: "Female" as const,
-            phone: "9169138312",
-            specialty: "Cardiology",
-            diseaseCohort: "Hypertension",
-            patientTrajectory: "Stable",
-            patientTimeline: "30-60 days",
-            doctor: "Dr. Kavita Reddy",
-            lastVisit: "Aug 25, 2025",
-        },
-        {
-            id: "7",
-            riskLevel: "High Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 4,
-            patientId: "CH2000007",
-            name: "Mrs Padma Prasad",
-            age: 32,
-            gender: "Female" as const,
-            phone: "9123631276",
-            specialty: "Gastroenterology",
-            diseaseCohort: "Peptic Ulcer",
-            patientTrajectory: "Improving",
-            patientTimeline: ">60 days",
-            doctor: "Dr. Mohan Das",
-            lastVisit: "Aug 5, 2025",
-        },
-        {
-            id: "8",
-            riskLevel: "Rising Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 3,
-            patientId: "CH2000008",
-            name: "Mrs Priya Kumar",
-            age: 36,
-            gender: "Female" as const,
-            phone: "9523253834",
-            specialty: "Cardiology",
-            diseaseCohort: "Valvular Heart Disease",
-            patientTrajectory: "Improving",
-            patientTimeline: ">60 days",
-            doctor: "Dr. Amit Saxena",
-            lastVisit: "Sep 20, 2025",
-        },
-        {
-            id: "9",
-            riskLevel: "Medium Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 5,
-            patientId: "CH2000009",
-            name: "Mrs Chandrakala Chandra",
-            age: 63,
-            gender: "Female" as const,
-            phone: "9689182695",
-            specialty: "Nephrology",
-            diseaseCohort: "Acute Kidney Injury",
-            patientTrajectory: "Improving",
-            patientTimeline: ">60 days",
-            doctor: "Dr. Kavita Reddy",
-            lastVisit: "Aug 10, 2025",
-        },
-        {
-            id: "10",
-            riskLevel: "Medium Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 5,
-            patientId: "CH2000010",
-            name: "Mrs Urmila Menon",
-            age: 84,
-            gender: "Female" as const,
-            phone: "7867919600",
-            specialty: "Psychiatry",
-            diseaseCohort: "Depression",
-            patientTrajectory: "Worsening",
-            patientTimeline: "30-60 days",
-            doctor: "Dr. Anil Reddy",
-            lastVisit: "Aug 17, 2025",
-        },
-        {
-            id: "11",
-            riskLevel: "High Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 4,
-            patientId: "CH2000011",
-            name: "Mrs Manjula Rao",
-            age: 69,
-            gender: "Female" as const,
-            phone: "8859359411",
-            specialty: "Ophthalmology",
-            diseaseCohort: "Glaucoma",
-            patientTrajectory: "Improving",
-            patientTimeline: "30-60 days",
-            doctor: "Dr. Rahul Kapoor",
-            lastVisit: "Jun 21, 2025",
-        },
-        {
-            id: "12",
-            riskLevel: "Rising Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 4,
-            patientId: "CH2000012",
-            name: "Mr Siddharth Verma",
-            age: 35,
-            gender: "Male" as const,
-            phone: "8967301507",
-            specialty: "ENT",
-            diseaseCohort: "Tonsillitis",
-            patientTrajectory: "Improving",
-            patientTimeline: "<30 days",
-            doctor: "Dr. Sneha Desai",
-            lastVisit: "Sep 21, 2025",
-        },
-        {
-            id: "13",
-            riskLevel: "Rising Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 5,
-            patientId: "CH2000013",
-            name: "Mr Kistta Gupta",
-            age: 75,
-            gender: "Male" as const,
-            phone: "8478283100",
-            specialty: "Oncology",
-            diseaseCohort: "Prostate Cancer",
-            patientTrajectory: "Improving",
-            patientTimeline: ">60 days",
-            doctor: "Dr. Mohan Das",
-            lastVisit: "Sep 11, 2025",
-        },
-        {
-            id: "14",
-            riskLevel: "Rising Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 1,
-            patientId: "CH2000014",
-            name: "Mr Subhash Saxena",
-            age: 51,
-            gender: "Male" as const,
-            phone: "8997650143",
-            specialty: "Pulmonology",
-            diseaseCohort: "Pneumonia",
-            patientTrajectory: "Worsening",
-            patientTimeline: "<30 days",
-            doctor: "Dr. Vikram Gupta",
-            lastVisit: "Jul 9, 2025",
-        },
-        {
-            id: "15",
-            riskLevel: "High Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 4,
-            patientId: "CH2000015",
-            name: "Mrs Anita Chandra",
-            age: 87,
-            gender: "Female" as const,
-            phone: "9555553229",
-            specialty: "Pulmonology",
-            diseaseCohort: "Asthma",
-            patientTrajectory: "Stable",
-            patientTimeline: "<30 days",
-            doctor: "Dr. Anil Kumar",
-            lastVisit: "Jun 18, 2025",
-        },
-        {
-            id: "16",
-            riskLevel: "Rising Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 1,
-            patientId: "CH2000016",
-            name: "Mr Prakash Ali",
-            age: 45,
-            gender: "Male" as const,
-            phone: "6167210540",
-            specialty: "Pulmonology",
-            diseaseCohort: "COPD",
-            patientTrajectory: "Worsening",
-            patientTimeline: "30-60 days",
-            doctor: "Dr. Abhishek Mohanty",
-            lastVisit: "Jun 29, 2025",
-        },
-        {
-            id: "17",
-            riskLevel: "Low Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 3,
-            patientId: "CH2000017",
-            name: "Mrs Geeta Shek",
-            age: 48,
-            gender: "Female" as const,
-            phone: "6393656006",
-            specialty: "Gastroenterology",
-            diseaseCohort: "Acute Pancreatitis",
-            patientTrajectory: "Stable",
-            patientTimeline: "30-60 days",
-            doctor: "Dr. Amit Saxena",
-            lastVisit: "Jul 16, 2025",
-        },
-        {
-            id: "18",
-            riskLevel: "Medium Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 4,
-            patientId: "CH2000018",
-            name: "Mrs Jayanti Patel",
-            age: 47,
-            gender: "Female" as const,
-            phone: "8470695000",
-            specialty: "Rheumatology",
-            diseaseCohort: "Osteoarthritis",
-            patientTrajectory: "Stable",
-            patientTimeline: "<30 days",
-            doctor: "Dr. Ravi Kiran Perumalla",
-            lastVisit: "Jun 6, 2025",
-        },
-        {
-            id: "19",
-            riskLevel: "High Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 4,
-            patientId: "CH2000019",
-            name: "Mrs Geeta Maheshwari",
-            age: 59,
-            gender: "Female" as const,
-            phone: "9769961059",
-            specialty: "Gastroenterology",
-            diseaseCohort: "Hepatitis",
-            patientTrajectory: "Improving",
-            patientTimeline: "<30 days",
-            doctor: "Dr. Ramesh Gupta",
-            lastVisit: "Aug 1, 2025",
-        },
-        {
-            id: "20",
-            riskLevel: "High Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 3,
-            patientId: "CH2000020",
-            name: "Mrs Kamala Menon",
-            age: 90,
-            gender: "Female" as const,
-            phone: "9176868913",
-            specialty: "Endocrinology",
-            diseaseCohort: "Metabolic Syndrome",
-            patientTrajectory: "Stable",
-            patientTimeline: "<30 days",
-            doctor: "Dr. Sneha Desai",
-            lastVisit: "Jun 12, 2025",
-        },
-        {
-            id: "21",
-            riskLevel: "Rising Risk" as const,
-            status: "Not Worked" as const,
-            taskCount: 1,
-            patientId: "CH2000021",
-            name: "Mr Kiran Naidu",
-            age: 73,
-            gender: "Male" as const,
-            phone: "7007941803",
-            specialty: "Orthopedics",
-            diseaseCohort: "Fracture",
-            patientTrajectory: "Stable",
-            patientTimeline: "30-60 days",
-            doctor: "Dr. Sneha Nair",
-            lastVisit: "Jun 12, 2025",
-        },
-        {
+    // Patients fetched from API
+    const [patients, setPatients] = useState<TaskData[]>([])
+    const [loading, setLoading] = useState<boolean>(false)
+    const [error, setError] = useState<string>("")
+
+    // Map API patient item (see provided schema) to TaskData shape expected by table/cards
+    function mapPatientToTask(item: Record<string, unknown>, index: number): TaskData {
+        const phi = (item["phi"] as Record<string, unknown>) || {}
+        const clinical = (item["clinical_summary"] as Record<string, unknown>) || {}
+        const meta = (clinical["meta"] as Record<string, unknown>) || {}
+        const riskStrat = (clinical["risk_stratification"] as Record<string, unknown>) || {}
+        const diffs = (clinical["differential_diagnoses"] as unknown[]) || []
+
+        const id = String((item["patient_id"] ?? index + 1) as string | number)
+        const patientId = String((item["uhid"] ?? item["patient_id"] ?? id) as string | number)
+
+        const fullName = (phi["name"] as string) || "Unknown Patient"
+        const phone = (phi["mobile"] as string) || undefined
+
+        const age = Number((meta["age"] as number | string | undefined) ?? 0)
+        const sex = String(meta["sex"] || "").toLowerCase()
+        const gender = sex.startsWith("m") ? "Male" : sex.startsWith("f") ? "Female" : ("Male" as const)
+
+        const lastVisit = (meta["last_visit_date"] as string) || (item["created_at"] as string) || "-"
+        const doctor = (meta["primary_provider"] as string) || "-"
+
+        const firstDiff = (Array.isArray(diffs) && diffs.length > 0 ? (diffs[0] as Record<string, unknown>) : undefined)
+        const specialty = (firstDiff?.["department"] as string) || "-"
+        const diseaseCohort = (firstDiff?.["disease_name"] as string) || "-"
+
+        const riskCategory = String(riskStrat["risk_category"] || "").toLowerCase()
+        const riskLevel: TaskData["riskLevel"] =
+            riskCategory === "high" ? "High Risk" :
+                riskCategory === "rising" ? "Rising Risk" :
+                    riskCategory === "medium" ? "Medium Risk" : "Low Risk"
+
+        // Derive a basic status from API fields
+        const statusRaw = String(item["agent_worked_status"] || item["status"] || "")
+        let status: TaskData["status"] = "Not Worked"
+        if (/completed/i.test(statusRaw)) status = "Completed"
+        else if (/worked|in[_\s-]*progress/i.test(statusRaw)) status = "Worked"
+
+        // Derive a simple task count signal from care gaps and revenue pending
+        const careGaps = ((clinical["care_gaps_present"] as Record<string, unknown>)?.["gaps"] as unknown[]) || []
+        const pending = (((clinical["operational_snapshot"] as Record<string, unknown>)?.["revenue_potential"] as Record<string, unknown>)?.["pending"] as unknown[]) || []
+        const taskCount = (Array.isArray(careGaps) ? careGaps.length : 0) + (Array.isArray(pending) ? pending.length : 0)
+
+        return {
+            id,
+            riskLevel,
+            status,
+            taskCount,
+            name: fullName,
+            age: Number.isFinite(age) ? age : 0,
+            gender: gender as TaskData["gender"],
+            patientId,
+            phone,
+            specialty,
+            diseaseCohort,
+            patientTrajectory: "-",
+            patientTimeline: "-",
+            doctor,
+            lastVisit,
+        }
+    }
+
+    useEffect(() => {
+        let ignore = false
+        async function load() {
+            try {
+                setLoading(true)
+                setError("")
+                const url = `/api/patients?page=1&page_size=50`
+
+                const resp: unknown = await apiClient.get(url, {
+                    headers: {
+                        Accept: "application/json",
+                    },
+                })
+
+                let items: unknown[] = []
+                if (Array.isArray(resp)) {
+                    items = resp as unknown[]
+                } else if (resp && typeof resp === "object") {
+                    const r = resp as Record<string, unknown>
+                    // Handle { data: { patients: [...] } }
+                    const data = r["data"] as Record<string, unknown> | undefined
+                    const patientsArr = (data?.["patients"] as unknown) || undefined
+                    if (Array.isArray(patientsArr)) {
+                        items = patientsArr as unknown[]
+                    } else {
+                        // Fallbacks: results/data/items patterns
+                        const maybeTop = (r["results"] ?? r["items"]) as unknown
+                        if (Array.isArray(maybeTop)) items = maybeTop as unknown[]
+                        else if (data && typeof data === "object") {
+                            const maybe = (data["results"] ?? data["items"]) as unknown
+                            if (Array.isArray(maybe)) items = maybe as unknown[]
+                        }
+                    }
+                }
+
+                if (!ignore) {
+                    setPatients(items.map((it, idx) => mapPatientToTask(it as Record<string, unknown>, idx)))
+                }
+            } catch (e: unknown) {
+                console.error("Failed to load patients:", e)
+                const message = e instanceof Error ? e.message : String(e)
+                if (!ignore) setError(message || "Failed to load patients")
+            } finally {
+                if (!ignore) setLoading(false)
+            }
+        }
+        load()
+        return () => { ignore = true }
+    }, [])
+    /*
             id: "22",
             riskLevel: "Rising Risk" as const,
             status: "Not Worked" as const,
@@ -8523,27 +8281,14 @@ export default function Page() {
             doctor: "Dr. Kavita Reddy",
             lastVisit: "Jun 9, 2025",
         },
-    ];
+    */
 
 
-    // Filter patients based on active status tab (simulated filtering)
+    // Filter patients based on active status tab (until API provides statuses, show all in "new")
     const taskData = useMemo(() => {
-        const statusMap: Record<StatusTab, number[]> = {
-            new: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],  // First 11 patients
-            today: [50],  // 1 patient
-            pending: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],  // 11 patients
-            booking: [],  // Empty
-            follow_up: [],  // Empty
-            not_connected: [23, 24, 25, 26, 27],  // 5 patients
-            completed: [28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52],  // 25 patients
-            not_interested: [],  // Empty
-            not_prescribed: [],  // Empty
-        }
-
-        const indices = statusMap[activeStatusTab] || []
-        return indices.map(i => allTaskData[i]).filter(Boolean)
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeStatusTab])
+        if (activeStatusTab === "new") return patients
+        return []
+    }, [activeStatusTab, patients])
 
     return (
         < div className="min-h-screen flex bg-gray-50 overflow-hidden" >
@@ -8552,40 +8297,15 @@ export default function Page() {
 
                 {/* Mobile Header */}
                 < header className="md:hidden bg-[#1e3a5f] text-white sticky top-0 z-30 " >
-                    {/* Top Bar with Logo and User */}
-                    < div className="flex items-center justify-between px-4 py-1.5" >
-                        <div className="flex items-center gap-2">
-                            <button
-                                className="p-1"
-                                onClick={() => setSidebarOpen(true)}
-                                aria-label="Open menu"
-                            >
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <line x1="3" y1="12" x2="21" y2="12" />
-                                    <line x1="3" y1="6" x2="21" y2="6" />
-                                    <line x1="3" y1="18" x2="21" y2="18" />
-                                </svg>
-                            </button>
-                            <h1 className="text-base font-bold">Kalaam</h1>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">Gauri</span>
-                            <button className="p-1">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <path d="M9 3v18m6-18v18" />
-                                </svg>
-                            </button>
-                        </div>
-                    </div >
 
                     {/* Tab Navigation Bar */}
-                    <div className="bg-white border-b border-gray-200 py-1">
-                        <div className="flex items-center gap-1 sm:gap-1.5 px-1 sm:px-2 overflow-x-auto scrollbar-hide flex-nowrap">
+                    <div className="bg-white border-b border-gray-200 py-2">
+                        <div className="flex items-center gap-2 sm:gap-3 px-1 sm:px-0 overflow-x-none scrollbar-hide flex-nowrap">
                             {/* OP/IP segmented control */}
-                            <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-0.5 shadow-sm">
+                            <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
                                 <button
                                     onClick={() => setDepartmentType("op")}
-                                    className={`rounded-full px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold transition-colors ${departmentType === "op"
+                                    className={`rounded-full px-3 sm:px-4 py-1.5 text-sm sm:text-base font-semibold transition-colors ${departmentType === "op"
                                         ? "bg-primary text-white shadow"
                                         : "text-primary hover:bg-primary/10"}`}
                                 >
@@ -8593,7 +8313,7 @@ export default function Page() {
                                 </button>
                                 <button
                                     onClick={() => setDepartmentType("ip")}
-                                    className={`rounded-full px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold transition-colors ${departmentType === "ip"
+                                    className={`rounded-full px-3 sm:px-4 py-1.5 text-sm sm:text-base font-semibold transition-colors ${departmentType === "ip"
                                         ? "bg-primary text-white shadow"
                                         : "text-primary hover:bg-primary/10"}`}
                                 >
@@ -8605,12 +8325,12 @@ export default function Page() {
                             {departmentType === "op" && (
                                 <>
                                     {/* Patient/Task segmented control */}
-                                    <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
+                                    <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1.5 shadow-sm">
                                         <button
                                             onClick={() => setTab("patient")}
-                                            className={`flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-4 py-1 text-xs sm:text-sm font-semibold transition-colors ${tab === "patient" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"}`}
+                                            className={`flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-2 py-1.5 text-sm sm:text-base font-semibold transition-colors ${tab === "patient" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"}`}
                                         >
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w-3 sm:w-4 h-3 sm:h-4 ${tab === "patient" ? "text-white" : "text-primary"}`}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w-4 sm:w-5 h-4 sm:h-5 ${tab === "patient" ? "text-white" : "text-primary"}`}>
                                                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                                                 <circle cx="12" cy="7" r="4" />
                                             </svg>
@@ -8619,9 +8339,9 @@ export default function Page() {
                                         </button>
                                         <button
                                             onClick={() => setTab("task")}
-                                            className={`flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-4 py-1 text-xs sm:text-sm font-semibold transition-colors ${tab === "task" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"}`}
+                                            className={`flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-5 py-1.5 text-sm sm:text-base font-semibold transition-colors ${tab === "task" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"}`}
                                         >
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w-3 sm:w-4 h-3 sm:h-4 ${tab === "task" ? "text-white" : "text-primary"}`}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w-4 sm:w-5 h-4 sm:h-5 ${tab === "task" ? "text-white" : "text-primary"}`}>
                                                 <path d="M9 11l3 3L22 4" />
                                                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1-2-2h11" />
                                             </svg>
@@ -8633,24 +8353,24 @@ export default function Page() {
                             )}
 
                             {/* Action buttons */}
-                            <div className="ml-auto flex items-center gap-1 sm:gap-2 pr-1 sm:pr-2 shrink-0">
+                            <div className="ml-auto flex items-center gap-2 sm:gap-3 pr-1.5 sm:pr-3 shrink-0">
                                 {/* Search Icon */}
                                 <Button
                                     variant="ghost"
                                     size="icon"
                                     aria-label="Search"
-                                    className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 text-gray-700 hover:bg-gray-100 rounded-full"
+                                    className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 text-gray-700 hover:bg-gray-100 rounded-full"
                                     onClick={() => setSearchOpen(!searchOpen)}
                                 >
-                                    <svg width="16" height="16" className="sm:w-[18px] sm:h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <svg width="20" height="20" className="sm:w-[22px] sm:h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                         <circle cx="11" cy="11" r="8" />
                                         <line x1="21" y1="21" x2="16.65" y2="16.65" />
                                     </svg>
                                 </Button>
 
                                 {/* Filter Icon */}
-                                <Button variant="ghost" size="icon" aria-label="Filter" className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 text-gray-700 hover:bg-gray-100 rounded-full">
-                                    <svg width="16" height="16" className="sm:w-[18px] sm:h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <Button variant="ghost" size="icon" aria-label="Filter" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 text-gray-700 hover:bg-gray-100 rounded-full">
+                                    <svg width="20" height="20" className="sm:w-[22px] sm:h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                         <line x1="4" y1="21" x2="4" y2="14" />
                                         <line x1="4" y1="10" x2="4" y2="3" />
                                         <line x1="12" y1="21" x2="12" y2="12" />
@@ -8675,10 +8395,10 @@ export default function Page() {
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         autoFocus
-                                        className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-gray-300 text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                        className="w-full h-11 pl-12 pr-3 rounded-lg bg-white border border-gray-300 text-sm sm:text-base text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                                     />
                                     <svg
-                                        className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500"
+                                        className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-500"
                                         viewBox="0 0 24 24"
                                         fill="none"
                                         stroke="currentColor"
@@ -8694,23 +8414,21 @@ export default function Page() {
 
                     {departmentType === "op" && tab === "patient" ? (
                         <div className="sticky top-0 z-10 bg-white text-foreground overflow-hidden">
-                            <FilterChips
-                                ariaLabel="Task status filters"
-                                className=""
-                                chips={[
-                                    { label: "New", count: 11, value: "new", sticky: true },
-                                    { label: "Todays Call", count: 1, value: "today" },
-                                    { label: "Pending", count: 11, value: "pending" },
-                                    { label: "Booking", count: 0, value: "booking" },
-                                    { label: "Follow Up", count: 0, value: "follow_up" },
-                                    { label: "Not Connected", count: 5, value: "not_connected" },
-                                    { label: "Completed", count: 25, value: "completed" },
-                                    { label: "Not Interested", count: 0, value: "not_interested" },
-                                    { label: "Not Prescribed", count: 0, value: "not_prescribed" },
+                            <PatientFilters
+                                label="Patient status"
+                                statuses={[
+                                    { label: "New", value: "new" },
+                                    { label: "Today's Call", value: "today" },
+                                    { label: "Pending", value: "pending" },
+                                    { label: "Booking", value: "booking" },
+                                    { label: "Follow Up", value: "follow_up" },
+                                    { label: "Not Connected", value: "not_connected" },
+                                    { label: "Completed", value: "completed" },
+                                    { label: "Not Interested", value: "not_interested" },
+                                    { label: "Not Prescribed", value: "not_prescribed" },
                                 ]}
-                                onSelect={() => { }}
-                                showNewLabel={true}
-                                newCount={168}
+                                defaultStatus="new"
+                                onStatusChange={(value) => setActiveStatusTab(value as StatusTab)}
                             />
                         </div>
                     ) : departmentType === "op" && tab === "task" ? (
@@ -8750,7 +8468,7 @@ export default function Page() {
                 < div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border" >
                 </div >
                 {/* Content */}
-                <section className="    px-8 flex-1 bg-gray-50 min-w-0 overflow-hidden">
+                <section className="px-2 flex-1 bg-gray-50 min-w-0 overflow-hidden">
                     <Suspense
                         fallback={
                             <Card>
@@ -8758,6 +8476,16 @@ export default function Page() {
                             </Card>
                         }
                     >
+                        {error && (
+                            <Card className="mb-2">
+                                <CardContent className="py-3 text-sm text-red-600">{error}</CardContent>
+                            </Card>
+                        )}
+                        {loading && (
+                            <Card className="mb-2">
+                                <CardContent className="py-3 text-sm text-muted-foreground">Loading patients…</CardContent>
+                            </Card>
+                        )}
                         {/* Mobile: Card View */}
                         <div className="md:hidden grid grid-cols-1 gap-1 sm:gap-1.5 w-full min-w-0 overflow-hidden">
                             {taskData.slice(0, 20).map((task) => (
@@ -8789,13 +8517,13 @@ export default function Page() {
                                     tab === "patient" ? (
                                         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide px-1">
                                             {[
-                                                { label: "New", count: 11, value: "new" as StatusTab },
-                                                { label: "Todays Call", count: 1, value: "today" as StatusTab },
-                                                { label: "Pending", count: 11, value: "pending" as StatusTab },
+                                                { label: "New", count: patients.length, value: "new" as StatusTab },
+                                                { label: "Todays Call", count: 0, value: "today" as StatusTab },
+                                                { label: "Pending", count: 0, value: "pending" as StatusTab },
                                                 { label: "Booking", count: 0, value: "booking" as StatusTab },
                                                 { label: "Follow Up", count: 0, value: "follow_up" as StatusTab },
-                                                { label: "Not Connected", count: 5, value: "not_connected" as StatusTab },
-                                                { label: "Completed", count: 25, value: "completed" as StatusTab },
+                                                { label: "Not Connected", count: 0, value: "not_connected" as StatusTab },
+                                                { label: "Completed", count: 0, value: "completed" as StatusTab },
                                                 { label: "Not Interested", count: 0, value: "not_interested" as StatusTab },
                                                 { label: "Not Prescribed", count: 0, value: "not_prescribed" as StatusTab },
                                             ].map((chip) => (
@@ -8841,130 +8569,7 @@ export default function Page() {
                     </Suspense>
                 </section >
 
-                {/* Mobile Sidebar */}
-                {
-                    sidebarOpen && (
-                        <>
-                            {/* Backdrop */}
-                            <div
-                                className="fixed inset-0 z-40 bg-black/50 md:hidden"
-                                onClick={() => setSidebarOpen(false)}
-                            />
-                            {/* Sidebar */}
-                            <aside className="fixed left-0 top-0 z-50 h-full w-64 bg-[#1e3a5f] text-white shadow-xl md:hidden flex flex-col animate-in slide-in-from-left duration-300">
-                                {/* Sidebar Header */}
-                                <div className="flex items-center justify-between p-4 border-b border-white/10">
-                                    <h2 className="text-lg font-bold">Menu</h2>
-                                    <button
-                                        onClick={() => setSidebarOpen(false)}
-                                        className="p-2 hover:bg-white/10 rounded-md transition-colors"
-                                        aria-label="Close sidebar"
-                                    >
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <path d="M18 6L6 18M6 6l12 12" />
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                {/* Main Navigation */}
-                                <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-                                    <div className="space-y-1">
-                                        <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M3 10.5 12 3l9 7.5" />
-                                                <path d="M5 10v10h14V10" />
-                                            </svg>
-                                            <span className="font-medium">Prescriptions</span>
-                                        </a>
-                                        <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg bg-white/15 text-white transition-colors">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <rect x="8" y="2" width="8" height="4" rx="1" />
-                                                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                                                <path d="M9 12h6M9 16h6" />
-                                            </svg>
-                                            <span className="font-medium">Tasks</span>
-                                        </a>
-                                        <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <circle cx="9" cy="7" r="4" />
-                                                <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                                <path d="M19 8v6M16 11h6" />
-                                            </svg>
-                                            <span className="font-medium">Register</span>
-                                        </a>
-                                    </div>
-
-                                    {/* Secondary Items */}
-                                    <div className="pt-4 mt-4 border-t border-white/10 space-y-1">
-                                        <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                                <circle cx="9" cy="7" r="4" />
-                                                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                                            </svg>
-                                            <span className="font-medium">Referrals</span>
-                                        </a>
-                                        <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M3 3v18h18" />
-                                                <rect x="7" y="10" width="3" height="7" />
-                                                <rect x="12" y="7" width="3" height="10" />
-                                                <rect x="17" y="12" width="3" height="5" />
-                                            </svg>
-                                            <span className="font-medium">Analytics</span>
-                                        </a>
-                                    </div>
-                                </nav>
-
-                                {/* Bottom Navigation */}
-                                <div className="p-4 border-t border-white/10 space-y-1">
-                                    <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <circle cx="12" cy="12" r="3" />
-                                            <path d="M12 1v6m0 6v6M4.22 4.22l4.24 4.24m5.08 5.08l4.24 4.24M1 12h6m6 0h6M4.22 19.78l4.24-4.24m5.08-5.08l4.24-4.24" />
-                                        </svg>
-                                        <span className="font-medium">Settings</span>
-                                    </a>
-                                    <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <circle cx="12" cy="12" r="10" />
-                                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                                            <path d="M12 17h.01" />
-                                        </svg>
-                                        <span className="font-medium">Support</span>
-                                    </a>
-                                </div>
-
-                                {/* User Profile */}
-                                <div className="p-4 border-t border-white/10">
-                                    <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-white/10">
-                                        <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center">
-                                            <span className="text-sm font-semibold">G</span>
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium truncate">Gauri</p>
-                                            <p className="text-xs text-white/70 truncate">gauri@kalaam.com</p>
-                                        </div>
-                                    </div>
-
-                                    {/* Logout Button */}
-                                    <button
-                                        onClick={logout}
-                                        className="flex items-center gap-3 px-4 py-3 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors w-full mt-2"
-                                    >
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                            <polyline points="16,17 21,12 16,7" />
-                                            <line x1="21" y1="12" x2="9" y2="12" />
-                                        </svg>
-                                        <span className="font-medium">Logout</span>
-                                    </button>
-                                </div>
-                            </aside>
-                        </>
-                    )
-                }
+                {/* Mobile Sidebar removed: now provided by global MobileNavbar */}
             </main >
         </div >
     )

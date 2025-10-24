@@ -22,7 +22,6 @@ export default function Page() {
     const [departmentType, setDepartmentType] = useState<"op" | "ip">("op")
     const [activeStatusTab, setActiveStatusTab] = useState<StatusTab>("new")
     const [activeTaskCategory, setActiveTaskCategory] = useState<TaskCategoryTab>("admission")
-    const [sidebarOpen, setSidebarOpen] = useState(false)
 
     // Patients fetched from API
     const [patients, setPatients] = useState<TaskData[]>([])
@@ -8298,35 +8297,10 @@ export default function Page() {
 
                 {/* Mobile Header */}
                 < header className="md:hidden bg-[#1e3a5f] text-white sticky top-0 z-30 " >
-                    {/* Top Bar with Logo and User */}
-                    < div className="flex items-center justify-between px-4 py-1.5" >
-                        <div className="flex items-center gap-2">
-                            <button
-                                className="p-1"
-                                onClick={() => setSidebarOpen(true)}
-                                aria-label="Open menu"
-                            >
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <line x1="3" y1="12" x2="21" y2="12" />
-                                    <line x1="3" y1="6" x2="21" y2="6" />
-                                    <line x1="3" y1="18" x2="21" y2="18" />
-                                </svg>
-                            </button>
-                            <h1 className="text-base font-bold">Kalaam</h1>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">Gauri</span>
-                            <button className="p-1">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <path d="M9 3v18m6-18v18" />
-                                </svg>
-                            </button>
-                        </div>
-                    </div >
 
                     {/* Tab Navigation Bar */}
                     <div className="bg-white border-b border-gray-200 py-2">
-                        <div className="flex items-center gap-2 sm:gap-3 px-2 sm:px-3 overflow-x-auto scrollbar-hide flex-nowrap">
+                        <div className="flex items-center gap-2 sm:gap-3 px-1 sm:px-0 overflow-x-none scrollbar-hide flex-nowrap">
                             {/* OP/IP segmented control */}
                             <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
                                 <button
@@ -8354,7 +8328,7 @@ export default function Page() {
                                     <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1.5 shadow-sm">
                                         <button
                                             onClick={() => setTab("patient")}
-                                            className={`flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-3 py-1.5 text-sm sm:text-base font-semibold transition-colors ${tab === "patient" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"}`}
+                                            className={`flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-2 py-1.5 text-sm sm:text-base font-semibold transition-colors ${tab === "patient" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"}`}
                                         >
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w-4 sm:w-5 h-4 sm:h-5 ${tab === "patient" ? "text-white" : "text-primary"}`}>
                                                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -8494,7 +8468,7 @@ export default function Page() {
                 < div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border" >
                 </div >
                 {/* Content */}
-                <section className="sm::px-2 flex-1 bg-gray-50 min-w-0 overflow-hidden">
+                <section className="px-2 flex-1 bg-gray-50 min-w-0 overflow-hidden">
                     <Suspense
                         fallback={
                             <Card>
@@ -8595,130 +8569,7 @@ export default function Page() {
                     </Suspense>
                 </section >
 
-                {/* Mobile Sidebar */}
-                {
-                    sidebarOpen && (
-                        <>
-                            {/* Backdrop */}
-                            <div
-                                className="fixed inset-0 z-40 bg-black/50 md:hidden"
-                                onClick={() => setSidebarOpen(false)}
-                            />
-                            {/* Sidebar */}
-                            <aside className="fixed left-0 top-0 z-50 h-full w-64 bg-[#1e3a5f] text-white shadow-xl md:hidden flex flex-col animate-in slide-in-from-left duration-300">
-                                {/* Sidebar Header */}
-                                <div className="flex items-center justify-between p-4 border-b border-white/10">
-                                    <h2 className="text-lg font-bold">Menu</h2>
-                                    <button
-                                        onClick={() => setSidebarOpen(false)}
-                                        className="p-2 hover:bg-white/10 rounded-md transition-colors"
-                                        aria-label="Close sidebar"
-                                    >
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <path d="M18 6L6 18M6 6l12 12" />
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                {/* Main Navigation */}
-                                <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-                                    <div className="space-y-1">
-                                        <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M3 10.5 12 3l9 7.5" />
-                                                <path d="M5 10v10h14V10" />
-                                            </svg>
-                                            <span className="font-medium">Prescriptions</span>
-                                        </a>
-                                        <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg bg-white/15 text-white transition-colors">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <rect x="8" y="2" width="8" height="4" rx="1" />
-                                                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                                                <path d="M9 12h6M9 16h6" />
-                                            </svg>
-                                            <span className="font-medium">Tasks</span>
-                                        </a>
-                                        <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <circle cx="9" cy="7" r="4" />
-                                                <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                                <path d="M19 8v6M16 11h6" />
-                                            </svg>
-                                            <span className="font-medium">Register</span>
-                                        </a>
-                                    </div>
-
-                                    {/* Secondary Items */}
-                                    <div className="pt-4 mt-4 border-t border-white/10 space-y-1">
-                                        <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                                <circle cx="9" cy="7" r="4" />
-                                                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                                            </svg>
-                                            <span className="font-medium">Referrals</span>
-                                        </a>
-                                        <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M3 3v18h18" />
-                                                <rect x="7" y="10" width="3" height="7" />
-                                                <rect x="12" y="7" width="3" height="10" />
-                                                <rect x="17" y="12" width="3" height="5" />
-                                            </svg>
-                                            <span className="font-medium">Analytics</span>
-                                        </a>
-                                    </div>
-                                </nav>
-
-                                {/* Bottom Navigation */}
-                                <div className="p-4 border-t border-white/10 space-y-1">
-                                    <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <circle cx="12" cy="12" r="3" />
-                                            <path d="M12 1v6m0 6v6M4.22 4.22l4.24 4.24m5.08 5.08l4.24 4.24M1 12h6m6 0h6M4.22 19.78l4.24-4.24m5.08-5.08l4.24-4.24" />
-                                        </svg>
-                                        <span className="font-medium">Settings</span>
-                                    </a>
-                                    <a href="#" className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <circle cx="12" cy="12" r="10" />
-                                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                                            <path d="M12 17h.01" />
-                                        </svg>
-                                        <span className="font-medium">Support</span>
-                                    </a>
-                                </div>
-
-                                {/* User Profile */}
-                                <div className="p-4 border-t border-white/10">
-                                    <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-white/10">
-                                        <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center">
-                                            <span className="text-sm font-semibold">G</span>
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium truncate">Gauri</p>
-                                            <p className="text-xs text-white/70 truncate">gauri@kalaam.com</p>
-                                        </div>
-                                    </div>
-
-                                    {/* Logout Button */}
-                                    <button
-                                        onClick={logout}
-                                        className="flex items-center gap-3 px-4 py-3 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors w-full mt-2"
-                                    >
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                            <polyline points="16,17 21,12 16,7" />
-                                            <line x1="21" y1="12" x2="9" y2="12" />
-                                        </svg>
-                                        <span className="font-medium">Logout</span>
-                                    </button>
-                                </div>
-                            </aside>
-                        </>
-                    )
-                }
+                {/* Mobile Sidebar removed: now provided by global MobileNavbar */}
             </main >
         </div >
     )

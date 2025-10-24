@@ -17,8 +17,8 @@ export default function ConditionalLayout({ children }: { children: ReactNode })
     const publicRoutes = ["/", "/login"]
     const isPublicRoute = publicRoutes.includes(pathname)
 
-    // Routes that have their own custom header (task management)
-    const customHeaderRoutes = ["/task-management"]
+    // Routes that have their own custom header (none currently)
+    const customHeaderRoutes: string[] = []
     const hasCustomHeader = customHeaderRoutes.includes(pathname)
 
     // If it's a public route, render children without navigation

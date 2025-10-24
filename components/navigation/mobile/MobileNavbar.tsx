@@ -1,55 +1,12 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 export default function MobileNavbar() {
     const [open, setOpen] = useState(false)
     const pathname = usePathname()
-
-    // Draggable trigger (small FAB)
-    const btnRef = useRef<HTMLButtonElement | null>(null)
-    const [pos, setPos] = useState<{ x: number; y: number }>(() => {
-        // Default position - below the header area to avoid overlap
-        return { x: 16, y: 120 }
-    })
-
-    useEffect(() => {
-        const btn = btnRef.current
-        if (!btn) return
-
-        let startX = 0
-        let startY = 0
-        let drag = false
-
-        const onPointerDown = (e: PointerEvent) => {
-            drag = true
-            startX = e.clientX - pos.x
-            startY = e.clientY - pos.y
-            btn.setPointerCapture(e.pointerId)
-        }
-        const onPointerMove = (e: PointerEvent) => {
-            if (!drag) return
-            setPos({
-                x: Math.max(8, Math.min(window.innerWidth - 56 - 8, e.clientX - startX)),
-                y: Math.max(8, Math.min(window.innerHeight - 56 - 8, e.clientY - startY)),
-            })
-        }
-        const onPointerUp = (e: PointerEvent) => {
-            drag = false
-            btn.releasePointerCapture(e.pointerId)
-        }
-
-        btn.addEventListener("pointerdown", onPointerDown)
-        btn.addEventListener("pointermove", onPointerMove)
-        btn.addEventListener("pointerup", onPointerUp)
-        return () => {
-            btn.removeEventListener("pointerdown", onPointerDown)
-            btn.removeEventListener("pointermove", onPointerMove)
-            btn.removeEventListener("pointerup", onPointerUp)
-        }
-    }, [pos.x, pos.y])
 
     const navItems = [
         {
@@ -139,27 +96,33 @@ export default function MobileNavbar() {
 
     return (
         <>
-            {/* Floating draggable hamburger (mobile only) */}
-            <button
-                ref={btnRef}
-                type="button"
-                aria-label="Open menu"
-                onClick={() => setOpen(true)}
-                className="fixed z-40 md:hidden grid place-items-center rounded-full bg-primary text-primary-foreground shadow-lg size-12 hover:scale-105 transition-transform"
-                style={{ left: pos.x, top: pos.y }}
-            >
-                {/* hamburger icon */}
-                <svg
-                    viewBox="0 0 24 24"
-                    className="h-6 w-6"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                >
-                    <path d="M3 6h18M3 12h18M3 18h18" />
-                </svg>
-            </button>
+            {/* Mobile Top Bar */}
+            <header className="md:hidden bg-[#1e3a5f] text-white sticky top-0 z-40">
+                <div className="flex items-center justify-between px-4 py-1.5">
+                    <div className="flex items-center gap-2">
+                        <button
+                            className="p-1"
+                            onClick={() => setOpen(true)}
+                            aria-label="Open menu"
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <line x1="3" y1="12" x2="21" y2="12" />
+                                <line x1="3" y1="6" x2="21" y2="6" />
+                                <line x1="3" y1="18" x2="21" y2="18" />
+                            </svg>
+                        </button>
+                        <h1 className="text-base font-bold">Kalaam</h1>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">Gauri</span>
+                        <button className="p-1" aria-label="Add">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M9 3v18m6-18v18" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </header>
 
             {/* Slide-over sidebar */}
             {open && (

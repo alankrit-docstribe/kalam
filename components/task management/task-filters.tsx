@@ -33,14 +33,14 @@ export default function TaskFilters({
   const [status, setStatus] = React.useState(defaultStatus ?? statuses[0]?.value)
   const [category, setCategory] = React.useState(defaultCategory ?? categories[0]?.value)
 
-  const handleCategory = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setCategory(e.target.value)
-    onCategoryChange?.(e.target.value)
+  const handleCategoryValue = (value: string) => {
+    setCategory(value)
+    onCategoryChange?.(value)
   }
 
-  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setStatus(e.target.value)
-    onStatusChange?.(e.target.value)
+  const handleStatusValue = (value: string) => {
+    setStatus(value)
+    onStatusChange?.(value)
   }
 
   return (
@@ -75,7 +75,7 @@ export default function TaskFilters({
               {categories.map((c) => (
                 <DropdownMenuItem
                   key={c.value}
-                  onClick={() => handleCategory({ target: { value: c.value } } as any)}
+                  onClick={() => handleCategoryValue(c.value)}
                   className={cn(
                     "cursor-pointer capitalize font-semibold",
                     category === c.value && "bg-primary/10 text-primary"
@@ -111,7 +111,7 @@ export default function TaskFilters({
               {statuses.map((s) => (
                 <DropdownMenuItem
                   key={s.value}
-                  onClick={() => handleStatusChange({ target: { value: s.value } } as any)}
+                  onClick={() => handleStatusValue(s.value)}
                   className={cn(
                     "cursor-pointer capitalize font-semibold",
                     status === s.value && "bg-primary/10 text-primary"

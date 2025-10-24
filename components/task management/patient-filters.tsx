@@ -1,0 +1,80 @@
+"use client"
+
+import * as React from "react"
+import { cn } from "@/lib/utils"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { ChevronDown } from "lucide-react"
+
+export type PatientStatus = { label: string; value: string }
+
+export default function PatientFilters({
+    statuses,
+    defaultStatus,
+    onStatusChange,
+    className,
+    label = "Patient status",
+}: {
+    statuses: PatientStatus[]
+    defaultStatus?: string
+    onStatusChange?: (value: string) => void
+    className?: string
+    label?: string
+}) {
+    const [status, setStatus] = React.useState(defaultStatus ?? statuses[0]?.value)
+
+    const handleStatusChange = (value: string) => {
+        setStatus(value)
+        onStatusChange?.(value)
+    }
+
+    return (
+        <div
+            className={cn(
+                "w-full bg-background supports-[backdrop-filter]:backdrop-blur",
+                "px-3 py-2  z-20",
+                className,
+            )}
+        >
+            <div className="flex items-center gap-2 overflow-x-auto">
+                <div className="flex-1 min-w-0">
+                    <label className="block text-[10px] font-bold text-muted-foreground/80 uppercase tracking-wider mb-1">
+                        {label}
+                    </label>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                className={cn(
+                                    "h-8 w-full rounded-lg border-2 border-primary/20 bg-background/50 px-3 text-[12px] font-bold shadow-sm capitalize",
+                                    "hover:border-primary/30 hover:bg-background/80 focus:outline-none focus:ring-2 focus:ring-primary/30",
+                                    "flex items-center justify-between transition-all min-w-0"
+                                )}
+                            >
+                                <span className="truncate">{statuses.find(s => s.value === status)?.label}</span>
+                                <ChevronDown className="h-4 w-4 shrink-0 ml-1" />
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-[200px]">
+                            {statuses.map((s) => (
+                                <DropdownMenuItem
+                                    key={s.value}
+                                    onClick={() => handleStatusChange(s.value)}
+                                    className={cn(
+                                        "cursor-pointer capitalize font-semibold",
+                                        status === s.value && "bg-primary/10 text-primary"
+                                    )}
+                                >
+                                    {s.label}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+            </div>
+        </div>
+    )
+}

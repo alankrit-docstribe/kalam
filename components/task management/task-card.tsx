@@ -29,12 +29,12 @@ export default function TaskCard(props: TaskCardProps) {
   // avatar initials not displayed in compact card
 
   return (
-    <Card className="shadow-sm hover:shadow-md transition-shadow border border-gray-200 bg-white py-2">
+    <Card className="shadow-sm hover:shadow-md transition-shadow border border-gray-200 bg-white py-0">
       <CardContent className="px-2 sm:px-4 py-2 sm:py-4">
         <div className="flex flex-col gap-1 p-0">
           {/* Top row: Status badges and time */}
           <div className="flex items-start justify-between mx-2">
-            <div className="flex flex-wrap items-center gap-0.5 sm:gap-1">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-1">
               {badges.map((b, i) => {
                 const getBadgeStyle = (text: string) => {
                   const lowerText = text.toLowerCase()
@@ -69,7 +69,7 @@ export default function TaskCard(props: TaskCardProps) {
                   <span
                     key={i}
                     className={cn(
-                      "px-1 sm:px-1.5 py-0.5 inline-flex items-center rounded-sm text-[9px] sm:text-[10px] font-medium",
+                      "px-1.5 sm:px-1.5 py-0.5 inline-flex items-center rounded-md text-[11px] sm:text-[10px] font-medium",
                       getBadgeStyle(b.text)
                     )}
                   >
@@ -80,7 +80,7 @@ export default function TaskCard(props: TaskCardProps) {
             </div>
 
             {/* Time - parallel to chips */}
-            <div className="text-[9px] sm:text-[10px] text-gray-500 shrink-0">
+            <div className="text-[11px] sm:text-[10px] text-gray-500 shrink-0">
               {timeAgo}
             </div>
           </div>
@@ -89,15 +89,15 @@ export default function TaskCard(props: TaskCardProps) {
           <div className="flex items-center justify-between mx-2 sm:gap-2">
             <div className="flex flex-col gap-0.5 min-w-0 flex-1">
               {/* Patient name */}
-              <h3 className="font-semibold text-[12px] sm:text-[13px] text-gray-900 leading-tight">{name}</h3>
+              <h3 className="font-semibold text-[14px] sm:text-[13px] text-gray-900 leading-tight">{name}</h3>
               {/* Doctor and Date info */}
-              <div className="text-[9px] sm:text-[10px] text-gray-600 leading-tight">
+              <div className="text-[12px] sm:text-[10px] text-gray-600 leading-tight">
                 {doctor} | {date}
               </div>
             </div>
 
             {/* Action buttons - parallel to patient info */}
-            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1 shrink-0">
               <IconCall />
               <IconBookmark active={bookmarked} onClick={onBookmark} />
             </div>
@@ -110,10 +110,10 @@ export default function TaskCard(props: TaskCardProps) {
 
 //
 
-function IconCall({ size }: { size?: number }) {
+function IconCall({}: { size?: number }) {
   return (
-    <button aria-label="Call" className="rounded-full bg-white hover:bg-gray-50 p-0.5 sm:p-1 transition-colors border border-gray-300">
-      <svg width={14} height={14} className="sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="currentColor">
+    <button aria-label="Call" className="rounded-full bg-white hover:bg-gray-50 p-1.5 sm:p-1 transition-colors border border-gray-300">
+      <svg className="w-5 h-5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="currentColor">
         <path d="M6.62 10.79a15.09 15.09 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V21a1 1 0 0 1-1 1C11.85 22 2 12.15 2 1a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.2 2.2z" />
       </svg>
     </button>
@@ -132,13 +132,13 @@ function IconBookmark({
       aria-label="Bookmark"
       onClick={onClick}
       className={cn(
-        "rounded-full p-0.5 sm:p-1 transition-colors border",
+        "rounded-full p-1.5 sm:p-1 transition-colors border",
         active
           ? "bg-blue-50 text-blue-600 border-blue-200"
           : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50",
       )}
     >
-      <svg width={14} height={14} className="sm:w-4 sm:h-4" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg className="w-5 h-5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
       </svg>
     </button>

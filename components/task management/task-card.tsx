@@ -110,7 +110,7 @@ export default function TaskCard(props: TaskCardProps) {
 
 //
 
-function IconCall({}: { size?: number }) {
+function IconCall({ }: { size?: number }) {
   return (
     <button aria-label="Call" className="rounded-full bg-white hover:bg-gray-50 p-1.5 sm:p-1 transition-colors border border-gray-300">
       <svg className="w-5 h-5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="currentColor">

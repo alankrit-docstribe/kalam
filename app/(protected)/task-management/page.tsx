@@ -9,6 +9,7 @@ import TaskCard from "../../../components/task management/task-card"
 import AdvancedTaskTable from "../../../components/task management/advanced-task-table"
 import TaskFilters from "../../../components/task management/task-filters"
 import PatientFilters from "../../../components/task management/patient-filters"
+import ChipRow from "../../../components/task management/chip-row"
 import type { TaskData } from "@/components/task management/advanced-task-table"
 import { apiClient } from "@/lib/utils/api-client"
 type StatusTab = "new" | "today" | "pending" | "booking" | "follow_up" | "not_connected" | "completed" | "not_interested" | "not_prescribed"
@@ -8412,7 +8413,7 @@ export default function Page() {
                         }
                     </div >
 
-                    {departmentType === "op" && tab === "patient" ? (
+                    {(departmentType === "ip") || (departmentType === "op" && tab === "patient") ? (
                         <div className="sticky top-0 z-10 bg-white text-foreground overflow-hidden">
                             <PatientFilters
                                 label="Patient status"
@@ -8514,53 +8515,52 @@ export default function Page() {
                                 viewTab={tab}
                                 onViewTabChange={(v) => setTab(v)}
                                 secondaryRow={
-                                    tab === "patient" ? (
-                                        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide px-1">
-                                            {[
-                                                { label: "New", count: patients.length, value: "new" as StatusTab },
-                                                { label: "Todays Call", count: 0, value: "today" as StatusTab },
-                                                { label: "Pending", count: 0, value: "pending" as StatusTab },
-                                                { label: "Booking", count: 0, value: "booking" as StatusTab },
-                                                { label: "Follow Up", count: 0, value: "follow_up" as StatusTab },
-                                                { label: "Not Connected", count: 0, value: "not_connected" as StatusTab },
-                                                { label: "Completed", count: 0, value: "completed" as StatusTab },
-                                                { label: "Not Interested", count: 0, value: "not_interested" as StatusTab },
-                                                { label: "Not Prescribed", count: 0, value: "not_prescribed" as StatusTab },
-                                            ].map((chip) => (
-                                                <button
-                                                    key={chip.label}
-                                                    onClick={() => setActiveStatusTab(chip.value)}
-                                                    className={`px-3 py-1.5 text-[13px] font-medium whitespace-nowrap rounded border transition-colors ${activeStatusTab === chip.value
-                                                        ? "bg-primary text-white border-primary"
-                                                        : "text-foreground bg-background border-border hover:bg-muted/50"
-                                                        }`}
-                                                >
-                                                    {chip.label} ({chip.count})
-                                                </button>
-                                            ))}
-                                        </div>
+                                    (departmentType === "ip" || tab === "patient") ? (
+                                        <ChipRow
+                                            title="Patient Status"
+                                            items={[
+                                                { label: "New", count: patients.length, value: "new", active: activeStatusTab === "new" },
+                                                { label: "Today's Call", count: 0, value: "today", active: activeStatusTab === "today" },
+                                                { label: "Pending", count: 0, value: "pending", active: activeStatusTab === "pending" },
+                                                { label: "Booking", count: 0, value: "booking", active: activeStatusTab === "booking" },
+                                                { label: "Follow Up", count: 0, value: "follow_up", active: activeStatusTab === "follow_up" },
+                                                { label: "Not Connected", count: 0, value: "not_connected", active: activeStatusTab === "not_connected" },
+                                                { label: "Completed", count: 0, value: "completed", active: activeStatusTab === "completed" },
+                                                { label: "Not Interested", count: 0, value: "not_interested", active: activeStatusTab === "not_interested" },
+                                                { label: "Not Prescribed", count: 0, value: "not_prescribed", active: activeStatusTab === "not_prescribed" },
+                                            ]}
+                                            onSelect={(v) => setActiveStatusTab(v as StatusTab)}
+                                        />
                                     ) : (
-                                        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide px-1">
-                                            {[
-                                                { label: "Admission", count: 102, value: "admission" as TaskCategoryTab },
-                                                { label: "Radiology", count: 188, value: "radiology" as TaskCategoryTab },
-                                                { label: "Lab Tests", count: 234, value: "lab_tests" as TaskCategoryTab },
-                                                { label: "Pharmacy", count: 62, value: "pharmacy" as TaskCategoryTab },
-                                                { label: "Referrals", count: 48, value: "referrals" as TaskCategoryTab },
-                                                { label: "Follow Up", count: 298, value: "follow_up_task" as TaskCategoryTab },
-                                                { label: "Escalations", count: 14, value: "escalations" as TaskCategoryTab },
-                                            ].map((cat) => (
-                                                <button
-                                                    key={cat.label}
-                                                    onClick={() => setActiveTaskCategory(cat.value)}
-                                                    className={`px-3 py-1.5 text-[13px] font-medium whitespace-nowrap rounded border transition-colors ${activeTaskCategory === cat.value
-                                                        ? "bg-primary text-white border-primary"
-                                                        : "text-foreground bg-background border-border hover:bg-muted/50"
-                                                        }`}
-                                                >
-                                                    {cat.label} ({cat.count})
-                                                </button>
-                                            ))}
+                                        <div className="flex flex-col gap-2">
+                                            <ChipRow
+                                                title="Task Category"
+                                                items={[
+                                                    { label: "Admission", count: 102, value: "admission", active: activeTaskCategory === "admission" },
+                                                    { label: "Radiology", count: 188, value: "radiology", active: activeTaskCategory === "radiology" },
+                                                    { label: "Lab Tests", count: 234, value: "lab_tests", active: activeTaskCategory === "lab_tests" },
+                                                    { label: "Pharmacy", count: 62, value: "pharmacy", active: activeTaskCategory === "pharmacy" },
+                                                    { label: "Referrals", count: 48, value: "referrals", active: activeTaskCategory === "referrals" },
+                                                    { label: "Follow Up", count: 298, value: "follow_up_task", active: activeTaskCategory === "follow_up_task" },
+                                                    { label: "Escalations", count: 14, value: "escalations", active: activeTaskCategory === "escalations" },
+                                                ]}
+                                                onSelect={(v) => setActiveTaskCategory(v as TaskCategoryTab)}
+                                            />
+                                            <ChipRow
+                                                title="Task Status"
+                                                items={[
+                                                    { label: "New", count: patients.length, value: "new", active: activeStatusTab === "new" },
+                                                    { label: "Today's Call", count: 0, value: "today", active: activeStatusTab === "today" },
+                                                    { label: "Pending", count: 0, value: "pending", active: activeStatusTab === "pending" },
+                                                    { label: "Booking", count: 0, value: "booking", active: activeStatusTab === "booking" },
+                                                    { label: "Follow Up", count: 0, value: "follow_up", active: activeStatusTab === "follow_up" },
+                                                    { label: "Not Connected", count: 0, value: "not_connected", active: activeStatusTab === "not_connected" },
+                                                    { label: "Completed", count: 0, value: "completed", active: activeStatusTab === "completed" },
+                                                    { label: "Not Interested", count: 0, value: "not_interested", active: activeStatusTab === "not_interested" },
+                                                    { label: "Not Prescribed", count: 0, value: "not_prescribed", active: activeStatusTab === "not_prescribed" },
+                                                ]}
+                                                onSelect={(v) => setActiveStatusTab(v as StatusTab)}
+                                            />
                                         </div>
                                     )
                                 }

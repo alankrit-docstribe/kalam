@@ -21,16 +21,10 @@ export interface NavigationItem {
 // These permissions match the actual backend response
 export const sidebarNavigationItems: NavigationItem[] = [
   {
-    title: "Dashboard",
-    href: "/dashboard",
-    icon: Home,
-    // No permission required - available to all authenticated users
-  },
-  {
-    title: "Patients",
-    href: "/dashboard/patients",
-    icon: Users,
-    permission: "patients_view", // ✓ Matches backend
+    title: "Upload Prescription",
+    href: "/upload-prescription",
+    icon: Upload,
+    permission: "upload_page", // ✓ Matches backend
   },
   {
     title: "Tasks",
@@ -43,18 +37,6 @@ export const sidebarNavigationItems: NavigationItem[] = [
     href: "/dashboard/analytics",
     icon: BarChart,
     permission: "analytics_view", // ✓ Matches backend
-  },
-  {
-    title: "Upload Prescription",
-    href: "/upload-prescription",
-    icon: Upload,
-    permission: "upload_page", // ✓ Matches backend
-  },
-  {
-    title: "Users",
-    href: "/dashboard/users",
-    icon: Users,
-    permission: "users_view", // ✓ Matches backend
   },
   {
     title: "Settings",

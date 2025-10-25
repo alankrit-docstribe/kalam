@@ -57,7 +57,7 @@ export default function PrescriptionsPage() {
         <main className="px-4 lg:px-8 py-6">
           {/* Status Cards */}
           <div className="mb-6">
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-6">
+            <div className="grid grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-6">
               <div className="bg-white border border-gray-200 rounded-lg p-4 lg:p-6 text-center shadow-sm">
                 <div className="text-2xl lg:text-4xl font-bold text-[#2563eb]">6</div>
                 <div className="text-xs lg:text-sm text-gray-600 mt-1 lg:mt-2">Scanned</div>

@@ -1,0 +1,78 @@
+// Lightweight IndexedDB helper for caching workflow buckets
+// Stores a single key 'workflow_buckets' with the fetched array and timestamp
+
+export type WorkflowBucket = {
+  id: string;
+  workflow_type: "OPD" | "IPD";
+  name: string;
+  display_order?: number;
+  config?: any;
+  is_visible?: boolean;
+  is_active?: boolean;
+};
+
+type KVRecord<T> = { key: string; value: T; savedAt: number };
+
+const DB_NAME = "kalaam-cache";
+const DB_VERSION = 1;
+const STORE = "kv";
+const KEY = "workflow_buckets";
+
+function openDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      return reject(new Error("IndexedDB not available"));
+    }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        db.createObjectStore(STORE, { keyPath: "key" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("Failed to open DB"));
+  });
+}
+
+export async function getBucketsFromDB(): Promise<WorkflowBucket[] | null> {
+  try {
+    const db = await openDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, "readonly");
+      const store = tx.objectStore(STORE);
+      const getReq = store.get(KEY);
+      getReq.onsuccess = () => {
+        const rec = getReq.result as KVRecord<WorkflowBucket[]> | undefined;
+        resolve(rec?.value ?? null);
+      };
+      getReq.onerror = () =>
+        reject(getReq.error || new Error("Failed to read buckets"));
+    });
+  } catch (e) {
+    console.warn("Buckets DB read failed:", e);
+    return null;
+  }
+}
+
+export async function saveBucketsToDB(
+  buckets: WorkflowBucket[]
+): Promise<void> {
+  try {
+    const db = await openDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      const putReq = store.put({
+        key: KEY,
+        value: buckets,
+        savedAt: Date.now(),
+      } as KVRecord<WorkflowBucket[]>);
+      putReq.onsuccess = () => resolve();
+      putReq.onerror = () =>
+        reject(putReq.error || new Error("Failed to write buckets"));
+    });
+  } catch (e) {
+    console.warn("Buckets DB write failed:", e);
+  }
+}

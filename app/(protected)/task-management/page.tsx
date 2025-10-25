@@ -12,8 +12,25 @@ import PatientFilters from "../../../components/task management/patient-filters"
 import ChipRow from "../../../components/task management/chip-row"
 import type { TaskData } from "@/components/task management/advanced-task-table"
 import { apiClient } from "@/lib/utils/api-client"
-type StatusTab = "new" | "today" | "pending" | "booking" | "follow_up" | "not_connected" | "completed" | "not_interested" | "not_prescribed"
-type TaskCategoryTab = "admission" | "radiology" | "lab_tests" | "pharmacy" | "referrals" | "follow_up_task" | "escalations"
+import { getBucketsFromDB, saveBucketsToDB } from "@/lib/utils/buckets-db"
+
+// Buckets API types (partial, only what we need)
+type WorkflowType = "OPD" | "IPD"
+type SubBucket = {
+    sub_bucket_name: string
+    return_fields?: string[]
+}
+type Bucket = {
+    id: string
+    workflow_type: WorkflowType
+    name: string
+    display_order?: number
+    config?: {
+        sub_buckets?: SubBucket[]
+    }
+    is_visible?: boolean
+    is_active?: boolean
+}
 
 export default function Page() {
     const { logout } = useAuthStore()
@@ -21,8 +38,26 @@ export default function Page() {
     const [searchOpen, setSearchOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
     const [departmentType, setDepartmentType] = useState<"op" | "ip">("op")
-    const [activeStatusTab, setActiveStatusTab] = useState<StatusTab>("new")
-    const [activeTaskCategory, setActiveTaskCategory] = useState<TaskCategoryTab>("admission")
+    // Dynamic selections (ids/strings from API, not hardcoded)
+    const [activeStatusTab, setActiveStatusTab] = useState<string>("")
+    const [activeTaskCategory, setActiveTaskCategory] = useState<string>("")
+
+    // Buckets (cached in IndexedDB)
+    const [opBuckets, setOpBuckets] = useState<Bucket[]>([])
+    const [ipBuckets, setIpBuckets] = useState<Bucket[]>([])
+    // OP hardcoded task categories (UI-only)
+    const OP_CATEGORIES = useMemo(
+        () => [
+            { label: "Radiology", value: "radiology", count: 0 },
+            { label: "Lab Tests", value: "lab_tests", count: 0 },
+            { label: "Pharmacy", value: "pharmacy", count: 0 },
+            { label: "Referrals", value: "referrals", count: 0 },
+            { label: "Follow Up", value: "follow_up", count: 0 },
+            { label: "Escalations", value: "escalations", count: 0 },
+        ],
+        []
+    )
+    const [activeOpCategory, setActiveOpCategory] = useState<string>(OP_CATEGORIES[0]?.value || "radiology")
 
     // Patients fetched from API
     const [patients, setPatients] = useState<TaskData[]>([])
@@ -139,6 +174,96 @@ export default function Page() {
         load()
         return () => { ignore = true }
     }, [])
+
+    // Load workflow buckets from IndexedDB (or API if empty) once on mount
+    useEffect(() => {
+        let aborted = false
+        async function loadBuckets() {
+            try {
+                // 1) Try DB
+                const cached = await getBucketsFromDB()
+                let data: Bucket[] | null = cached
+                // 2) If empty, fetch from API then store
+                if (!data || !Array.isArray(data) || data.length === 0) {
+                    // Use internal API route to avoid browser CORS
+                    const resp = await apiClient.get<Bucket[]>("/api/workflow/buckets", {
+                        headers: { accept: "application/json" },
+                    })
+                    data = resp
+                    // Persist for subsequent loads
+                    await saveBucketsToDB(data)
+                }
+
+                if (aborted) return
+
+                // Split OPD/IPD and sort by display_order
+                const visible = (data || []).filter(b => b.is_visible !== false && b.is_active !== false)
+                const byOrder = (arr: Bucket[]) => arr.slice().sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+                const ops = byOrder(visible.filter(b => b.workflow_type === "OPD"))
+                const ips = byOrder(visible.filter(b => b.workflow_type === "IPD"))
+                setOpBuckets(ops)
+                setIpBuckets(ips)
+
+                // Set sensible defaults if none chosen yet
+                if (!activeStatusTab) {
+                    if (departmentType === "op" && ops.length > 0) {
+                        setActiveStatusTab(ops[0].id)
+                    } else if (departmentType === "ip") {
+                        if (ips.length > 0) {
+                            const firstCat = ips[0]
+                            setActiveTaskCategory(firstCat.id)
+                            const firstStatus = firstCat.config?.sub_buckets?.[0]?.sub_bucket_name
+                            if (firstStatus) setActiveStatusTab(firstStatus)
+                        }
+                    }
+                }
+
+                if (departmentType === "ip" && !activeTaskCategory && ips.length > 0) {
+                    setActiveTaskCategory(ips[0].id)
+                }
+            } catch (e) {
+                console.error("Failed to initialize workflow buckets:", e)
+            }
+        }
+        loadBuckets()
+        return () => { aborted = true }
+        // We intentionally run only once on mount for cache initialization
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+
+    // When active category changes for IP task view, ensure a status is selected
+    useEffect(() => {
+        if (departmentType !== "ip") return
+        const cat = ipBuckets.find(c => c.id === activeTaskCategory)
+        const first = cat?.config?.sub_buckets?.[0]?.sub_bucket_name
+        if (cat && first) {
+            setActiveStatusTab(prev => prev || first)
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeTaskCategory, departmentType, ipBuckets])
+
+    // Ensure sensible selections when switching OP/IP
+    useEffect(() => {
+        if (departmentType === "ip") {
+            if (!activeTaskCategory && ipBuckets.length > 0) {
+                const firstCat = ipBuckets[0]
+                setActiveTaskCategory(firstCat.id)
+                const firstStatus = firstCat.config?.sub_buckets?.[0]?.sub_bucket_name
+                if (firstStatus) setActiveStatusTab(firstStatus)
+            } else if (activeTaskCategory) {
+                const cat = ipBuckets.find(c => c.id === activeTaskCategory)
+                const first = cat?.config?.sub_buckets?.[0]?.sub_bucket_name
+                if (first && !activeStatusTab) setActiveStatusTab(first)
+            }
+        } else {
+            // OP default to first available status
+            if (opBuckets.length > 0) {
+                const currentValid = opBuckets.some(b => b.id === activeStatusTab)
+                if (!currentValid) setActiveStatusTab(opBuckets[0].id)
+            }
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [departmentType])
     /*
             id: "22",
             riskLevel: "Rising Risk" as const,
@@ -8285,11 +8410,29 @@ export default function Page() {
     */
 
 
-    // Filter patients based on active status tab (until API provides statuses, show all in "new")
-    const taskData = useMemo(() => {
-        if (activeStatusTab === "new") return patients
-        return []
-    }, [activeStatusTab, patients])
+    // For now, do not filter patients by bucket until patient API wiring is provided
+    const taskData = useMemo(() => patients, [patients])
+
+    // Derived UI lists
+    const opStatusItems = useMemo(() => {
+        return opBuckets.map(b => ({ label: b.name, value: b.id }))
+    }, [opBuckets])
+
+    const ipCategoryItems = useMemo(() => {
+        return ipBuckets.map(b => ({ label: b.name, value: b.id }))
+    }, [ipBuckets])
+
+    const ipStatusesForActiveCategory = useMemo(() => {
+        const cat = ipBuckets.find(c => c.id === activeTaskCategory)
+        const subs = cat?.config?.sub_buckets ?? []
+        return subs.map(s => ({ label: s.sub_bucket_name, value: s.sub_bucket_name }))
+    }, [ipBuckets, activeTaskCategory])
+
+    const ipStatusesUnion = useMemo(() => {
+        const set = new Set<string>()
+        ipBuckets.forEach(b => b.config?.sub_buckets?.forEach(s => set.add(s.sub_bucket_name)))
+        return Array.from(set).map(name => ({ label: name, value: name }))
+    }, [ipBuckets])
 
     return (
         < div className="min-h-screen flex bg-gray-50 overflow-hidden" >
@@ -8413,52 +8556,42 @@ export default function Page() {
                         }
                     </div >
 
-                    {(departmentType === "ip") || (departmentType === "op" && tab === "patient") ? (
+                    {tab === "patient" && departmentType === "op" ? (
                         <div className="sticky top-0 z-10 bg-white text-foreground overflow-hidden">
-                            <PatientFilters
-                                label="Patient status"
-                                statuses={[
-                                    { label: "New", value: "new" },
-                                    { label: "Today's Call", value: "today" },
-                                    { label: "Pending", value: "pending" },
-                                    { label: "Booking", value: "booking" },
-                                    { label: "Follow Up", value: "follow_up" },
-                                    { label: "Not Connected", value: "not_connected" },
-                                    { label: "Completed", value: "completed" },
-                                    { label: "Not Interested", value: "not_interested" },
-                                    { label: "Not Prescribed", value: "not_prescribed" },
-                                ]}
-                                defaultStatus="new"
-                                onStatusChange={(value) => setActiveStatusTab(value as StatusTab)}
+                            <TaskFilters
+                                categories={OP_CATEGORIES}
+                                statuses={opStatusItems}
+                                defaultCategory={activeOpCategory || OP_CATEGORIES[0]?.value}
+                                defaultStatus={activeStatusTab || opStatusItems[0]?.value}
+                                onCategoryChange={(value) => setActiveOpCategory(value)}
+                                onStatusChange={(value) => setActiveStatusTab(value)}
+                            />
+                        </div>
+                    ) : tab === "patient" && departmentType === "ip" ? (
+                        <div className="sticky top-0 z-10 bg-background text-foreground overflow-hidden">
+                            <ChipRow
+                                title="Task Category"
+                                items={ipCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                onSelect={(v) => setActiveTaskCategory(v)}
                             />
                         </div>
                     ) : departmentType === "op" && tab === "task" ? (
                         <div className="sticky top-0 z-10 bg-background text-foreground overflow-hidden">
                             <TaskFilters
-                                categories={[
-                                    { label: "Admission", count: 102, value: "admission" },
-                                    { label: "Radiology", count: 188, value: "radiology" },
-                                    { label: "Lab Tests", count: 234, value: "lab_tests" },
-                                    { label: "Pharmacy", count: 62, value: "pharmacy" },
-                                    { label: "Referrals", count: 48, value: "referrals" },
-                                    { label: "Follow Up", count: 298, value: "follow_up" },
-                                    { label: "Escalations", count: 14, value: "escalations" },
-                                ]}
-                                statuses={[
-                                    { label: "New", value: "new" },
-                                    { label: "Today's Call", value: "today" },
-                                    { label: "Pending", value: "pending" },
-                                    { label: "Booking", value: "booking" },
-                                    { label: "Follow Up", value: "follow_up" },
-                                    { label: "Not Connected", value: "not_connected" },
-                                    { label: "Completed", value: "completed" },
-                                    { label: "Not Interested", value: "not_interested" },
-                                    { label: "Not Prescribed", value: "not_prescribed" },
-                                ]}
-                                defaultStatus="today"
-                                defaultCategory="admission"
-                                onStatusChange={(value) => console.log('Status changed:', value)}
-                                onCategoryChange={(value) => console.log('Category changed:', value)}
+                                categories={OP_CATEGORIES}
+                                statuses={opStatusItems}
+                                defaultStatus={activeStatusTab || opStatusItems[0]?.value}
+                                defaultCategory={activeOpCategory || OP_CATEGORIES[0]?.value}
+                                onStatusChange={(value) => setActiveStatusTab(value)}
+                                onCategoryChange={(value) => setActiveOpCategory(value)}
+                            />
+                        </div>
+                    ) : departmentType === "ip" && tab === "task" ? (
+                        <div className="sticky top-0 z-10 bg-background text-foreground overflow-hidden">
+                            <ChipRow
+                                title="Task Category"
+                                items={ipCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                onSelect={(v) => setActiveTaskCategory(v)}
                             />
                         </div>
                     ) : ""
@@ -8515,54 +8648,28 @@ export default function Page() {
                                 viewTab={tab}
                                 onViewTabChange={(v) => setTab(v)}
                                 secondaryRow={
-                                    (departmentType === "ip" || tab === "patient") ? (
-                                        <ChipRow
-                                            title="Patient Status"
-                                            items={[
-                                                { label: "New", count: patients.length, value: "new", active: activeStatusTab === "new" },
-                                                { label: "Today's Call", count: 0, value: "today", active: activeStatusTab === "today" },
-                                                { label: "Pending", count: 0, value: "pending", active: activeStatusTab === "pending" },
-                                                { label: "Booking", count: 0, value: "booking", active: activeStatusTab === "booking" },
-                                                { label: "Follow Up", count: 0, value: "follow_up", active: activeStatusTab === "follow_up" },
-                                                { label: "Not Connected", count: 0, value: "not_connected", active: activeStatusTab === "not_connected" },
-                                                { label: "Completed", count: 0, value: "completed", active: activeStatusTab === "completed" },
-                                                { label: "Not Interested", count: 0, value: "not_interested", active: activeStatusTab === "not_interested" },
-                                                { label: "Not Prescribed", count: 0, value: "not_prescribed", active: activeStatusTab === "not_prescribed" },
-                                            ]}
-                                            onSelect={(v) => setActiveStatusTab(v as StatusTab)}
-                                        />
-                                    ) : (
-                                        <div className="flex flex-col gap-2">
+                                    departmentType === "ip"
+                                        ? (
                                             <ChipRow
                                                 title="Task Category"
-                                                items={[
-                                                    { label: "Admission", count: 102, value: "admission", active: activeTaskCategory === "admission" },
-                                                    { label: "Radiology", count: 188, value: "radiology", active: activeTaskCategory === "radiology" },
-                                                    { label: "Lab Tests", count: 234, value: "lab_tests", active: activeTaskCategory === "lab_tests" },
-                                                    { label: "Pharmacy", count: 62, value: "pharmacy", active: activeTaskCategory === "pharmacy" },
-                                                    { label: "Referrals", count: 48, value: "referrals", active: activeTaskCategory === "referrals" },
-                                                    { label: "Follow Up", count: 298, value: "follow_up_task", active: activeTaskCategory === "follow_up_task" },
-                                                    { label: "Escalations", count: 14, value: "escalations", active: activeTaskCategory === "escalations" },
-                                                ]}
-                                                onSelect={(v) => setActiveTaskCategory(v as TaskCategoryTab)}
+                                                items={ipCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                                onSelect={(v) => setActiveTaskCategory(v)}
                                             />
-                                            <ChipRow
-                                                title="Task Status"
-                                                items={[
-                                                    { label: "New", count: patients.length, value: "new", active: activeStatusTab === "new" },
-                                                    { label: "Today's Call", count: 0, value: "today", active: activeStatusTab === "today" },
-                                                    { label: "Pending", count: 0, value: "pending", active: activeStatusTab === "pending" },
-                                                    { label: "Booking", count: 0, value: "booking", active: activeStatusTab === "booking" },
-                                                    { label: "Follow Up", count: 0, value: "follow_up", active: activeStatusTab === "follow_up" },
-                                                    { label: "Not Connected", count: 0, value: "not_connected", active: activeStatusTab === "not_connected" },
-                                                    { label: "Completed", count: 0, value: "completed", active: activeStatusTab === "completed" },
-                                                    { label: "Not Interested", count: 0, value: "not_interested", active: activeStatusTab === "not_interested" },
-                                                    { label: "Not Prescribed", count: 0, value: "not_prescribed", active: activeStatusTab === "not_prescribed" },
-                                                ]}
-                                                onSelect={(v) => setActiveStatusTab(v as StatusTab)}
-                                            />
-                                        </div>
-                                    )
+                                        )
+                                        : (
+                                            <div className="flex flex-col gap-2">
+                                                <ChipRow
+                                                    title="Task Category"
+                                                    items={OP_CATEGORIES.map(c => ({ label: c.label, value: c.value, count: 0, active: activeOpCategory === c.value }))}
+                                                    onSelect={(v) => setActiveOpCategory(v)}
+                                                />
+                                                <ChipRow
+                                                    title="Status"
+                                                    items={opStatusItems.map(s => ({ label: s.label, value: s.value, count: 0, active: activeStatusTab === s.value }))}
+                                                    onSelect={(v) => setActiveStatusTab(v)}
+                                                />
+                                            </div>
+                                        )
                                 }
                             />
                         </div>

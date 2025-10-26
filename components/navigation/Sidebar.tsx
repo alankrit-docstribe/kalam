@@ -11,11 +11,36 @@ import { getStoredPermissions } from "@/lib/utils/permissions-storage"
 export default function Sidebar() {
     const pathname = usePathname()
     const { sidebarOpen: isOpen } = useUI()
-    const { user } = useAuth()
+    const { user, isLoading } = useAuth()
     const effectivePermissions = user?.permissions ?? getStoredPermissions()
+
+    // Debug: Log permissions to console
+    console.log('Sidebar - user:', user)
+    console.log('Sidebar - effectivePermissions:', effectivePermissions)
+    console.log('Sidebar - stored permissions:', getStoredPermissions())
 
     // Filter navigation items based on user permissions
     const navItems = filterByPermissions(sidebarNavigationItems, effectivePermissions)
+
+    console.log('Sidebar - navItems:', navItems.map(item => item.title))
+
+    // Get user display info
+    const userInfo = user?.user
+    const firstName = userInfo?.first_name || ""
+    const lastName = userInfo?.last_name || ""
+    const email = userInfo?.email || ""
+    const initials = (firstName.charAt(0) + lastName.charAt(0)).toUpperCase() || "U"
+
+    // If still loading and no stored permissions, show loading state
+    if (isLoading && effectivePermissions.length === 0) {
+        return (
+            <aside className={`hidden md:flex md:flex-col border-r border-primary/20 bg-primary text-primary-foreground fixed left-0 top-[56px] h-[calc(100vh-56px)] z-[60] transition-all duration-300 overflow-y-auto ${isOpen ? 'w-64 lg:w-72' : 'w-14'}`}>
+                <div className="flex items-center justify-center h-full">
+                    <div className="text-primary-foreground/70">Loading...</div>
+                </div>
+            </aside>
+        )
+    }
 
     return (
         <>
@@ -42,7 +67,7 @@ export default function Sidebar() {
                                     onClick={() => {
                                         console.log('Navigating to:', item.href);
                                     }}
-                                    title={!isOpen ? item.title : undefined}
+                                    title={isOpen ? undefined : item.title}
                                 >
                                     <div className="flex items-center justify-center w-6 h-6 shrink-0">
                                         <Icon size={20} />
@@ -59,17 +84,19 @@ export default function Sidebar() {
                     {isOpen ? (
                         <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-primary-foreground/10">
                             <div className="h-10 w-10 rounded-full bg-primary-foreground/20 flex items-center justify-center">
-                                <span className="text-sm font-semibold text-primary-foreground">G</span>
+                                <span className="text-sm font-semibold text-primary-foreground">{initials}</span>
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium truncate text-primary-foreground">Gauri</p>
-                                <p className="text-xs text-primary-foreground/70 truncate">gauri@kalaam.com</p>
+                                <p className="text-sm font-medium truncate text-primary-foreground">
+                                    {firstName} {lastName}
+                                </p>
+                                <p className="text-xs text-primary-foreground/70 truncate">{email}</p>
                             </div>
                         </div>
                     ) : (
                         <div className="flex items-center justify-center">
                             <div className="h-8 w-8 rounded-full bg-primary-foreground/20 flex items-center justify-center">
-                                <span className="text-xs font-semibold text-primary-foreground">G</span>
+                                <span className="text-xs font-semibold text-primary-foreground">{initials}</span>
                             </div>
                         </div>
                     )}

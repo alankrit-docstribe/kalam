@@ -29,26 +29,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const checkAuth = async () => {
     try {
       // Check if user has valid session by calling a session endpoint
-      const response = await fetch("/api/auth/me", {
-        credentials: "include",
-      });
+
+      console.log('Auth Context - Calling /api/auth/me');
+      const response = await fetch("/api/auth/me");
+      console.log('Auth Context - Response status:', response.status, response.ok);
+
       if (response.ok) {
         const data = await response.json();
 
+        console.log('Auth Context - checkAuth response:', data);
+        console.log('Auth Context - data.user:', data.user?.data);
+        console.log('Auth Context - data.user.permissions:', data.user?.data?.permissions);
+
         // Transform the response to match UserSession structure
         const userSession: UserSession = {
-          user: data.user,
-          permissions: data.user?.permissions ?? [],
-          client: data.user?.client ?? "",
-          centers: data.user?.centers ?? [],
-          feature_flags: data.user?.feature_flags ?? [],
+          user: data.user.data,
+          permissions: data.user?.data?.permissions ?? [],
+          client: data.user?.data?.client ?? "",
+          centers: data.user?.data?.centers ?? [],
+          feature_flags: data.user?.data?.feature_flags ?? [],
         };
+
+        console.log('Auth Context - userSession:', userSession);
+        console.log('Auth Context - userSession.permissions length:', userSession.permissions.length);
 
         setUser(userSession);
 
-        // Persist permissions if present
-        if (Array.isArray(data.user?.permissions)) {
+        // ONLY persist permissions if they exist and are not empty
+        if (Array.isArray(data.user?.permissions) && data.user.permissions.length > 0) {
+          console.log('Auth Context - Storing permissions:', data.user.permissions);
           setStoredPermissions(data.user.permissions);
+        } else {
+          console.warn('Auth Context - NOT storing permissions. Received:', data.user?.permissions);
+          console.warn('Auth Context - Keeping existing stored permissions');
         }
 
         // Cache workflows and form fields (same as login)
@@ -102,8 +115,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setUser(userSession);
 
-      // Persist permissions to localStorage
-      setStoredPermissions(userSession.permissions ?? []);
+      // Persist permissions to localStorage (only if not empty)
+      if (Array.isArray(userSession.permissions) && userSession.permissions.length > 0) {
+        setStoredPermissions(userSession.permissions);
+      }
 
       // Cache workflows and form fields
       if (typeof window !== "undefined") {

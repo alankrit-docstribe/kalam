@@ -115,9 +115,19 @@ export default function MobileNavbar() {
                     </div>
                     <div className="flex items-center gap-2">
                         <span className="text-sm font-medium">Gauri</span>
-                        <button className="p-1" aria-label="Add">
+                        <button
+                            className="p-1"
+                            aria-label="Logout"
+                            onClick={() => {
+                                // TODO: replace with your app's logout logic (e.g. next-auth's signOut(), API call, or redirect)
+                                // Example: redirect to a logout route
+                                window.location.href = '/api/auth/signout'
+                            }}
+                        >
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M9 3v18m6-18v18" />
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                <path d="M16 17l5-5-5-5" />
+                                <path d="M21 12H9" />
                             </svg>
                         </button>
                     </div>

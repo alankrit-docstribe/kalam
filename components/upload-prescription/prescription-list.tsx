@@ -6,16 +6,17 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
-import { FileText, Clock, CheckCircle2, AlertCircle, Phone, CalendarIcon } from "lucide-react"
+import { FileText, AlertCircle, CalendarIcon } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns"
 import { getPrescriptions, type Prescription as APIPrescription } from "@/lib/services/prescription.service"
+import { cn } from "@/lib/utils"
 
 interface Prescription {
   id: string
   patientNumber: string
   patientName: string
   mobileNumber: string
-  status: "scanned" | "processing" | "completed"
+  status: "uploaded" | "processing" | "completed"
   admissionAdvised: boolean
   uploadedAt: string
   uploadedDate: Date
@@ -27,16 +28,16 @@ function transformPrescription(apiPrescription: APIPrescription): Prescription {
   const createdDate = new Date(apiPrescription.created_at)
 
   // Map API status to UI status
-  const mapStatus = (apiStatus: string): "scanned" | "processing" | "completed" => {
+  const mapStatus = (apiStatus: string): "uploaded" | "processing" | "completed" => {
     switch (apiStatus.toLowerCase()) {
       case "uploaded":
-        return "scanned"
+        return "uploaded"
       case "processing":
         return "processing"
       case "completed":
         return "completed"
       default:
-        return "scanned"
+        return "uploaded"
     }
   }
 
@@ -71,7 +72,9 @@ export function PrescriptionList({ refreshTrigger }: PrescriptionListProps) {
       try {
         setLoading(true)
         setError(null)
-        const response = await getPrescriptions()
+        // If a date is selected, pass it to the API in dd-MM-yyyy format as required by backend
+        const formattedDate = dateFilter ? format(dateFilter, "dd-MM-yyyy") : undefined
+        const response = await getPrescriptions(formattedDate ? { date: formattedDate } : undefined)
 
         console.log("[PrescriptionList] API Response:", response)
         console.log("[PrescriptionList] Response data:", response.data)
@@ -99,7 +102,7 @@ export function PrescriptionList({ refreshTrigger }: PrescriptionListProps) {
     }
 
     fetchPrescriptions()
-  }, [refreshTrigger])
+  }, [refreshTrigger, dateFilter])
 
   // Filter and sort prescriptions
   const filteredAndSortedPrescriptions = useMemo(() => {
@@ -121,22 +124,13 @@ export function PrescriptionList({ refreshTrigger }: PrescriptionListProps) {
     return filtered.sort((a, b) => b.uploadedDate.getTime() - a.uploadedDate.getTime())
   }, [dateFilter, prescriptions])
 
-  const getStatusIcon = (status: Prescription["status"]) => {
-    switch (status) {
-      case "completed":
-        return <CheckCircle2 className="w-4 h-4 text-green-600" />
-      case "processing":
-        return <Clock className="w-4 h-4 text-orange-600" />
-      case "scanned":
-        return <FileText className="w-4 h-4 text-[#2563eb]" />
-    }
-  }
+  // (Icons rendered via badges; dedicated icon function removed to avoid unused warnings)
 
   const getStatusBadge = (status: Prescription["status"]) => {
     const variants = {
       completed: "bg-green-50 text-green-700 border-green-200",
       processing: "bg-orange-50 text-orange-600 border-orange-200",
-      scanned: "bg-blue-50 text-[#2563eb] border-blue-200",
+      uploaded: "bg-blue-50 text-[#2563eb] border-blue-200",
     }
 
     return (
@@ -183,7 +177,6 @@ export function PrescriptionList({ refreshTrigger }: PrescriptionListProps) {
           </span>
         </div>
       </div>
-
       {loading && (
         <div className="flex items-center justify-center py-12">
           <div className="flex flex-col items-center gap-2">
@@ -214,49 +207,88 @@ export function PrescriptionList({ refreshTrigger }: PrescriptionListProps) {
       )}
 
       {!loading && !error && filteredAndSortedPrescriptions.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 lg:gap-4">
-          {filteredAndSortedPrescriptions.map((prescription) => (
-          <Card key={prescription.id} className={`p-3 lg:p-4 hover:shadow-md transition-shadow bg-white border-gray-200 ${prescription.status === 'processing' ? 'animate-pulse bg-orange-50/30' : ''}`}>
-            <div className="flex gap-3">
-              {/* Info */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-2 mb-1">
+        <>
+          {/* Mobile: Card list */}
+          <div className="md:hidden grid grid-cols-1 gap-3 lg:gap-4">
+            {filteredAndSortedPrescriptions.map((p) => (
+              <Card key={p.id} className={`p-3 lg:p-4 hover:shadow-md transition-shadow bg-white border-gray-200 ${p.status === 'processing' ? 'animate-pulse bg-orange-50/30' : ''}`}>
+                <div className="flex gap-3">
                   <div className="flex-1 min-w-0">
-                    <h3 className={`font-semibold text-sm lg:text-base ${prescription.status === 'processing' ? 'text-gray-400' : 'text-gray-900'}`}>
-                      {prescription.patientName}
-                    </h3>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs lg:text-sm text-gray-500">{prescription.patientNumber}</p>
-                      {prescription.mobileNumber && (
-                        <div className="flex items-center gap-1">
-                          <Phone className="w-3 h-3 text-gray-400" />
-                          <p className="text-xs lg:text-sm text-gray-500">{prescription.mobileNumber}</p>
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <div className="flex-1 min-w-0">
+                        <h3 className={`font-semibold text-sm lg:text-base ${p.status === 'processing' ? 'text-gray-400' : 'text-gray-900'}`}>{p.patientName}</h3>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs lg:text-sm text-gray-500">{p.patientNumber}</p>
+                        </div>
+                      </div>
+                      {getStatusBadge(p.status)}
+                    </div>
+
+                    <div className="flex items-center gap-3 mt-2">
+                      {p.admissionAdvised && (
+                        <div className="flex items-center gap-1 text-xs bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full">
+                          <AlertCircle className="w-3 h-3" />
+                          <span>Admission Advised</span>
                         </div>
                       )}
+                      <span className="text-xs text-gray-400">
+                        {p.status === 'processing'
+                          ? `${p.uploadedAt} • ${format(p.uploadedDate, 'MMM dd, yyyy • hh:mm a')}`
+                          : p.uploadedAt}
+                      </span>
                     </div>
                   </div>
-                  {getStatusBadge(prescription.status)}
                 </div>
+              </Card>
+            ))}
+          </div>
 
-                <div className="flex items-center gap-3 mt-2">
-                  {prescription.admissionAdvised && (
-                    <div className="flex items-center gap-1 text-xs bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full">
-                      <AlertCircle className="w-3 h-3" />
-                      <span>Admission Advised</span>
-                    </div>
-                  )}
-                  <span className="text-xs text-gray-400">
-                    {prescription.status === 'processing'
-                      ? `${prescription.uploadedAt} • ${format(prescription.uploadedDate, 'MMM dd, yyyy • hh:mm a')}`
-                      : prescription.uploadedAt
-                    }
-                  </span>
-                </div>
-              </div>
-            </div>
-          </Card>
-        ))}
-        </div>
+          {/* Desktop: Table */}
+          <div className="hidden md:block w-full overflow-auto border border-border rounded-lg bg-background">
+            <table className="w-full text-sm table-fixed">
+              <thead className="bg-muted/50 border-b border-border sticky top-0">
+                <tr>
+                  <th className="w-[80px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">ID</th>
+                  <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Patient Name</th>
+                  <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Patient No.</th>
+                  <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Mobile</th>
+                  <th className="w-[90px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Status</th>
+                  <th className="w-[120px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Admission</th>
+                  <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider">Uploaded</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filteredAndSortedPrescriptions.map((p, index) => (
+                  <tr key={p.id} className={cn("hover:bg-muted/30 transition-colors", index % 2 === 0 ? "bg-background" : "bg-muted/10")}>
+                    <td className="px-2 py-3 border-r border-border">
+                      <span className="inline-flex items-center px-2 py-1 rounded bg-primary/10 text-primary text-xs font-mono truncate" title={p.id}>{p.id.slice(0, 8)}</span>
+                    </td>
+                    <td className="px-2 py-3 border-r border-border">
+                      <div className="font-medium text-foreground truncate" title={p.patientName}>{p.patientName}</div>
+                    </td>
+                    <td className="px-2 py-3 border-r border-border whitespace-nowrap">
+                      <span className="text-muted-foreground text-xs">{p.patientNumber}</span>
+                    </td>
+                    <td className="px-2 py-3 border-r border-border whitespace-nowrap">
+                      <span className="text-xs font-mono text-muted-foreground">{p.mobileNumber || "N/A"}</span>
+                    </td>
+                    <td className="px-2 py-3 border-r border-border whitespace-nowrap">{getStatusBadge(p.status)}</td>
+                    <td className="px-2 py-3 border-r border-border whitespace-nowrap">
+                      {p.admissionAdvised ? (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border bg-orange-50 text-orange-600 border-orange-200">Admission Advised</span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                    </td>
+                    <td className="px-2 py-3 whitespace-nowrap">
+                      <span className="text-muted-foreground font-medium text-xs" title={format(p.uploadedDate, "MMM dd, yyyy • hh:mm a")}>{p.uploadedAt}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   )

@@ -42,7 +42,21 @@ export interface UploadPrescriptionResponse {
   // Add other response fields as needed based on your API response
 }
 
+export interface ConfirmUploadRequest {
+  prescriptions: Array<{
+    files: string[]; // array of file_id from upload-url step
+    form: Record<string, any>; // arbitrary form data (e.g., mobile, name)
+  }>;
+}
+
+export interface ConfirmUploadResponse {
+  success: boolean;
+  message?: string;
+  data?: any;
+}
+
 export interface PatientVisit {
+  id: string;
   name: string;
   uhid: string;
   status: string;
@@ -192,6 +206,7 @@ export async function uploadPrescription(
     console.log(
       `[Prescription Upload] Starting GCS uploads for ${files.length} files`
     );
+    const fileIds: string[] = [];
     const uploadPromises = filteredFiles.map(async (file, index) => {
       const uploadUrlData = uploadUrlResponse.data.files[index];
       if (!uploadUrlData) {
@@ -201,6 +216,9 @@ export async function uploadPrescription(
         );
         throw new Error(`No upload URL provided for file: ${file.name}`);
       }
+
+      // Track the file_id for confirm step (preserve order with files submitted)
+      fileIds[index] = uploadUrlData.file_id;
 
       // Check file size against max allowed
       if (file.size > uploadUrlData.max_file_size) {
@@ -233,10 +251,61 @@ export async function uploadPrescription(
     await Promise.all(uploadPromises);
     console.log("[Prescription Upload] All files uploaded successfully");
 
-    // Step 4: Return success response
+    // Step 4: Confirm upload with backend, sending file_ids and form data
+    const confirmPayload: ConfirmUploadRequest = {
+      prescriptions: [
+        {
+          files: fileIds.filter(Boolean),
+          form: {
+            mobile: patientNumber,
+            // If your backend supports/needs additional fields, include them here
+            // name: someName,
+            // admission_advised: admissionAdvised,
+          },
+        },
+      ],
+    };
+
+    console.log(
+      "[Prescription Upload] Confirming upload with payload:",
+      confirmPayload
+    );
+
+    const confirmRes = await fetchWithAuth(
+      "/api/prescriptions/confirm-upload",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(confirmPayload),
+      }
+    );
+
+    if (!confirmRes.ok) {
+      const err = await confirmRes.json().catch(() => ({}));
+      console.error("[Prescription Upload] Confirm upload failed:", {
+        status: confirmRes.status,
+        err,
+      });
+      throw new Error(
+        err.message ||
+          err.error ||
+          `Confirm upload failed with status ${confirmRes.status}`
+      );
+    }
+
+    const confirmData: ConfirmUploadResponse = await confirmRes.json();
+    console.log("[Prescription Upload] Confirm upload success:", confirmData);
+
+    // Step 5: Return success
     return {
       success: true,
-      message: uploadUrlResponse.message || "Files uploaded successfully",
+      message:
+        confirmData.message ||
+        uploadUrlResponse.message ||
+        "Prescription uploaded and confirmed successfully",
     };
   } catch (error) {
     console.error("[Prescription Upload] Upload process failed:", error);
@@ -248,11 +317,25 @@ export async function uploadPrescription(
  * Get prescriptions
  * Fetches prescriptions from the backend API
  */
-export async function getPrescriptions(): Promise<GetPrescriptionsResponse> {
+/**
+ * Get prescriptions (optionally filtered)
+ * @param filters.date Optional date in dd-MM-yyyy format to filter results
+ */
+export async function getPrescriptions(filters?: {
+  date?: string;
+}): Promise<GetPrescriptionsResponse> {
   try {
     console.log("[Prescription Service] Fetching prescriptions");
 
-    const response = await fetchWithAuth("/api/prescriptions", {
+    // Build query string
+    const qs = new URLSearchParams();
+    if (filters?.date) {
+      qs.set("date", filters.date);
+    }
+
+    const url = `/api/prescriptions${qs.toString() ? `?${qs.toString()}` : ""}`;
+
+    const response = await fetchWithAuth(url, {
       method: "GET",
       headers: {
         Accept: "application/json",
@@ -279,7 +362,7 @@ export async function getPrescriptions(): Promise<GetPrescriptionsResponse> {
       JSON.stringify(data, null, 2)
     );
 
-    // Normalize the response to handle both formats
+    // Normalize the response to handle multiple backend formats
     let prescriptions: Prescription[] = [];
     let total = 0;
 
@@ -290,11 +373,47 @@ export async function getPrescriptions(): Promise<GetPrescriptionsResponse> {
       );
       prescriptions = data.data.prescriptions;
       total = data.data.total || prescriptions.length;
+    } else if (data.data?.patient_visits) {
+      // Format 1b: { success: true, data: { patient_visits: [] } }
+      console.log(
+        "[Prescription Service] Using Format 1b (data.data.patient_visits)"
+      );
+      prescriptions = (data.data.patient_visits || []).map((v) => ({
+        id: v.id,
+        // We don't have a separate patient_id in this format, use uhid as a stable identifier
+        patient_id: v.uhid || "unknown",
+        files: [],
+        created_at: v.created_at,
+        updated_at: v.created_at,
+        status: v.status,
+        // Compatibility fields used by UI transformer
+        name: v.name,
+        uhid: v.uhid,
+        mobile: v.mobile,
+      }));
+      total = data.data.counts?.total || prescriptions.length;
     } else if (data.prescriptions) {
       // Format 2: { success: true, prescriptions: [], total: n }
       console.log("[Prescription Service] Using Format 2 (data.prescriptions)");
       prescriptions = data.prescriptions;
       total = data.total || data.count || prescriptions.length;
+    } else if (data.patient_visits) {
+      // Format 2b: { success: true, patient_visits: [] }
+      console.log(
+        "[Prescription Service] Using Format 2b (data.patient_visits)"
+      );
+      prescriptions = (data.patient_visits || []).map((v) => ({
+        id: v.id,
+        patient_id: v.uhid || "unknown",
+        files: [],
+        created_at: v.created_at,
+        updated_at: v.created_at,
+        status: v.status,
+        name: v.name,
+        uhid: v.uhid,
+        mobile: v.mobile,
+      }));
+      total = data.count || data.total || prescriptions.length;
     } else {
       console.warn(
         "[Prescription Service] No prescriptions found in response. Response keys:",

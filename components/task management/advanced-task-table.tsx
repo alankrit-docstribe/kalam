@@ -10,6 +10,7 @@ import {
   Settings2,
   Download,
   Filter,
+  GripVertical,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -86,7 +87,12 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
   const [sortColumn, setSortColumn] = React.useState<string | null>(null)
   const [sortDirection, setSortDirection] = React.useState<SortDirection>(null)
   const [density] = React.useState<Density>("comfortable")
-  const [selectedRows, setSelectedRows] = React.useState<Set<string>>(new Set())
+  // Column resizing state
+  const [resizing, setResizing] = React.useState<{
+    id: string
+    startX: number
+    startWidth: number
+  } | null>(null)
   const [searchQuery, setSearchQuery] = React.useState("")
 
   // Filters
@@ -188,23 +194,30 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
     )
   }
 
-  const toggleAllRows = () => {
-    if (selectedRows.size === sortedTasks.length) {
-      setSelectedRows(new Set())
-    } else {
-      setSelectedRows(new Set(sortedTasks.map(t => t.id)))
-    }
+  // Column resize handlers
+  const MIN_COL_WIDTH = 80
+  const onResizeStart = (e: React.MouseEvent, id: string, startWidth: number) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setResizing({ id, startX: e.clientX, startWidth })
   }
 
-  const toggleRow = (id: string) => {
-    const newSelected = new Set(selectedRows)
-    if (newSelected.has(id)) {
-      newSelected.delete(id)
-    } else {
-      newSelected.add(id)
+  React.useEffect(() => {
+    if (!resizing) return
+    const onMouseMove = (e: MouseEvent) => {
+      const delta = e.clientX - resizing.startX
+      const newWidth = Math.max(MIN_COL_WIDTH, resizing.startWidth + delta)
+      setColumns(cols => cols.map(c => (c.id === resizing.id ? { ...c, width: newWidth } : c)))
     }
-    setSelectedRows(newSelected)
-  }
+    const onMouseUp = () => setResizing(null)
+
+    window.addEventListener("mousemove", onMouseMove)
+    window.addEventListener("mouseup", onMouseUp)
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove)
+      window.removeEventListener("mouseup", onMouseUp)
+    }
+  }, [resizing])
 
   const exportToCSV = () => {
     const visibleColumns = columns.filter(col => col.visible)
@@ -376,11 +389,6 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
           <span>
             <strong className="text-foreground">{sortedTasks.length}</strong>/{tasks.length}
           </span>
-          {selectedRows.size > 0 && (
-            <span>
-              <strong className="text-foreground">{selectedRows.size}</strong> selected
-            </span>
-          )}
         </div>
 
         {/* Actions */}
@@ -428,18 +436,12 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
         <table className="w-full text-sm">
           <thead className="bg-muted/50 border-b border-border sticky top-0 z-10">
             <tr>
-              <th className="w-[40px] px-3 py-3 border-r border-border">
-                <Checkbox
-                  checked={selectedRows.size === sortedTasks.length && sortedTasks.length > 0}
-                  onCheckedChange={toggleAllRows}
-                />
-              </th>
               {visibleColumns.map(column => (
                 <th
                   key={column.id}
-                  style={{ width: column.width }}
+                  style={{ width: column.width, minWidth: column.width }}
                   className={cn(
-                    "px-3 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border last:border-r-0",
+                    "relative group px-3 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border last:border-r-0",
                     column.sortable && "cursor-pointer hover:bg-muted/80 select-none"
                   )}
                   onClick={() => column.sortable && handleSort(column.id)}
@@ -460,6 +462,14 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                       </span>
                     )}
                   </div>
+                  {/* Column resizer handle */}
+                  <span
+                    className="absolute top-0 right-0 h-full w-2 cursor-col-resize opacity-0 group-hover:opacity-100 flex items-center justify-center"
+                    onMouseDown={(e) => onResizeStart(e, column.id, column.width)}
+                    aria-hidden
+                  >
+                    <GripVertical className="h-3 w-3 text-muted-foreground" />
+                  </span>
                 </th>
               ))}
             </tr>
@@ -470,16 +480,9 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                 key={task.id}
                 className={cn(
                   "hover:bg-muted/30 transition-colors",
-                  index % 2 === 0 ? "bg-background" : "bg-muted/10",
-                  selectedRows.has(task.id) && "bg-primary/5"
+                  index % 2 === 0 ? "bg-background" : "bg-muted/10"
                 )}
               >
-                <td className={cn(densityMap[density].padding, "border-r border-border")}>
-                  <Checkbox
-                    checked={selectedRows.has(task.id)}
-                    onCheckedChange={() => toggleRow(task.id)}
-                  />
-                </td>
                 {visibleColumns.map(column => (
                   <td
                     key={column.id}
@@ -488,6 +491,7 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                       densityMap[density].text,
                       "border-r border-border last:border-r-0"
                     )}
+                    style={{ width: column.width, minWidth: column.width }}
                   >
                     {column.id === "patientId" && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded bg-primary/10 text-primary font-mono font-medium">

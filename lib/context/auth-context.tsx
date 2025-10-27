@@ -29,7 +29,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const checkAuth = async () => {
     try {
       // Check if user has valid session by calling a session endpoint
-      const response = await fetch("/api/auth/me");
+      const response = await fetch("/api/auth/me", {
+        credentials: "include",
+      });
       if (response.ok) {
         const data = await response.json();
 
@@ -79,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ email, password }),
+        credentials: "include",
       });
 
       if (!response.ok) {
@@ -128,6 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Call logout endpoint to clear cookies
       await fetch("/api/auth/logout", {
         method: "POST",
+        credentials: "include",
       });
 
       // Clear user state
@@ -148,6 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const response = await fetch("/api/auth/refresh", {
         method: "POST",
+        credentials: "include",
       });
 
       if (response.ok) {

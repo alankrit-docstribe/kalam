@@ -3,6 +3,7 @@
 import type React from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { useRouter } from "next/navigation"
 
 type TaskCardProps = {
   name: string
@@ -14,9 +15,11 @@ type TaskCardProps = {
   timeAgo: string
   bookmarked?: boolean
   onBookmark?: () => void
+  patientId?: string
 }
 
 export default function TaskCard(props: TaskCardProps) {
+  const router = useRouter();
   const {
     name,
     badges,
@@ -25,11 +28,25 @@ export default function TaskCard(props: TaskCardProps) {
     timeAgo,
     bookmarked = false,
     onBookmark,
+    patientId,
   } = props
-  // avatar initials not displayed in compact card
+
+  const handleCardClick = (e: React.MouseEvent) => {
+    // Don't navigate if clicking on action buttons
+    const target = e.target as HTMLElement;
+    if (target.closest('button')) {
+      return;
+    }
+    if (patientId) {
+      router.push(`/patient/${patientId}`);
+    }
+  };
 
   return (
-    <Card className="shadow-sm hover:shadow-md transition-shadow border border-gray-200 bg-white py-0">
+    <Card
+      onClick={handleCardClick}
+      className="shadow-sm hover:shadow-md transition-shadow border border-gray-200 bg-white py-0 cursor-pointer"
+    >
       <CardContent className="px-2 sm:px-4 py-2 sm:py-4">
         <div className="flex flex-col gap-1 p-0">
           {/* Top row: Status badges and time */}

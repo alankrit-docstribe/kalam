@@ -1,6 +1,7 @@
 "use client"
 
 import { cn } from "@/lib/utils"
+import { useRouter } from "next/navigation"
 
 interface TaskTableProps {
     tasks: Array<{
@@ -23,6 +24,12 @@ interface TaskTableProps {
 }
 
 export default function TaskTable({ tasks }: TaskTableProps) {
+    const router = useRouter();
+
+    const handlePatientClick = (patientId: string) => {
+        router.push(`/patient/${patientId}`);
+    };
+
     const getRiskColor = (risk: string) => {
         switch (risk) {
             case "High Risk":
@@ -92,6 +99,7 @@ export default function TaskTable({ tasks }: TaskTableProps) {
                     {tasks.map((task, index) => (
                         <tr
                             key={task.id}
+                            onClick={() => handlePatientClick(task.patientId)}
                             className={cn(
                                 "hover:bg-muted/30 transition-colors cursor-pointer",
                                 index % 2 === 0 ? "bg-background" : "bg-muted/10"
@@ -99,7 +107,7 @@ export default function TaskTable({ tasks }: TaskTableProps) {
                         >
                             <td className="px-2 py-3 border-r border-border">
                                 <span className="inline-flex items-center px-2 py-1 rounded bg-primary/10 text-primary text-xs font-mono">
-                                    {task.patientId}
+                                    {task.id}
                                 </span>
                             </td>
                             <td className="px-2 py-3 border-r border-border">

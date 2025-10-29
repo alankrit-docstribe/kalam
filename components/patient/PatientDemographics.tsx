@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { NotificationBadge } from '@/components/ui/notification-badge';
 import {
@@ -20,8 +19,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import type { Patient } from '@/lib/types/patient.types';
 
 interface PatientDemographicsProps {
+  patient: Patient;
   onEscalationClick?: () => void;
   onNegativeFeedbackClick?: () => void;
   onCallClick?: () => void;
@@ -29,27 +30,34 @@ interface PatientDemographicsProps {
   escalationCount?: number;
 }
 
-export function PatientDemographics({ 
+export function PatientDemographics({
+  patient,
   onEscalationClick,
   onNegativeFeedbackClick,
   onCallClick,
   onCallHistoryClick,
   escalationCount = 0
-}: PatientDemographicsProps = {}) {
+}: PatientDemographicsProps) {
   const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [tempValue, setTempValue] = useState('');
 
+  // Extract patient info from API data
+  const formatVisitDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toISOString().split('T')[0]; // yyyy-mm-dd
+  };
+
   const [patientInfo, setPatientInfo] = useState({
-    name: 'Kshitiz Srivastava',
-    uhid: 'Ch21519445',
-    age: '24 yrs',
-    gender: 'Male',
-    phone: '9177379945',
-    visitDate: '2025-10-01',
-    doctor: 'Dr. Rajesh Kumar',
-    department: 'Cardiology'
+    name: patient.phi.name,
+    uhid: patient.uhid, // Display UHID in the UI
+    age: patient.phi.age,
+    gender: patient.phi.gender || 'Not specified',
+    phone: patient.phi.phone,
+    visitDate: patient.last_visit?.visit_date ? formatVisitDate(patient.last_visit.visit_date) : '',
+    doctor: patient.last_visit?.doctor_name || '',
+    department: patient.last_visit?.department || ''
   });
 
   // Format date from yyyy-mm-dd to dd-mm-yyyy
@@ -242,7 +250,7 @@ export function PatientDemographics({
 
       {/* Desktop: Full Demographics with Action Buttons */}
       <div className="hidden md:block bg-white border-b shadow-sm">
-        <div className="px-4 py-2">
+        <div className="px-4 py-2 -mt-3">
           {/* Top Row: Patient Name, Badges, and Action Buttons */}
           <div className="flex items-center justify-between mb-2">
             {/* Left: Name and Badges */}

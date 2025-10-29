@@ -24,6 +24,7 @@ import {
 import { MultiSelect, type MultiSelectOption } from "@/components/ui/multi-select"
 import { Input } from "@/components/ui/input"
 import SegmentedControl from "./segmented-control"
+import { useRouter } from "next/navigation"
 
 export type TaskData = {
   id: string
@@ -83,6 +84,7 @@ interface AdvancedTaskTableProps {
 }
 
 export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentTypeChange, viewTab, onViewTabChange, secondaryRow }: AdvancedTaskTableProps) {
+  const router = useRouter();
   const [columns, setColumns] = React.useState<ColumnDef[]>(DEFAULT_COLUMNS)
   const [sortColumn, setSortColumn] = React.useState<string | null>(null)
   const [sortDirection, setSortDirection] = React.useState<SortDirection>(null)
@@ -100,6 +102,11 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
   const [statusFilters, setStatusFilters] = React.useState<string[]>([])
   const [specialtyFilters, setSpecialtyFilters] = React.useState<string[]>([])
   const [doctorFilters, setDoctorFilters] = React.useState<string[]>([])
+
+  // Navigation handler
+  const handlePatientClick = (patientId: string) => {
+    router.push(`/patient/${patientId}`);
+  };
 
   // Get unique values for filters
   const uniqueRisks: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.riskLevel))).map(r => ({
@@ -478,8 +485,9 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
             {sortedTasks.map((task, index) => (
               <tr
                 key={task.id}
+                onClick={() => handlePatientClick(task.patientId)}
                 className={cn(
-                  "hover:bg-muted/30 transition-colors",
+                  "hover:bg-muted/30 transition-colors cursor-pointer",
                   index % 2 === 0 ? "bg-background" : "bg-muted/10"
                 )}
               >
@@ -495,7 +503,7 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                   >
                     {column.id === "patientId" && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded bg-primary/10 text-primary font-mono font-medium">
-                        {task.patientId}
+                        {task.id}
                       </span>
                     )}
                     {column.id === "name" && (

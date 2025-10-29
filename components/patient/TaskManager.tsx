@@ -5,13 +5,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ClipboardList, Bed, Scan, TestTube, UserCheck, Calendar, Pill, RotateCcw, IndianRupee, Clock, X, XCircle, CalendarCheck, Trash2, Undo2, FileText } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { BookingModal } from "@/components/patient/BookingModal";
 import { TimelineView } from "@/components/patient/TimelineView";
 import { ClinicalSummary } from "./ClinicalSummary";
+import type { Patient, TaskAction } from "@/lib/types/patient.types";
 
 interface TaskManagerProps {
+  patient: Patient;
   onFollowUpClick?: () => void;
   onTimelineTaskClick?: (prescriptionImage: string) => void;
 }
@@ -31,52 +33,78 @@ interface Task {
   visitDepartment?: string;
 }
 
-// All tasks in one list with their current status and visit information
-const allTasks: Task[] = [
-  // Visit 5 (Most Recent - Oct 1) - Dr. Sarah Johnson - Cardiology
-  { id: '1', title: 'Admission Documentation', type: 'ADM', category: 'IP Admission', createdDate: '2025-10-01', status: 'pending', visitNumber: 5, visitDoctor: 'Dr. Sarah Johnson', visitDepartment: 'Cardiology', prescriptionImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=1000&fit=crop' },
-  { id: '16', title: 'Follow-up Call Required', type: 'FUP', category: 'Follow up', createdDate: '2025-10-01', status: 'pending', visitNumber: 5, visitDoctor: 'Dr. Sarah Johnson', visitDepartment: 'Cardiology', prescriptionImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=1000&fit=crop' },
-  { id: '17', title: 'Blood Pressure Check', type: 'LAB', category: 'Lab Tests', createdDate: '2025-10-01', status: 'pending', visitNumber: 5, visitDoctor: 'Dr. Sarah Johnson', visitDepartment: 'Cardiology', prescriptionImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=1000&fit=crop' },
-  
-  // Visit 4 (Sept 28-30) - Dr. Michael Chen - Internal Medicine
-  { id: '2', title: 'Bed Assignment', type: 'ADM', category: 'IP Admission', createdDate: '2025-09-28', status: 'booked', appointmentDate: '2025-10-05', billAmount: '₹2,000', visitNumber: 4, visitDoctor: 'Dr. Michael Chen', visitDepartment: 'Internal Medicine', prescriptionImage: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=800&h=1000&fit=crop' },
-  { id: '3', title: 'Chest X-Ray', type: 'RAD', category: 'Radiology', createdDate: '2025-09-30', status: 'pending', visitNumber: 4, visitDoctor: 'Dr. Michael Chen', visitDepartment: 'Internal Medicine', prescriptionImage: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=800&h=1000&fit=crop' },
-  { id: '9', title: 'Cardiology Consultation', type: 'REF', category: 'Referrals', createdDate: '2025-09-29', status: 'pending', visitNumber: 4, visitDoctor: 'Dr. Michael Chen', visitDepartment: 'Internal Medicine', prescriptionImage: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=800&h=1000&fit=crop' },
-  
-  // Visit 3 (Sept 25-27) - Dr. Priya Sharma - General Surgery
-  { id: '4', title: 'USG Abdomen', type: 'RAD', category: 'Radiology', createdDate: '2025-09-25', status: 'booked', appointmentDate: '2025-10-03', billAmount: '₹3,500', visitNumber: 3, visitDoctor: 'Dr. Priya Sharma', visitDepartment: 'General Surgery', prescriptionImage: 'https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=800&h=1000&fit=crop' },
-  { id: '12', title: 'Post-Surgery Review', type: 'FUP', category: 'Follow up', createdDate: '2025-09-27', status: 'pending', visitNumber: 3, visitDoctor: 'Dr. Priya Sharma', visitDepartment: 'General Surgery', prescriptionImage: 'https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=800&h=1000&fit=crop' },
-  { id: '14', title: 'Prescription Renewal', type: 'MED', category: 'Medication', createdDate: '2025-09-26', status: 'pending', visitNumber: 3, visitDoctor: 'Dr. Priya Sharma', visitDepartment: 'General Surgery', prescriptionImage: 'https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=800&h=1000&fit=crop' },
-  
-  // Visit 2 (Sept 18-20) - Dr. Robert Williams - Endocrinology
-  { id: '5', title: 'CT Scan', type: 'RAD', category: 'Radiology', createdDate: '2025-09-20', status: 'booked', appointmentDate: '2025-10-05', billAmount: '₹5,000', visitNumber: 2, visitDoctor: 'Dr. Robert Williams', visitDepartment: 'Endocrinology', prescriptionImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=1000&fit=crop' },
-  { id: '7', title: 'Lipid Profile', type: 'LAB', category: 'Lab Tests', createdDate: '2025-09-20', status: 'billed', appointmentDate: '2025-09-28', billAmount: '₹1,200', visitNumber: 2, visitDoctor: 'Dr. Robert Williams', visitDepartment: 'Endocrinology', prescriptionImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=1000&fit=crop' },
-  { id: '8', title: 'Blood Sugar Test', type: 'LAB', category: 'Lab Tests', createdDate: '2025-09-18', status: 'booked', appointmentDate: '2025-10-03', billAmount: '₹500', visitNumber: 2, visitDoctor: 'Dr. Robert Williams', visitDepartment: 'Endocrinology', prescriptionImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=1000&fit=crop' },
-  { id: '10', title: 'Endocrinology Referral', type: 'REF', category: 'Referrals', createdDate: '2025-09-18', status: 'declined', visitNumber: 2, visitDoctor: 'Dr. Robert Williams', visitDepartment: 'Endocrinology', prescriptionImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=1000&fit=crop' },
-  
-  // Visit 1 (Sept 10-15) - Dr. Anjali Patel - Family Medicine
-  { id: '6', title: 'Complete Blood Count', type: 'LAB', category: 'Lab Tests', createdDate: '2025-09-30', status: 'pending', visitNumber: 1, visitDoctor: 'Dr. Anjali Patel', visitDepartment: 'Family Medicine', prescriptionImage: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=800&h=1000&fit=crop' },
-  { id: '11', title: 'Physiotherapy Session', type: 'REF', category: 'Referrals', createdDate: '2025-09-15', status: 'booked', appointmentDate: '2025-10-02', billAmount: '₹1,200', visitNumber: 1, visitDoctor: 'Dr. Anjali Patel', visitDepartment: 'Family Medicine', prescriptionImage: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=800&h=1000&fit=crop' },
-  { id: '13', title: 'Medication Review', type: 'FUP', category: 'Follow up', createdDate: '2025-09-15', status: 'pending', visitNumber: 1, visitDoctor: 'Dr. Anjali Patel', visitDepartment: 'Family Medicine', prescriptionImage: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=800&h=1000&fit=crop' },
-  { id: '15', title: 'Drug Interaction Check', type: 'MED', category: 'Medication', createdDate: '2025-09-10', status: 'pending', visitNumber: 1, visitDoctor: 'Dr. Anjali Patel', visitDepartment: 'Family Medicine', prescriptionImage: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=800&h=1000&fit=crop' },
-];
-
 type SelectionMode = 'none' | 'booking' | 'billed' | 'declined';
 
-interface TaskManagerProps {
-  onFollowUpClick?: () => void;
-}
-
-export function TaskManager({ onFollowUpClick, onTimelineTaskClick }: TaskManagerProps) {
+export function TaskManager({ patient, onFollowUpClick, onTimelineTaskClick }: TaskManagerProps) {
   const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('none');
-  const [activeTab, setActiveTab] = useState<'pending' | 'appointment' | 'all'>('pending');
+  const [activeTab, setActiveTab] = useState<'pending' | 'appointment' | 'timeline'>('pending');
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [selectedVisitForSummary, setSelectedVisitForSummary] = useState<number | null>(null);
 
   // Get current date for comparisons
-  const today = new Date('2025-10-01').toISOString().split('T')[0];
+  const today = new Date().toISOString().split('T')[0];
+
+  // Convert API task_actions to Task interface
+  const allTasks = useMemo(() => {
+    // First, create a mapping of visit_id to visit number (chronological order)
+    const visitIdToNumber = new Map<string, number>();
+    patient.visits.forEach((visit, index) => {
+      visitIdToNumber.set(visit.visit_id, patient.visits.length - index); // Most recent = highest number
+    });
+
+    return patient.task_actions.map((action) => {
+      // Find the visit for this action
+      const visit = patient.visits.find(v => v.visit_id === action.visit_id);
+      const visitNumber = visitIdToNumber.get(action.visit_id) || 1;
+
+      // Map action_type to task type abbreviation
+      const getTaskType = (actionType: string): string => {
+        if (actionType.includes('lab')) return 'LAB';
+        if (actionType.includes('radiology')) return 'RAD';
+        if (actionType.includes('admission')) return 'ADM';
+        if (actionType.includes('referral')) return 'REF';
+        if (actionType.includes('follow')) return 'FUP';
+        if (actionType.includes('medication')) return 'MED';
+        return 'OTH';
+      };
+
+      // Map action_type to category
+      const getCategory = (actionType: string): string => {
+        if (actionType.includes('lab')) return 'Lab Tests';
+        if (actionType.includes('radiology')) return 'Radiology';
+        if (actionType.includes('admission')) return 'IP Admission';
+        if (actionType.includes('referral')) return 'Referrals';
+        if (actionType.includes('follow')) return 'Follow up';
+        if (actionType.includes('medication')) return 'Medication';
+        return 'Other';
+      };
+
+      // Map status
+      const mapStatus = (status: string): 'pending' | 'booked' | 'billed' | 'declined' => {
+        if (status === 'completed') return 'billed';
+        if (status === 'scheduled') return 'booked';
+        if (status === 'cancelled') return 'declined';
+        return 'pending';
+      };
+
+      return {
+        id: action.action_id,
+        title: action.title,
+        type: getTaskType(action.action_type),
+        category: getCategory(action.action_type),
+        createdDate: visit?.visit_info.visit_date ? new Date(visit.visit_info.visit_date).toISOString().split('T')[0] : (action.due_date ? new Date(action.due_date).toISOString().split('T')[0] : today),
+        status: mapStatus(action.status),
+        visitNumber: visitNumber,
+        appointmentDate: action.associated_appointment_id ? action.due_date : undefined,
+        billAmount: action.revenue_potential ? `₹${action.revenue_potential.toLocaleString('en-IN')}` : undefined,
+        prescriptionImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=1000&fit=crop', // placeholder
+        visitDoctor: visit?.visit_info.doctor_name || '',
+        visitDepartment: visit?.visit_info.department || action.department || '',
+      } as Task;
+    });
+  }, [patient.task_actions, patient.visits, today]);
 
   // Calculate days since creation
   const getDaysSinceCreation = (createdDate: string): number => {
@@ -129,7 +157,7 @@ export function TaskManager({ onFollowUpClick, onTimelineTaskClick }: TaskManage
           return new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime();
         });
       }
-      case 'all':
+      case 'timeline':
         return allTasks; // Show ALL tasks including billed for timeline
       default:
         return activeTasks;
@@ -139,6 +167,12 @@ export function TaskManager({ onFollowUpClick, onTimelineTaskClick }: TaskManage
   // Count pending and appointment tasks
   const pendingCount = activeTasks.filter(task => task.status === 'pending').length;
   const appointmentCount = activeTasks.filter(task => task.status === 'booked').length;
+
+  // Count unique visits for timeline tab
+  const visitCount = useMemo(() => {
+    const uniqueVisits = new Set(allTasks.map(task => task.visitNumber));
+    return uniqueVisits.size;
+  }, [allTasks]);
 
   // Get selectable tasks based on mode (from currently displayed tasks)
   const getSelectableTasks = (): Task[] => {
@@ -395,7 +429,7 @@ export function TaskManager({ onFollowUpClick, onTimelineTaskClick }: TaskManage
   return (
     <>
     <Card className="h-full flex flex-col shadow-sm overflow-hidden gap-0">
-      <CardHeader className="border-b py-1.5 md:py-2 px-2 md:px-4 flex-shrink-0" style={{ backgroundColor: '#f8fafc' }}>
+      <CardHeader className="border-b rounded-xl py-1.5 md:py-2 px-2 md:px-4 md:-mt-5.5 flex-shrink-0 space-y-0" style={{ backgroundColor: '#f8fafc' }}>
         {/* Two Row Layout for better space management */}
         <div className="space-y-1">
           {/* Row 1: Icon and Title */}
@@ -409,8 +443,8 @@ export function TaskManager({ onFollowUpClick, onTimelineTaskClick }: TaskManage
               </CardTitle>
             </div>
             
-            {/* Action Buttons on same row as title (Desktop XL+ only, hidden on 'all' tab) */}
-            {activeTab !== 'all' && (
+            {/* Action Buttons on same row as title (Desktop XL+ only, hidden on 'timeline' tab) */}
+            {activeTab !== 'timeline' && (
               <div className="hidden xl:flex items-center gap-1.5 flex-shrink-0">
               {inSelectionMode ? (
               /* Selection Mode: Show selected count and confirm button */
@@ -666,7 +700,7 @@ export function TaskManager({ onFollowUpClick, onTimelineTaskClick }: TaskManage
             <Tabs 
               value={activeTab} 
               onValueChange={(value) => {
-                setActiveTab(value as 'pending' | 'appointment' | 'all');
+                setActiveTab(value as 'pending' | 'appointment' | 'timeline');
                 exitSelectionMode();
               }}
               className="flex-1"
@@ -692,13 +726,13 @@ export function TaskManager({ onFollowUpClick, onTimelineTaskClick }: TaskManage
                     {appointmentCount}
                   </span>
                 </TabsTrigger>
-                <TabsTrigger 
-                  value="all" 
+                <TabsTrigger
+                  value="timeline"
                   className="text-xs h-full px-2.5 data-[state=active]:bg-[#13538a] data-[state=active]:text-white font-medium whitespace-nowrap"
                 >
-                  <span>All</span>
-                  <span className={`ml-1 text-[10px] px-1 py-0.5 rounded ${activeTab === 'all' ? 'bg-white text-[#13538a]' : 'bg-gray-200 text-gray-700'}`}>
-                    {allTasks.length}
+                  <span>Timeline</span>
+                  <span className={`ml-1 text-[10px] px-1 py-0.5 rounded ${activeTab === 'timeline' ? 'bg-white text-[#13538a]' : 'bg-gray-200 text-gray-700'}`}>
+                    {visitCount}
                   </span>
                 </TabsTrigger>
               </TabsList>
@@ -708,8 +742,8 @@ export function TaskManager({ onFollowUpClick, onTimelineTaskClick }: TaskManage
       </CardHeader>
 
       <CardContent className="flex-1 flex flex-col p-0 overflow-hidden gap-0">
-        {/* Action Header - Desktop (hidden on XL+ where buttons are in header, and hidden on 'all' tab) */}
-        {activeTab !== 'all' && (
+        {/* Action Header - Desktop (hidden on XL+ where buttons are in header, and hidden on 'timeline' tab) */}
+        {activeTab !== 'timeline' && (
           <div className="hidden md:block xl:hidden border-b px-4 py-2 flex-shrink-0" style={{ backgroundColor: '#f8f9fa' }}>
           {inSelectionMode ? (
             /* Selection Mode: Show selected count and confirm/cancel */
@@ -965,8 +999,8 @@ export function TaskManager({ onFollowUpClick, onTimelineTaskClick }: TaskManage
           </div>
         )}
 
-        {/* Action Header - Mobile (hidden on 'all' tab) */}
-        {activeTab !== 'all' && (
+        {/* Action Header - Mobile (hidden on 'timeline' tab) */}
+        {activeTab !== 'timeline' && (
           <div className="md:hidden border-t px-4 py-2.5 flex-shrink-0 bg-white" style={{ backgroundColor: '#f8f9fa' }}>
           {inSelectionMode ? (
             /* Selection Mode */
@@ -1128,18 +1162,31 @@ export function TaskManager({ onFollowUpClick, onTimelineTaskClick }: TaskManage
 
         {/* Tasks List - Only this section scrolls */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0">
-          {activeTab === 'all' ? (
+          {activeTab === 'timeline' ? (
             selectedVisitForSummary !== null ? (
               /* Clinical Summary View - Scrollable */
               <div className="p-4">
-                <ClinicalSummary 
-                  visitNumber={selectedVisitForSummary}
-                  onBack={() => setSelectedVisitForSummary(null)} 
-                />
+                {(() => {
+                  // Find the visit data for the selected visit number
+                  const visitData = patient.visits.find((_, index) =>
+                    patient.visits.length - index === selectedVisitForSummary
+                  );
+
+                  if (!visitData) return null;
+
+                  return (
+                    <ClinicalSummary
+                      visitNumber={selectedVisitForSummary}
+                      visitData={visitData}
+                      clinicalSummary={patient.clinical_summary}
+                      onBack={() => setSelectedVisitForSummary(null)}
+                    />
+                  );
+                })()}
               </div>
             ) : (
-              /* Timeline View for "All" tab */
-              <TimelineView 
+              /* Timeline View for "Timeline" tab */
+              <TimelineView
                 tasks={allTasks}
                 onTaskClick={(task) => {
                   if (task.prescriptionImage && onTimelineTaskClick) {

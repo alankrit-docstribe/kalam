@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         // Transform the response to match UserSession structure
         const userSession: UserSession = {
-          user: data.user.data,
+          user: data.user?.data?.user?.id,
           permissions: data.user?.data?.permissions ?? [],
           client: data.user?.data?.client ?? "",
           centers: data.user?.data?.centers ?? [],

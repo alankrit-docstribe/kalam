@@ -21,7 +21,7 @@ export function useMobileView() {
   return isMobile;
 }
 
-export function useMobilePanelState() {
+export function useMobilePanelState(initialDesktopState: boolean = true) {
   const [showLeftPanel, setShowLeftPanel] = useState(false);
   const isMobile = useMobileView();
 
@@ -37,8 +37,8 @@ export function useMobilePanelState() {
     setShowLeftPanel(true);
   };
 
-  // On desktop, always show both panels
-  const leftPanelVisible = isMobile ? showLeftPanel : true;
+  // On desktop, use initialDesktopState; on mobile, use showLeftPanel
+  const leftPanelVisible = isMobile ? showLeftPanel : initialDesktopState;
 
   return {
     isMobile,

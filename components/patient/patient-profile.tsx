@@ -8,45 +8,196 @@ import { FloatingActionButtons } from "@/components/patient/FloatingActionButton
 import { EscalationModal } from "@/components/patient/EscalationModal";
 import { CallHistoryModal } from "@/components/patient/CallHistoryModal";
 import { FollowUpModal, type FollowUpData } from "@/components/patient/FollowUpModal";
+import { VerificationScreen } from "@/components/patient/VerificationScreen";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { toast } from "sonner";
 import { useMobilePanelState } from "@/hook/useMobileView";
+import { usePatientProfile } from "@/hook/usePatientProfile";
+import { useAuth } from "@/lib/context/auth-context";
 import { LAYOUT } from "@/utils/constants";
 import { useState } from "react";
 
-export default function PatientProfile() {
-  const { 
-    isMobile, 
-    leftPanelVisible, 
-    toggleLeftPanel, 
-    hideLeftPanel 
-  } = useMobilePanelState();
+interface PatientProfileProps {
+  patientId: string;
+}
+
+/**
+ * Parse UHID to extract age, gender, and phone number
+ * Format: age_gender_number (e.g., "62_female_9876543211")
+ * Returns empty strings if UHID doesn't match expected format
+ */
+function parseUHID(uhid: string): { age: string; gender: string; phone: string } {
+  const parts = uhid.split('_');
+
+  if (parts.length === 3) {
+    const [age, gender, phone] = parts;
+    return {
+      age: age || '',
+      gender: gender ? gender.charAt(0).toUpperCase() + gender.slice(1).toLowerCase() : '',
+      phone: phone || ''
+    };
+  }
+
+  // Return empty if UHID doesn't match expected format
+  return {
+    age: '',
+    gender: '',
+    phone: ''
+  };
+}
+
+export default function PatientProfile({ patientId }: PatientProfileProps) {
+  const { patient, loading, error, refetch } = usePatientProfile(patientId);
+  const { user } = useAuth();
+  console.log("users",user)
+  const {
+    isMobile,
+    leftPanelVisible,
+    toggleLeftPanel,
+    hideLeftPanel
+  } = useMobilePanelState(false); // Start with prescription panel collapsed on desktop
 
   // Modal state
   const [isEscalationModalOpen, setIsEscalationModalOpen] = useState(false);
   const [isCallHistoryModalOpen, setIsCallHistoryModalOpen] = useState(false);
   const [isFollowUpModalOpen, setIsFollowUpModalOpen] = useState(false);
 
-  // Mock notification counts - in real app these would come from your data/API
-  const callHistoryCount = 7; // Example: 7 pending call history items
-  const escalationCount = 0;  // No escalations
+  // Derived data from patient
+  const callHistoryCount = patient?.call_history?.length || 0;
+  const escalationCount = patient?.escalation_status ? 1 : 0;
 
   // Selected prescription state for timeline view
   const [selectedPrescriptionIndex, setSelectedPrescriptionIndex] = useState(0);
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="h-full flex items-center justify-center bg-gray-100">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading patient profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error || !patient) {
+    return (
+      <div className="h-full flex items-center justify-center bg-gray-100">
+        <div className="text-center max-w-md mx-auto p-6">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+            <h3 className="text-red-800 font-semibold mb-2">Error Loading Patient Profile</h3>
+            <p className="text-red-600 text-sm">{error || "Patient not found"}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show verification screen if patient is not verified
+  if (patient.is_verified === false) {
+    // Parse UHID to get initial patient data
+    const parsedData = parseUHID(patient.uhid);
+
+    // Get all prescription images from visits
+    const allPrescriptionImages: string[] = [];
+    patient.visits?.forEach(visit => {
+      console.log('[PatientProfile] Processing visit:', {
+        visit_id: visit.visit_id,
+        prescription_ids: visit.prescription_ids,
+        prescription_images_count: visit.prescription_images?.length
+      });
+
+      visit.prescription_images?.forEach(prescription => {
+        console.log('[PatientProfile] Prescription images:', {
+          prescription_id: prescription.prescription_id,
+          image_urls: prescription.image_urls
+        });
+        prescription.image_urls.forEach(url => {
+          allPrescriptionImages.push(url);
+        });
+      });
+    });
+
+    // Get the first prescription ID from the fetched prescription images
+    // Use prescription_id from API response (NOT file_id from prescription_ids array)
+    const firstPrescriptionId = patient.visits?.[0]?.prescription_images?.[0]?.prescription_id || null;
+
+    console.log('[PatientProfile] Showing verification screen', {
+      patientId,
+      firstPrescriptionId,
+      'file_id (from prescription_ids)': patient.visits?.[0]?.prescription_ids?.[0],
+      'prescription_id (from API)': patient.visits?.[0]?.prescription_images?.[0]?.prescription_id,
+      userId: user?.user,
+      parsedData,
+      allPrescriptionImages,
+      totalImages: allPrescriptionImages.length,
+      patient: {
+        uhid: patient.uhid,
+        is_verified: patient.is_verified,
+        visits: patient.visits?.length
+      }
+    });
+
+    const handleVerification = async () => {
+      console.log('[PatientProfile] Verification completed, refetching patient data');
+      // After successful verification (handled by VerificationScreen), refetch the patient data
+      await refetch();
+    };
+
+    // Get user ID - user.user is directly the user ID string
+    const userId = typeof user?.user === 'string' ? user.user : user?.user?.id;
+
+    console.log('[PatientProfile] User ID for verification:', {
+      'user.user (direct ID)': user?.user,
+      'typeof user.user': typeof user?.user,
+      'userId (final)': userId
+    });
+
+    return (
+      <VerificationScreen
+        onVerify={handleVerification}
+        prescriptionImages={allPrescriptionImages}
+        patientData={{
+          age: parsedData.age,
+          gender: parsedData.gender,
+          phone: parsedData.phone
+        }}
+        patientId={patientId}
+        prescriptionId={firstPrescriptionId || undefined}
+        verifiedBy={userId || undefined}
+      />
+    );
+  }
 
   const handlePrescriptionClick = () => {
     toggleLeftPanel();
   };
 
   const handleTimelineTaskClick = (prescriptionImage: string) => {
-    // Find the index of the prescription image
-    const index = prescriptionImages.indexOf(prescriptionImage);
-    if (index !== -1) {
-      setSelectedPrescriptionIndex(index);
-      // Show prescription panel on mobile
-      if (isMobile) {
-        toggleLeftPanel();
+    // Find the index of the prescription image across all visits
+    let globalIndex = 0;
+    let found = false;
+
+    for (const visit of patient?.visits || []) {
+      for (const prescription of visit.prescription_images || []) {
+        for (const imageUrl of prescription.image_urls) {
+          if (imageUrl === prescriptionImage) {
+            setSelectedPrescriptionIndex(globalIndex);
+            found = true;
+            break;
+          }
+          globalIndex++;
+        }
+        if (found) break;
       }
+      if (found) break;
+    }
+
+    // Show prescription panel on mobile
+    if (isMobile && found) {
+      toggleLeftPanel();
     }
   };
 
@@ -100,13 +251,6 @@ export default function PatientProfile() {
     toast.success('Patient follow-up status updated successfully');
   };
 
-  // Mock prescription images - multiple images for navigation demo
-  const prescriptionImages = [
-    "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=1000&fit=crop",
-    "https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=800&h=1000&fit=crop",
-    "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=800&h=1000&fit=crop"
-  ];
-
   return (
     <div className="h-full flex flex-col bg-gray-100">
       {/* Mobile Header */}
@@ -116,12 +260,13 @@ export default function PatientProfile() {
           onNegativeFeedbackClick={handleNegativeFeedbackClick}
           escalationCount={escalationCount}
         />
-        <PatientDemographics />
+        <PatientDemographics patient={patient} />
       </div>
 
       {/* Desktop: Demographics with integrated buttons (NO PatientHeader) */}
-      <div className="hidden md:block">
+      <div className="hidden md:block md:ml-3">
         <PatientDemographics
+          patient={patient}
           onEscalationClick={handleEscalationClick}
           onNegativeFeedbackClick={handleNegativeFeedbackClick}
           onCallClick={handleCallClick}
@@ -134,12 +279,13 @@ export default function PatientProfile() {
       <DashboardLayout
         leftPanel={
           <PrescriptionViewer
+            visits={patient.visits}
             onClose={hideLeftPanel}
             isMobile={isMobile}
             initialImageIndex={selectedPrescriptionIndex}
           />
         }
-        rightPanel={<TaskManager onFollowUpClick={handleFollowUpClick} onTimelineTaskClick={handleTimelineTaskClick} />}
+        rightPanel={<TaskManager patient={patient} onFollowUpClick={handleFollowUpClick} onTimelineTaskClick={handleTimelineTaskClick} />}
         leftPanelVisible={leftPanelVisible}
         leftPanelWidth={LAYOUT.desktopLeftPanelWidth}
         onLeftPanelClose={hideLeftPanel}

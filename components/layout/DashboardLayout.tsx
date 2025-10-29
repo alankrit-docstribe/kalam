@@ -36,10 +36,10 @@ export function DashboardLayout({
   const styles = getDesktopStyles();
 
   return (
-    <div className={`flex flex-col md:flex-row gap-2 md:gap-3 p-2 md:p-3 w-full pb-0 md:pb-3 h-full ${className}`}>
+    <div className={`flex flex-col md:flex-row gap-2 md:gap-3 px-2 md:px-3 md:-py-2  md:pt-2 md:ml-2 pb-0 md:pb-0 h-full ${className}`}>
       {/* Left Panel - Prescription Section */}
       {leftPanel && (
-        <div 
+        <div
           className={`w-full order-2 md:order-1 transition-all duration-200 h-full ${
             leftPanelVisible ? 'block' : 'hidden md:block'
           }`}
@@ -51,10 +51,10 @@ export function DashboardLayout({
           </div>
         </div>
       )}
-      
+
       {/* Right Panel - Tasks Section */}
       {rightPanel && (
-        <div 
+        <div
           className={`w-full order-1 md:order-2 transition-all duration-200 h-full ${
             leftPanelVisible ? 'hidden md:block' : 'block'
           }`}

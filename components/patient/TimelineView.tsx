@@ -1,5 +1,4 @@
-import { Calendar, FileText, CheckCircle2, XCircle, Clock, Bed, Scan, TestTube, UserCheck, Pill, FileBarChart } from "lucide-react";
-import { useState } from "react";
+import { Calendar, CheckCircle2, XCircle, Clock, Bed, Scan, TestTube, UserCheck, Pill, FileBarChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface TimelineTask {
@@ -90,8 +89,6 @@ const getStatusConfig = (status: string) => {
 };
 
 export function TimelineView({ tasks, onTaskClick, onClinicalSummaryClick }: TimelineViewProps) {
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-
   // Group tasks by visit
   const visits: Visit[] = tasks.reduce((acc, task) => {
     let visit = acc.find(v => v.visitNumber === task.visitNumber);
@@ -111,11 +108,6 @@ export function TimelineView({ tasks, onTaskClick, onClinicalSummaryClick }: Tim
 
   // Sort visits by number (descending - most recent first)
   visits.sort((a, b) => b.visitNumber - a.visitNumber);
-
-  const handleTaskClick = (task: TimelineTask) => {
-    setSelectedTaskId(task.id);
-    onTaskClick?.(task);
-  };
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
@@ -189,90 +181,110 @@ export function TimelineView({ tasks, onTaskClick, onClinicalSummaryClick }: Tim
                     </Button>
                   </div>
 
-                  {/* Tasks for this visit */}
+                  {/* Tasks grouped by category for this visit */}
                   <div className="space-y-2">
-                    {visit.tasks.map((task) => {
-                      const Icon = categoryIcons[task.category];
-                      const categoryColor = categoryColors[task.category];
-                      const statusConfig = getStatusConfig(task.status);
-                      const StatusIcon = statusConfig.icon;
-                      const isSelected = selectedTaskId === task.id;
+                    {(() => {
+                      // Group tasks by category
+                      const tasksByCategory = visit.tasks.reduce((acc, task) => {
+                        if (!acc[task.category]) {
+                          acc[task.category] = [];
+                        }
+                        acc[task.category].push(task);
+                        return acc;
+                      }, {} as Record<string, TimelineTask[]>);
 
-                      return (
-                        <button
-                          key={task.id}
-                          onClick={() => handleTaskClick(task)}
-                          className="w-full text-left group"
-                        >
-                          <div 
-                            className={`
-                              relative bg-white rounded-lg border-2 p-3 transition-all duration-200
-                              hover:shadow-md hover:scale-[1.01] active:scale-[0.99]
-                              ${isSelected ? 'ring-2 ring-offset-1' : ''}
-                            `}
-                            style={{ 
-                              borderColor: isSelected ? categoryColor : '#e5e7eb',
-                              ringColor: isSelected ? categoryColor : undefined
+                      // Define category precedence for sorting
+                      const categoryPrecedence: Record<string, number> = {
+                        'Radiology': 6,
+                        'IP Admission': 5,
+                        'Lab Tests': 4,
+                        'Referrals': 3,
+                        'Medication': 2,
+                        'Follow up': 1,
+                      };
+
+                      // Sort categories by precedence
+                      const sortedCategories = Object.keys(tasksByCategory).sort((a, b) => {
+                        const aPrecedence = categoryPrecedence[a] || 0;
+                        const bPrecedence = categoryPrecedence[b] || 0;
+                        return bPrecedence - aPrecedence;
+                      });
+
+                      return sortedCategories.map((category) => {
+                        const categoryTasks = tasksByCategory[category];
+                        const Icon = categoryIcons[category];
+                        const categoryColor = categoryColors[category];
+                        const taskCount = categoryTasks.length;
+
+                        // Get status summary for the category
+                        const statusCounts = categoryTasks.reduce((acc, task) => {
+                          acc[task.status] = (acc[task.status] || 0) + 1;
+                          return acc;
+                        }, {} as Record<string, number>);
+
+                        return (
+                          <div
+                            key={category}
+                            className="relative bg-white rounded-lg border-2 p-3 transition-all duration-200 hover:shadow-md"
+                            style={{
+                              borderColor: '#e5e7eb',
+                              borderLeftWidth: '4px',
+                              borderLeftColor: categoryColor
                             }}
                           >
-                            {/* Task Content */}
+                            {/* Category Card Content */}
                             <div className="flex items-start gap-2.5">
                               {/* Category Icon */}
-                              <div 
-                                className="flex-shrink-0 p-1.5 rounded-md mt-0.5"
-                                style={{ 
+                              <div
+                                className="flex-shrink-0 p-2 rounded-md"
+                                style={{
                                   backgroundColor: `${categoryColor}15`,
                                   color: categoryColor
                                 }}
                               >
-                                <Icon className="w-3.5 h-3.5" />
+                                <Icon className="w-5 h-5" />
                               </div>
 
-                              {/* Task Info */}
+                              {/* Category Info */}
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="flex-1">
-                                    <div className="font-medium text-sm text-gray-900">
-                                      {task.category}
+                                    <div className="font-semibold text-base text-gray-900 mb-1">
+                                      {category}
+                                    </div>
+                                    <div className="text-sm text-gray-600">
+                                      {taskCount} {taskCount === 1 ? 'task' : 'tasks'}
                                     </div>
                                   </div>
 
-                                  {/* Status Badge */}
-                                  <div 
-                                    className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs flex-shrink-0"
-                                    style={{ 
-                                      backgroundColor: statusConfig.bgColor,
-                                      color: statusConfig.textColor
-                                    }}
-                                  >
-                                    <StatusIcon className="w-3 h-3" />
-                                    <span>{statusConfig.label}</span>
+                                  {/* Status Summary Badges */}
+                                  <div className="flex flex-wrap gap-1.5 justify-end">
+                                    {Object.entries(statusCounts).map(([status, count]) => {
+                                      const statusConfig = getStatusConfig(status);
+                                      const StatusIcon = statusConfig.icon;
+
+                                      return (
+                                        <div
+                                          key={status}
+                                          className="flex items-center gap-1 px-2 py-1 rounded-full text-xs flex-shrink-0"
+                                          style={{
+                                            backgroundColor: statusConfig.bgColor,
+                                            color: statusConfig.textColor
+                                          }}
+                                        >
+                                          <StatusIcon className="w-3 h-3" />
+                                          <span className="font-medium">{count}</span>
+                                        </div>
+                                      );
+                                    })}
                                   </div>
                                 </div>
-
-                                {/* Appointment Details */}
-                                {task.appointmentDate && (
-                                  <div className="text-xs text-gray-600 mt-1.5 flex items-center gap-3">
-                                    <span className="flex items-center gap-1">
-                                      <Calendar className="w-3 h-3" />
-                                      {formatDate(task.appointmentDate)}
-                                    </span>
-                                    {task.billAmount && (
-                                      <span className="font-medium">{task.billAmount}</span>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Prescription indicator */}
-                              <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <FileText className="w-3.5 h-3.5 text-gray-400" />
                               </div>
                             </div>
                           </div>
-                        </button>
-                      );
-                    })}
+                        );
+                      });
+                    })()}
                   </div>
                 </div>
               </div>

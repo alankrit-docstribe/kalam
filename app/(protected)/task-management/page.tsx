@@ -72,8 +72,10 @@ export default function Page() {
         const riskStrat = (clinical["risk_stratification"] as Record<string, unknown>) || {}
         const diffs = (clinical["differential_diagnoses"] as unknown[]) || []
 
-        const id = String((item["patient_id"] ?? index + 1) as string | number)
-        const patientId = String((item["uhid"] ?? item["patient_id"] ?? id) as string | number)
+        // Display UHID in the ID column
+        const id = String((item["uhid"] ?? item["patient_id"] ?? index + 1) as string | number)
+        // Use patient_id for navigation
+        const patientId = String((item["patient_id"] ?? index + 1) as string | number)
 
         const fullName = (phi["name"] as string) || "Unknown Patient"
         const phone = (phi["mobile"] as string) || undefined

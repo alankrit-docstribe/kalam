@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Check, Eye, ZoomIn, ZoomOut, RotateCw, Save, Edit3, ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
+import { Check, ZoomIn, ZoomOut, RotateCw, Save, Edit3, ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
 // import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -14,17 +14,23 @@ interface VerificationScreenProps {
     gender: string;
     phone: string;
   };
+  patientId?: string;
+  prescriptionId?: string;
+  verifiedBy?: string;
 }
 
-export function VerificationScreen({ 
-  onVerify, 
+export function VerificationScreen({
+  onVerify,
   prescriptionImages = ["https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=1000&fit=crop"],
-  patientData: initialPatientData 
+  patientData: initialPatientData,
+  patientId,
+  prescriptionId,
+  verifiedBy
 }: VerificationScreenProps) {
   const [patientData, setPatientData] = useState(initialPatientData);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [hasEdits, setHasEdits] = useState(false);
-  const [tempData, setTempData] = useState(patientData);
+  const [tempData, setTempData] = useState(initialPatientData);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -33,29 +39,66 @@ export function VerificationScreen({
   const [noPhoneNumber, setNoPhoneNumber] = useState(false);
   const [showNoPhoneConfirm, setShowNoPhoneConfirm] = useState(false);
 
-  const handleVerify = () => {
-    if (hasEdits) {
-      toast.error('Please save your changes before verifying');
-      return;
-    }
-    
+  // Log component mount and props
+  useEffect(() => {
+    console.log('[VerificationScreen] Component mounted with props:', {
+      patientId,
+      prescriptionId,
+      verifiedBy,
+      prescriptionImagesCount: prescriptionImages.length,
+      prescriptionImages,
+      patientData: initialPatientData
+    });
+
+    // Log state after mount
+    console.log('[VerificationScreen] Initial state:', {
+      patientData,
+      tempData,
+      hasEdits,
+      editingField
+    });
+  }, []);
+
+  const handleVerify = async () => {
+    console.log('[VerificationScreen] handleVerify called - START', {
+      hasEdits,
+      patientData,
+      tempData,
+      noPhoneNumber,
+      showNoPhoneConfirm
+    });
+
+    // Determine which data to use (tempData if there are edits, otherwise patientData)
+    const dataToVerify = hasEdits ? tempData : patientData;
+    console.log('[VerificationScreen] Using data for verification:', {
+      hasEdits,
+      dataToVerify,
+      patientData,
+      tempData
+    });
+
     // Check if phone number is empty
-    if (!patientData.phone || patientData.phone.trim() === '') {
+    if (!dataToVerify.phone || dataToVerify.phone.trim() === '') {
+      console.log('[VerificationScreen] Blocked: phone is empty');
       toast.error('Please enter a phone number or select "No Number"');
       return;
     }
-    
+    console.log('[VerificationScreen] Passed phone empty check');
+
     // Validate phone number is 10 digits
-    if (patientData.phone !== 'No Number' && patientData.phone.length !== 10) {
+    if (dataToVerify.phone !== 'No Number' && dataToVerify.phone.length !== 10) {
+      console.log('[VerificationScreen] Blocked: phone is not 10 digits', dataToVerify.phone.length);
       toast.error('Phone number must be exactly 10 digits');
       return;
     }
-    
+    console.log('[VerificationScreen] Passed phone length check');
+
     // Check if no phone number is marked
-    if (noPhoneNumber || patientData.phone === 'No Number') {
+    if (noPhoneNumber || dataToVerify.phone === 'No Number') {
+      console.log('[VerificationScreen] Blocked: noPhoneNumber or No Number selected');
       // Show failure animation and escalation
       setIsVerifying(true);
-      
+
       setTimeout(() => {
         setIsVerifying(false);
         toast.error('Verification incomplete: Phone number required', {
@@ -64,19 +107,107 @@ export function VerificationScreen({
       }, 2500);
       return;
     }
-    
+    console.log('[VerificationScreen] Passed all validation checks');
+
     // Start success animation
     setIsVerifying(true);
-    
-    setTimeout(() => {
-      onVerify();
-      toast.success('Patient details verified successfully!');
-    }, 2000);
+
+    // Debug logging
+    console.log('[VerificationScreen] About to check API params', {
+      patientId,
+      prescriptionId,
+      verifiedBy,
+      dataToVerify
+    });
+
+    // Call API if patientId, prescriptionId, and verifiedBy are provided
+    if (patientId && prescriptionId && verifiedBy) {
+      console.log('[VerificationScreen] All params present - Making API call to verify patient');
+      console.log('[VerificationScreen] API URL:', `/api/patients/${patientId}/verify`);
+      try {
+        const payload = {
+          form_data: [
+            {
+              age: dataToVerify.age,
+              gender: dataToVerify.gender.toUpperCase(),
+              number: dataToVerify.phone
+            }
+          ],
+          verified_by: verifiedBy,
+          prescription_id: prescriptionId
+        };
+
+        console.log('[VerificationScreen] Sending API request with payload:', payload);
+
+        const response = await fetch(`/api/patients/${patientId}/verify`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload)
+        });
+
+        console.log('[VerificationScreen] API Response received:', {
+          status: response.status,
+          ok: response.ok,
+          statusText: response.statusText
+        });
+
+        const data = await response.json();
+        console.log('[VerificationScreen] API Response data:', data);
+
+        if (!response.ok) {
+          setIsVerifying(false);
+          toast.error(data.error || 'Failed to verify patient');
+          return;
+        }
+
+        // Success - wait for animation then call onVerify
+        setTimeout(() => {
+          onVerify();
+          toast.success('Patient details verified successfully!');
+        }, 2000);
+      } catch (error) {
+        setIsVerifying(false);
+        console.error('[VerificationScreen] Error:', error);
+        toast.error('Failed to verify patient');
+      }
+    } else {
+      // Fallback to original behavior if API params not provided
+      console.error('[VerificationScreen] Missing required params for API call!', {
+        patientId,
+        prescriptionId,
+        verifiedBy,
+        hasPatientId: !!patientId,
+        hasPrescriptionId: !!prescriptionId,
+        hasVerifiedBy: !!verifiedBy
+      });
+
+      setIsVerifying(false);
+      toast.error('Cannot verify patient: Missing required information', {
+        description: 'Please check console for details'
+      });
+
+      // List what's missing
+      const missing = [];
+      if (!patientId) missing.push('Patient ID');
+      if (!prescriptionId) missing.push('Prescription ID');
+      if (!verifiedBy) missing.push('User ID (verified_by)');
+
+      console.error('[VerificationScreen] Missing:', missing.join(', '));
+    }
   };
 
   const handleFieldClick = (field: string) => {
+    console.log('[VerificationScreen] Field clicked:', { field, hasEdits, tempData, patientData });
     setEditingField(field);
-    setTempData(patientData);
+    // Don't reset tempData if we already have edits - keep the current tempData
+    if (!hasEdits) {
+      setTempData(patientData);
+      console.log('[VerificationScreen] No edits yet, initializing tempData from patientData');
+    } else {
+      console.log('[VerificationScreen] Has edits, keeping current tempData');
+    }
   };
 
   const handleFieldChange = (field: string, value: string) => {
@@ -236,7 +367,7 @@ export function VerificationScreen({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-gradient-to-br from-gray-50 to-gray-100 overflow-auto">
+    <div className="h-full w-full bg-gradient-to-br from-gray-50 to-gray-100 overflow-auto">
       {/* Success/Failure Animation Overlay */}
       <AnimatePresence>
         {isVerifying && (
@@ -244,7 +375,7 @@ export function VerificationScreen({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center"
+            className="fixed inset-0 z-50 flex items-center justify-center"
             style={{ 
               background: (noPhoneNumber || patientData.phone === 'No Number')
                 ? 'linear-gradient(135deg, rgba(220, 38, 38, 0.95) 0%, rgba(239, 68, 68, 0.95) 100%)'
@@ -503,7 +634,7 @@ export function VerificationScreen({
                     transition={{ duration: 0.3 }}
                     className="w-full h-full flex items-center justify-center"
                   >
-                    {/* <ImageWithFallback
+                    <img
                       src={prescriptionImages[currentImageIndex]}
                       alt={`Prescription ${currentImageIndex + 1}`}
                       className="max-w-full max-h-[300px] md:max-h-[400px] object-contain"
@@ -511,7 +642,14 @@ export function VerificationScreen({
                         transform: `scale(${zoom}) rotate(${rotation}deg)`,
                         transition: 'transform 0.2s ease-out'
                       }}
-                    /> */}
+                      onLoad={() => {
+                        console.log('[VerificationScreen] Image loaded successfully:', prescriptionImages[currentImageIndex]);
+                      }}
+                      onError={(e) => {
+                        console.error('[VerificationScreen] Image failed to load:', prescriptionImages[currentImageIndex]);
+                        e.currentTarget.src = 'https://via.placeholder.com/400x600?text=Image+Not+Available';
+                      }}
+                    />
                   </motion.div>
                 </AnimatePresence>
 

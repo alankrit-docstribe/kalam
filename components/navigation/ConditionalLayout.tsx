@@ -6,7 +6,6 @@ import Navbar from "./Navbar"
 import Sidebar from "./Sidebar"
 import LayoutWrapper from "./LayoutWrapper"
 import MobileBottomBar from "./mobile/MobileBottomBar"
-import MobileNavbar from "./mobile/MobileNavbar"
 import { useUI } from "@/stores/ui"
 
 export default function ConditionalLayout({ children }: { children: ReactNode }) {
@@ -34,9 +33,6 @@ export default function ConditionalLayout({ children }: { children: ReactNode })
 
             {/* Spacer to offset the fixed navbar height (desktop only) */}
             <div aria-hidden className="hidden md:block h-[56px]" />
-
-            {/* Mobile Navigation - Draggable Hamburger Menu - Hide on pages with custom headers */}
-            {!hasCustomHeader && <MobileNavbar />}
 
             {/* Fixed sidebar (md+); page content should not shift */}
             <Sidebar />

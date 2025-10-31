@@ -374,7 +374,7 @@ export const mockLoginResponse = {
       refresh_token: "mock-refresh-token",
       expires_in: 3600,
     },
-    workflows_enabled: mockWorkflows,
+    workflows: mockWorkflows,
     // ... complete response
   },
 }

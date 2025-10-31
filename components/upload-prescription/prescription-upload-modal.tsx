@@ -4,7 +4,13 @@ import type React from "react"
 
 import { useState, useEffect } from "react"
 import { Camera, Upload, X, Loader2, CheckCircle2, AlertCircle, FileText } from "lucide-react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerClose,
+} from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
@@ -19,7 +25,12 @@ interface PrescriptionUploadModalProps {
   onUploadSuccess?: () => void
 }
 
-export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [], onUploadSuccess }: PrescriptionUploadModalProps) {
+export function PrescriptionUploadModal({
+  isOpen,
+  onClose,
+  selectedFiles = [],
+  onUploadSuccess,
+}: PrescriptionUploadModalProps) {
   const [admissionAdvised, setAdmissionAdvised] = useState<string>("no")
   const [patientNumber, setPatientNumber] = useState("")
   const [attachedFiles, setAttachedFiles] = useState<File[]>([])
@@ -29,19 +40,23 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [], o
     message: string
   }>({ type: null, message: "" })
 
-  // Update attached files when selectedFiles prop changes
   useEffect(() => {
     if (selectedFiles.length > 0) {
       setAttachedFiles(selectedFiles)
     }
   }, [selectedFiles])
 
-  // Reset status when modal closes
   useEffect(() => {
     if (!isOpen) {
       setUploadStatus({ type: null, message: "" })
     }
   }, [isOpen])
+
+  const handleDrawerOpenChange = (open: boolean) => {
+    if (!open) {
+      onClose()
+    }
+  }
 
   const handleCameraClick = () => {
     const input = document.createElement("input")
@@ -83,7 +98,6 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [], o
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    // Validation
     if (attachedFiles.length === 0) {
       setUploadStatus({
         type: "error",
@@ -112,42 +126,27 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [], o
     setUploadStatus({ type: null, message: "" })
 
     try {
-      // Call the API to upload prescription
-      await uploadPrescription(
-        attachedFiles,
-        admissionAdvised === "yes",
-        patientNumber
-      )
+      await uploadPrescription(attachedFiles, admissionAdvised === "yes", patientNumber)
 
-      // Show success message
       setUploadStatus({
         type: "success",
         message: "Prescription uploaded successfully!",
       })
 
-      // Call onUploadSuccess callback if provided
-      if (onUploadSuccess) {
-        onUploadSuccess()
-      }
+      setAttachedFiles([])
+      setPatientNumber("")
+      setAdmissionAdvised("no")
 
-      // Reset form after a short delay to show success message
+      onUploadSuccess?.()
+
       setTimeout(() => {
-        // Close modal
-        onClose()
-        // Reset form state
-        setAdmissionAdvised("no")
-        setPatientNumber("")
-        setAttachedFiles([])
         setUploadStatus({ type: null, message: "" })
+        onClose()
       }, 1500)
     } catch (error) {
-      // Handle upload error
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to upload prescription. Please try again."
-
       setUploadStatus({
         type: "error",
-        message: errorMessage,
+        message: error instanceof Error ? error.message : "Failed to upload prescription. Please try again.",
       })
     } finally {
       setIsSubmitting(false)
@@ -155,160 +154,186 @@ export function PrescriptionUploadModal({ isOpen, onClose, selectedFiles = [], o
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-semibold">Upload Prescription</DialogTitle>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Status Message */}
-          {uploadStatus.type && (
-            <div
-              className={`flex items-center gap-2 p-3 rounded-lg ${uploadStatus.type === "success"
-                ? "bg-green-50 text-green-800 border border-green-200"
-                : "bg-red-50 text-red-800 border border-red-200"
-                }`}
-            >
-              {uploadStatus.type === "success" ? (
-                <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-              ) : (
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
-              )}
-              <p className="text-sm font-medium">{uploadStatus.message}</p>
+    <Drawer open={isOpen} onOpenChange={handleDrawerOpenChange} direction="right">
+      <DrawerContent className="data-[vaul-drawer-direction=right]:w-full data-[vaul-drawer-direction=right]:sm:max-w-md data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right">
+        <div className="flex h-full flex-col bg-white">
+          <DrawerHeader className="flex flex-row items-start justify-between border-b border-gray-100 pb-4">
+            <div>
+              <DrawerTitle className="text-xl font-bold text-gray-900">Upload Prescription</DrawerTitle>
+              <p className="text-sm text-gray-500 mt-1">
+                Add new prescription images and capture patient details quickly.
+              </p>
             </div>
-          )}
+            <DrawerClose asChild>
+              <Button type="button" variant="ghost" className="h-9 w-9 rounded-full text-gray-500">
+                <X className="w-5 h-5" />
+              </Button>
+            </DrawerClose>
+          </DrawerHeader>
 
-          {/* Add More Images Buttons */}
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              onClick={handleCameraClick}
-              className="flex-1 bg-[#103a6d] hover:bg-[#2d4a6f] h-10"
-            >
-              <Camera className="w-4 h-4 mr-2" />
-              Camera
-            </Button>
-            <Button
-              type="button"
-              onClick={handleUploadClick}
-              className="flex-1 bg-[#103a6d] hover:bg-[#2d4a6f] h-10"
-            >
-              <Upload className="w-4 h-4 mr-2" />
-              Upload
-            </Button>
-          </div>
+          <div className="flex-1 overflow-y-auto px-6 pb-8 pt-4 space-y-4">
+            <div className="border border-blue-100 bg-blue-50 text-blue-800 rounded-lg p-4 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 mt-0.5" />
+              <div>
+                <h4 className="font-semibold text-sm">Upload Guidelines</h4>
+                <p className="text-sm text-blue-700 mt-1">
+                  Ensure images are clear and include patient identifiers. Allowed formats: JPG, PNG, PDF.
+                </p>
+              </div>
+            </div>
 
-          {/* Attached Files Preview */}
-          {attachedFiles.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-medium">Attached Images ({attachedFiles.length})</Label>
+            {uploadStatus.type === "success" && (
+              <div className="border border-green-200 bg-green-50 text-green-800 rounded-lg p-4 flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 mt-0.5" />
+                <div>
+                  <h4 className="font-semibold text-sm">Upload Successful</h4>
+                  <p className="text-sm text-green-700 mt-1">{uploadStatus.message}</p>
+                </div>
+              </div>
+            )}
+
+            {uploadStatus.type === "error" && (
+              <div className="border border-red-200 bg-red-50 text-red-800 rounded-lg p-4 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 mt-0.5" />
+                <div>
+                  <h4 className="font-semibold text-sm">Upload Failed</h4>
+                  <p className="text-sm text-red-700 mt-1">{uploadStatus.message}</p>
+                </div>
+              </div>
+            )}
+
+            <form className="space-y-6" onSubmit={handleSubmit}>
+              <div className="grid grid-cols-2 gap-3">
                 <Button
                   type="button"
-                  onClick={clearAllFiles}
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
+                  onClick={handleCameraClick}
+                  className="flex-1 bg-[#103a6d] hover:bg-[#2d4a6f] h-10"
                 >
-                  Clear All
+                  <Camera className="w-4 h-4 mr-2" />
+                  Camera
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleUploadClick}
+                  className="flex-1 bg-[#103a6d] hover:bg-[#2d4a6f] h-10"
+                >
+                  <Upload className="w-4 h-4 mr-2" />
+                  Upload
                 </Button>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                {attachedFiles.map((file, index) => {
-                  const isImage = file.type.startsWith("image/")
-                  const url = isImage ? URL.createObjectURL(file) : undefined
-                  return (
-                    <div key={index} className="relative group flex items-center justify-center border border-gray-200 rounded-lg overflow-hidden h-20 bg-white">
-                      {isImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={url} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="flex items-center justify-center w-full h-full text-gray-600">
-                          <FileText className="w-6 h-6 mr-2" />
-                          <span className="text-xs truncate px-2">{file.name}</span>
+
+              {attachedFiles.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">Attached Files ({attachedFiles.length})</Label>
+                    <Button
+                      type="button"
+                      onClick={clearAllFiles}
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
+                    >
+                      Clear All
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {attachedFiles.map((file, index) => {
+                      const isImage = file.type.startsWith("image/")
+                      const url = isImage ? URL.createObjectURL(file) : undefined
+                      return (
+                        <div
+                          key={index}
+                          className="relative group flex items-center justify-center border border-gray-200 rounded-lg overflow-hidden h-20 bg-white"
+                        >
+                          {isImage ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={url} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="flex items-center justify-center w-full h-full text-gray-600 px-2">
+                              <FileText className="w-5 h-5 mr-2" />
+                              <span className="text-xs truncate">{file.name}</span>
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removeFile(index)}
+                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                            aria-label="Remove file"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
                         </div>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => removeFile(index)}
-                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                        aria-label="Remove file"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <Label className="text-base font-medium">
+                  Admission Advised <span className="text-red-500">*</span>
+                </Label>
+                <RadioGroup value={admissionAdvised} onValueChange={setAdmissionAdvised}>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex items-center space-x-2 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-gray-50">
+                      <RadioGroupItem value="yes" id="advised-yes" />
+                      <Label htmlFor="advised-yes" className="cursor-pointer flex-1">
+                        Yes
+                      </Label>
                     </div>
-                  )
-                })}
+                    <div className="flex items-center space-x-2 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-gray-50">
+                      <RadioGroupItem value="no" id="advised-no" />
+                      <Label htmlFor="advised-no" className="cursor-pointer flex-1">
+                        No
+                      </Label>
+                    </div>
+                  </div>
+                </RadioGroup>
               </div>
-            </div>
-          )}
 
-          {/* Admission Advised */}
-          <div className="space-y-3">
-            <Label className="text-base font-medium">
-              Admission Advised <span className="text-red-500">*</span>
-            </Label>
-            <RadioGroup value={admissionAdvised} onValueChange={setAdmissionAdvised}>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex items-center space-x-2 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-gray-50">
-                  <RadioGroupItem value="yes" id="yes" />
-                  <Label htmlFor="yes" className="cursor-pointer flex-1">
-                    Yes
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-gray-50">
-                  <RadioGroupItem value="no" id="no" />
-                  <Label htmlFor="no" className="cursor-pointer flex-1">
-                    No
-                  </Label>
-                </div>
+              <div className="space-y-2">
+                <Label htmlFor="patientNumber" className="text-base font-medium">
+                  Patient Mobile Number <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="patientNumber"
+                  type="tel"
+                  placeholder="Enter 10-digit mobile number"
+                  value={patientNumber}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, "")
+                    if (value.length <= 10) {
+                      setPatientNumber(value)
+                    }
+                  }}
+                  className="border-gray-300"
+                  pattern="[0-9]{10}"
+                  maxLength={10}
+                  required
+                />
+                {patientNumber && patientNumber.length !== 10 && (
+                  <p className="text-sm text-red-500">Mobile number must be exactly 10 digits</p>
+                )}
               </div>
-            </RadioGroup>
-          </div>
 
-          {/* Patient Number */}
-          <div className="space-y-2">
-            <Label htmlFor="patientNumber" className="text-base font-medium">
-              Patient Mobile Number <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="patientNumber"
-              type="tel"
-              placeholder="Enter 10-digit mobile number"
-              value={patientNumber}
-              onChange={(e) => {
-                const value = e.target.value.replace(/\D/g, "")
-                if (value.length <= 10) {
-                  setPatientNumber(value)
-                }
-              }}
-              className="border-gray-300"
-              pattern="[0-9]{10}"
-              maxLength={10}
-              required
-            />
-            {patientNumber && patientNumber.length !== 10 && (
-              <p className="text-sm text-red-500">Mobile number must be exactly 10 digits</p>
-            )}
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Uploading...
+                  </>
+                ) : (
+                  "Submit"
+                )}
+              </Button>
+            </form>
           </div>
-          {/* Submit Button */}
-          <Button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] h-12 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Uploading...
-              </>
-            ) : (
-              "Submit"
-            )}
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </DrawerContent>
+    </Drawer>
   )
 }

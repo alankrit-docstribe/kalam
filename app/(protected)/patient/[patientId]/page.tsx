@@ -1,4 +1,4 @@
-import PatientProfile from "@/components/patient/patient-profile";
+import PatientProfile from "@/components/patient/v1/patient-profile";
 
 interface PatientPageProps {
   params: Promise<{

@@ -7,8 +7,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ClipboardList, Bed, Scan, TestTube, UserCheck, Calendar, Pill, RotateCcw, IndianRupee, Clock, X, XCircle, CalendarCheck, Trash2, Undo2, FileText } from "lucide-react";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
-import { BookingModal } from "@/components/patient/BookingModal";
-import { TimelineView } from "@/components/patient/TimelineView";
+import { BookingModal } from "@/components/patient/v1/BookingModal";
+import { TimelineView } from "@/components/patient/v1/TimelineView";
 import { ClinicalSummary } from "./ClinicalSummary";
 import type { Patient, TaskAction } from "@/lib/types/patient.types";
 

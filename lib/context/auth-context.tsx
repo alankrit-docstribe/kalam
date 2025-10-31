@@ -38,44 +38,63 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const data = await response.json();
 
         console.log('Auth Context - checkAuth response:', data);
-        console.log('Auth Context - data.user:', data.user?.data);
-        console.log('Auth Context - data.user.permissions:', data.user?.data?.permissions);
+        console.log('Auth Context - data.user:', data.user);
 
-        // Transform the response to match UserSession structure
-        const userSession: UserSession = {
-          user: data.user?.data?.user?.id,
-          permissions: data.user?.data?.permissions ?? [],
-          client: data.user?.data?.client ?? "",
-          centers: data.user?.data?.centers ?? [],
-          feature_flags: data.user?.data?.feature_flags ?? [],
-        };
+        const session = data.user;
 
-        console.log('Auth Context - userSession:', userSession);
-        console.log('Auth Context - userSession.permissions length:', userSession.permissions.length);
+        if (session?.user) {
+          const configData = session.config_data ?? null;
+          const permissions = session.permissions ?? [];
+          const featureFlags = Array.isArray(session.feature_flags)
+            ? session.feature_flags
+            : Object.entries(configData?.feature_flags ?? {})
+                .filter(([, value]) => value === true)
+                .map(([key]) => key);
+          const workflows = session.workflows ?? session.workflows_enabled ?? [];
+          const verificationFields = configData?.verification_fields ?? null;
+          const uploadFormFields = configData?.upload_form_fields ?? null;
+          const client = session.client ?? configData?.client ?? "";
+          const centers = session.centers ?? [];
 
-        setUser(userSession);
+          const userSession: UserSession = {
+            user: session.user,
+            permissions,
+            client,
+            centers,
+            feature_flags: featureFlags,
+            workflows,
+            verification_fields: verificationFields,
+            upload_form_fields: uploadFormFields,
+          };
 
-        // ONLY persist permissions if they exist and are not empty
-        if (Array.isArray(data.user?.permissions) && data.user.permissions.length > 0) {
-          console.log('Auth Context - Storing permissions:', data.user.permissions);
-          setStoredPermissions(data.user.permissions);
-        } else {
-          console.warn('Auth Context - NOT storing permissions. Received:', data.user?.permissions);
-          console.warn('Auth Context - Keeping existing stored permissions');
-        }
+          console.log('Auth Context - userSession:', userSession);
+          console.log('Auth Context - userSession.permissions length:', userSession.permissions.length);
 
-        // Cache workflows and form fields (same as login)
-        if (typeof window !== "undefined") {
-          localStorage.setItem(
-            "app_config",
-            JSON.stringify({
-              workflows: data.user?.workflows_enabled,
-              verification_fields: data.user?.verification_fields,
-              upload_form_fields: data.user?.upload_form_fields,
-              feature_flags: data.user?.feature_flags,
-              cachedAt: Date.now(),
-            })
-          );
+          setUser(userSession);
+
+          if (Array.isArray(permissions) && permissions.length > 0) {
+            console.log('Auth Context - Storing permissions:', permissions);
+            setStoredPermissions(permissions);
+          } else {
+            console.warn('Auth Context - NOT storing permissions. Received:', permissions);
+            console.warn('Auth Context - Keeping existing stored permissions');
+          }
+
+          if (typeof window !== "undefined") {
+            localStorage.setItem(
+              "app_config",
+              JSON.stringify({
+                workflows,
+                verification_fields: verificationFields,
+                upload_form_fields: uploadFormFields,
+                feature_flags: featureFlags,
+                client,
+                centers,
+                config_data: configData,
+                cachedAt: Date.now(),
+              })
+            );
+          }
         }
       }
     } catch (error) {
@@ -104,31 +123,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const result = await response.json();
 
-      // Store user session
+      const loginData = result.data ?? {};
+      const permissions = Array.isArray(loginData.permissions)
+        ? loginData.permissions
+        : [];
+      const configData = loginData.config_data ?? null;
+      const featureFlags = Array.isArray(loginData.feature_flags)
+        ? loginData.feature_flags
+        : Object.entries(configData?.feature_flags ?? {})
+            .filter(([, value]) => value === true)
+            .map(([key]) => key);
+      const workflows =
+        loginData.workflows ?? loginData.workflows_enabled ?? [];
+      const verificationFields =
+        configData?.verification_fields ?? null;
+      const uploadFormFields =
+        configData?.upload_form_fields ?? null;
+      const client = loginData.client ?? configData?.client ?? "";
+      const centers = loginData.centers ?? [];
+
       const userSession: UserSession = {
-        user: result.data.user,
-        permissions: result.data.permissions,
-        client: result.data.client,
-        centers: result.data.centers,
-        feature_flags: result.data.feature_flags,
+        user: loginData.user,
+        permissions,
+        client,
+        centers,
+        feature_flags: featureFlags,
+        workflows,
+        verification_fields: verificationFields,
+        upload_form_fields: uploadFormFields,
       };
 
       setUser(userSession);
 
-      // Persist permissions to localStorage (only if not empty)
-      if (Array.isArray(userSession.permissions) && userSession.permissions.length > 0) {
-        setStoredPermissions(userSession.permissions);
+      if (Array.isArray(permissions) && permissions.length > 0) {
+        setStoredPermissions(permissions);
       }
 
-      // Cache workflows and form fields
       if (typeof window !== "undefined") {
         localStorage.setItem(
           "app_config",
           JSON.stringify({
-            workflows: result.data.workflows_enabled,
-            verification_fields: result.data.verification_fields,
-            upload_form_fields: result.data.upload_form_fields,
-            feature_flags: result.data.feature_flags,
+            workflows,
+            verification_fields: verificationFields,
+            upload_form_fields: uploadFormFields,
+            feature_flags: featureFlags,
+            client,
+            centers,
+            config_data: configData,
             cachedAt: Date.now(),
           })
         );

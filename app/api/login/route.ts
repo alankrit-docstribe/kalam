@@ -14,6 +14,7 @@ export async function POST(request: Request) {
       console.error("[Login API] Missing email or password");
       return NextResponse.json(
         {
+          success: false,
           error: "Email and password are required",
         },
         { status: 400 }
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
       console.error("[Login API] API URL not configured in environment variables");
       return NextResponse.json(
         {
+          success: false,
           error: "API URL not configured",
         },
         { status: 500 }
@@ -60,6 +62,7 @@ export async function POST(request: Request) {
       });
       return NextResponse.json(
         {
+          success: false,
           error: data.message || "Login failed",
           ...data,
         },
@@ -72,34 +75,23 @@ export async function POST(request: Request) {
     // Extract tokens from response
     const { access_token, refresh_token, expires_in } = data.data.token;
 
-    // Extract config_data
     const config = data.data.config_data;
 
-    // Convert feature_flags from object to array
-    const featureFlags = config.feature_flags
-      ? Object.entries(config.feature_flags)
-          .filter(([_, value]) => value === true)
-          .map(([key]) => key)
-      : [];
+    const featureFlags = Object.entries(config?.feature_flags || {})
+      .filter(([, value]) => value === true)
+      .map(([key]) => key);
 
-    // Create response with user session data (WITHOUT tokens)
-    const userSession = {
-      user: data.data.user,
-      permissions: data.data.permissions,
-      client: config.client,
-      centers: [], // Not provided in response, set empty array
-      feature_flags: featureFlags,
-    };
-
-    // Prepare response
     const res = NextResponse.json(
       {
         success: true,
         data: {
-          ...userSession,
-          workflows_enabled: config.workflows_enabled,
-          verification_fields: config.verification_fields,
-          upload_form_fields: config.upload_form_fields,
+          user: data.data.user,
+          permissions: data.data.permissions ?? [],
+          client: config?.client ?? "",
+          centers: [],
+          feature_flags: featureFlags,
+          workflows: data.data.workflows ?? [],
+          config_data: config ?? null,
         },
       },
       { status: 200 }
@@ -129,6 +121,7 @@ export async function POST(request: Request) {
     console.error("Login API error:", error);
     return NextResponse.json(
       {
+        success: false,
         error: "Internal server error",
         message: error instanceof Error ? error.message : "Unknown error",
       },

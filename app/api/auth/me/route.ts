@@ -7,19 +7,21 @@ export async function GET() {
     const accessToken = cookieStore.get("access_token");
 
     if (!accessToken) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+      return NextResponse.json(
+        { success: false, error: "Not authenticated" },
+        { status: 401 }
+      );
     }
 
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
 
     if (!apiUrl) {
       return NextResponse.json(
-        { error: "API URL not configured" },
+        { success: false, error: "API URL not configured" },
         { status: 500 }
       );
     }
 
-    // Call the /auth/me endpoint to get current user data
     const response = await fetch(`${apiUrl}/auth/me`, {
       method: "GET",
       headers: {
@@ -29,38 +31,39 @@ export async function GET() {
 
     if (!response.ok) {
       return NextResponse.json(
-        { error: "Invalid session" },
+        { success: false, error: "Invalid session" },
         { status: 401 }
       );
     }
 
     const userData = await response.json();
-
-    // The backend returns user data with fields: id, email, first_name, last_name,
-    // phone, is_active, role, department, permissions, last_login, login_count,
-    // fcm_token, created_at, config_data, client
-
-    // Extract config_data if available
     const config = userData.config_data || {};
 
-    // Convert feature_flags from object to array if present
-    const featureFlags = config.feature_flags
-      ? Object.entries(config.feature_flags)
-          .filter(([_, value]) => value === true)
-          .map(([key]) => key)
-      : [];
+    const featureFlags = Object.entries(config?.feature_flags || {})
+      .filter(([, value]) => value === true)
+      .map(([key]) => key);
 
     return NextResponse.json(
       {
+        success: true,
         user: {
-          ...userData,
+          user: {
+            id: userData.id,
+            email: userData.email,
+            first_name: userData.first_name,
+            last_name: userData.last_name,
+            role: userData.role,
+            is_active: userData.is_active,
+            phone: userData.phone,
+            last_login: userData.last_login,
+            login_count: userData.login_count,
+          },
           permissions: userData.permissions || [],
-          client: userData.client || config.client || "",
+          client: config?.client || "",
           centers: userData.centers || [],
           feature_flags: featureFlags,
-          workflows_enabled: config.workflows_enabled,
-          verification_fields: config.verification_fields,
-          upload_form_fields: config.upload_form_fields,
+          workflows: userData.workflows || [],
+          config_data: config ?? null,
         },
       },
       { status: 200 }
@@ -68,7 +71,7 @@ export async function GET() {
   } catch (error) {
     console.error("Session check error:", error);
     return NextResponse.json(
-      { error: "Session check failed" },
+      { success: false, error: "Session check failed" },
       { status: 500 }
     );
   }

@@ -2,8 +2,11 @@ import type {
   User,
   UserSession,
   LoginResponse,
-  AuthToken
+  AuthToken,
+  WorkflowFormConfig,
+  LoginConfigData,
 } from "@/lib/types/auth.types";
+import { mockWorkflows } from "@/tests/fixtures/workflow-fixtures";
 
 /**
  * Mock user data for testing
@@ -80,11 +83,58 @@ export const mockCenters = [
 /**
  * Mock feature flags
  */
-export const mockFeatureFlags = [
-  "2FA_ENABLED",
-  "DARK_MODE",
-  "ADVANCED_ANALYTICS",
-];
+export const mockFeatureFlagsMap: Record<string, boolean> = {
+  "2FA_ENABLED": true,
+  "DARK_MODE": true,
+  "ADVANCED_ANALYTICS": false,
+};
+
+export const mockFeatureFlags = Object.entries(mockFeatureFlagsMap)
+  .filter(([, enabled]) => enabled)
+  .map(([key]) => key);
+
+export const mockVerificationFormConfig: WorkflowFormConfig = {
+  workflow_code: "verification_workflow",
+  form_fields: [
+    {
+      field_name: "Age",
+      field_type: "text",
+      field_key: "age",
+      field_options: [],
+    },
+    {
+      field_name: "Gender",
+      field_type: "select",
+      field_key: "gender",
+      field_options: ["Male", "Female", "Other"],
+    },
+  ],
+};
+
+export const mockUploadFormConfig: WorkflowFormConfig = {
+  workflow_code: "upload_workflow",
+  form_fields: [
+    {
+      field_name: "Name",
+      field_type: "text",
+      field_key: "name",
+      field_options: [],
+    },
+    {
+      field_name: "Mobile",
+      field_type: "text",
+      field_key: "mobile",
+      field_options: [],
+    },
+  ],
+};
+
+export const mockLoginConfigData: LoginConfigData = {
+  client: "test-client-corp",
+  verification_fields: mockVerificationFormConfig,
+  upload_form_fields: mockUploadFormConfig,
+  feature_flags: mockFeatureFlagsMap,
+};
 
 /**
  * Mock user session
@@ -95,6 +145,9 @@ export const mockUserSession: UserSession = {
   client: "test-client-corp",
   centers: mockCenters,
   feature_flags: mockFeatureFlags,
+  workflows: mockWorkflows,
+  verification_fields: mockVerificationFormConfig,
+  upload_form_fields: mockUploadFormConfig,
 };
 
 /**
@@ -106,13 +159,11 @@ export const mockLoginResponse: LoginResponse = {
   data: {
     user: mockUser,
     token: mockAuthToken,
+    last_login: "2025-01-01T00:00:00Z",
+    login_count: 42,
     permissions: mockPermissions,
-    client: "test-client-corp",
-    centers: mockCenters,
-    feature_flags: mockFeatureFlags,
-    workflows_enabled: [],
-    verification_fields: [],
-    upload_form_fields: [],
+    config_data: mockLoginConfigData,
+    workflows: mockWorkflows,
   },
 };
 
@@ -130,7 +181,15 @@ export const mockFailedLoginResponse = {
  */
 export const mockSessionResponse = {
   success: true,
-  user: mockUserSession,
+  user: {
+    user: mockUser,
+    permissions: mockPermissions,
+    client: mockLoginConfigData.client,
+    centers: mockCenters,
+    feature_flags: mockFeatureFlags,
+    workflows: mockWorkflows,
+    config_data: mockLoginConfigData,
+  },
 };
 
 /**

@@ -7,6 +7,7 @@ import {
   mockUserSession,
   mockCredentials,
   mockApiErrors,
+  mockSessionResponse,
 } from '@/tests/fixtures/auth-fixtures'
 
 // Test component that uses the auth hook
@@ -98,7 +99,7 @@ describe('AuthContext', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -236,7 +237,7 @@ describe('AuthContext', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -277,7 +278,7 @@ describe('AuthContext', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         }),
         http.post('/api/auth/logout', () => {
@@ -315,7 +316,7 @@ describe('AuthContext', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         }),
         http.post('/api/auth/refresh', () => {
@@ -349,7 +350,7 @@ describe('AuthContext', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         }),
         http.post('/api/auth/refresh', () => {
@@ -418,7 +419,7 @@ describe('AuthContext', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )

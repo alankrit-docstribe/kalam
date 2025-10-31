@@ -5,7 +5,7 @@ import { server } from '@/tests/mocks/server'
 import { http, HttpResponse } from 'msw'
 import { useAuth } from '@/lib/context/auth-context'
 import { useRouter } from 'next/navigation'
-import { mockUserSession } from '@/tests/fixtures/auth-fixtures'
+import { mockUserSession, mockSessionResponse } from '@/tests/fixtures/auth-fixtures'
 
 // Protected Route Component
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -132,7 +132,7 @@ describe('Protected Routes', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -154,7 +154,7 @@ describe('Protected Routes', () => {
           await new Promise((resolve) => setTimeout(resolve, 100))
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -180,7 +180,7 @@ describe('Protected Routes', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -239,7 +239,7 @@ describe('Protected Routes', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession, // Has 'analytics_view' permission
+            user: mockSessionResponse.user, // Has 'analytics_view' permission
           })
         })
       )
@@ -308,7 +308,7 @@ describe('Protected Routes', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -331,7 +331,7 @@ describe('Protected Routes', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -407,7 +407,7 @@ describe('Protected Routes', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -487,7 +487,7 @@ describe('Protected Routes', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )

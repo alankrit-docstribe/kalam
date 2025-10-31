@@ -67,17 +67,44 @@ export interface BucketConfig {
 }
 
 export interface Workflow {
+  id?: string;
+  workflow_code?: string;
   workflow_name: string;
-  display_name: string;
-  category: string;
-  bucket_config: BucketConfig[];
-  status_config: StatusConfig[];
+  description?: string;
+  is_active?: boolean;
+  has_patient_view?: boolean;
+  has_task_view?: boolean;
+  default_view?: string;
+  workflow_entity_type?: string;
+  display_name?: string;
+  category?: string;
+  bucket_config?: BucketConfig[];
+  status_config?: StatusConfig[];
+  created_at?: string;
+  updated_at?: string;
 }
 
-// Form field types (for future use)
-export interface FormField {
-  // Define based on actual structure when available
-  [key: string]: any;
+export interface WorkflowFormField {
+  field_name: string;
+  field_type: string;
+  field_key: string;
+  field_options: string[];
+}
+
+export interface WorkflowFormConfig {
+  workflow_code: string;
+  form_fields: WorkflowFormField[];
+}
+
+export interface FeatureFlagsMap {
+  [feature: string]: boolean;
+}
+
+export interface LoginConfigData {
+  client: string;
+  verification_fields?: WorkflowFormConfig | null;
+  upload_form_fields?: WorkflowFormConfig | null;
+  feature_flags: FeatureFlagsMap;
 }
 
 // Login user response (different from /users/me)
@@ -102,13 +129,8 @@ export interface LoginResponse {
     last_login: string;
     login_count: number;
     permissions: string[];
-    config_data: {
-      client: string;
-      verification_fields: FormField[];
-      upload_form_fields: FormField[];
-      feature_flags: Record<string, boolean>;
-      workflows_enabled: Workflow[];
-    };
+    config_data: LoginConfigData;
+    workflows?: Workflow[];
   };
 }
 
@@ -120,13 +142,16 @@ export interface UserSession {
   client: string;
   centers: string[];
   feature_flags: string[];
+  workflows?: Workflow[];
+  verification_fields?: WorkflowFormConfig | null;
+  upload_form_fields?: WorkflowFormConfig | null;
 }
 
 // App configuration (what we cache)
 export interface AppConfig {
   workflows: Workflow[];
-  verification_fields: FormField[];
-  upload_form_fields: FormField[];
+  verification_fields?: WorkflowFormConfig | null;
+  upload_form_fields?: WorkflowFormConfig | null;
   feature_flags: string[];
   cachedAt: number; // timestamp
   version?: string; // for cache invalidation

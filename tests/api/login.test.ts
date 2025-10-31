@@ -32,7 +32,7 @@ describe('/api/login Route', () => {
       expect(data.data.client).toBeDefined()
       expect(data.data.centers).toBeDefined()
       expect(data.data.feature_flags).toBeDefined()
-      expect(data.data.workflows_enabled).toBeDefined()
+      expect(data.data.workflows).toBeDefined()
     })
 
     it('should set httpOnly cookies on successful login', async () => {
@@ -148,7 +148,7 @@ describe('/api/login Route', () => {
       expect(data.data.client).toBeDefined()
       expect(data.data.centers).toBeInstanceOf(Array)
       expect(data.data.feature_flags).toBeInstanceOf(Array)
-      expect(data.data.workflows_enabled).toBeInstanceOf(Array)
+      expect(data.data.workflows).toBeInstanceOf(Array)
     })
 
     it('should handle malformed JSON body', async () => {

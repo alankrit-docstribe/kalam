@@ -1,14 +1,14 @@
 "use client";
 
-import { PatientHeader } from "@/components/patient/PatientHeader";
-import { PatientDemographics } from "@/components/patient/PatientDemographics";
-import { PrescriptionViewer } from "@/components/patient/PrescriptionViewer";
-import { TaskManager } from "@/components/patient/TaskManager";
-import { FloatingActionButtons } from "@/components/patient/FloatingActionButtons";
-import { EscalationModal } from "@/components/patient/EscalationModal";
-import { CallHistoryModal } from "@/components/patient/CallHistoryModal";
-import { FollowUpModal, type FollowUpData } from "@/components/patient/FollowUpModal";
-import { VerificationScreen } from "@/components/patient/VerificationScreen";
+import { PatientHeader } from "@/components/patient/v1/PatientHeader";
+import { PatientDemographics } from "@/components/patient/v1/PatientDemographics";
+import { PrescriptionViewer } from "@/components/patient/v1/PrescriptionViewer";
+import { TaskManager } from "@/components/patient/v1/TaskManager";
+import { FloatingActionButtons } from "@/components/patient/v1/FloatingActionButtons";
+import { EscalationModal } from "@/components/patient/v1/EscalationModal";
+import { CallHistoryModal } from "@/components/patient/v1/CallHistoryModal";
+import { FollowUpModal, type FollowUpData } from "@/components/patient/v1/FollowUpModal";
+import { VerificationScreen } from "@/components/patient/v1/VerificationScreen";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { toast } from "sonner";
 import { useMobilePanelState } from "@/hook/useMobileView";

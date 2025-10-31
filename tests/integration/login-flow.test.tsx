@@ -7,6 +7,7 @@ import {
   mockCredentials,
   mockUserSession,
   mockApiErrors,
+  mockSessionResponse,
 } from '@/tests/fixtures/auth-fixtures'
 import { mockWorkflows } from '@/tests/fixtures/workflow-fixtures'
 import userEvent from '@testing-library/user-event'
@@ -179,7 +180,7 @@ describe('Login Flow Integration', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -226,7 +227,7 @@ describe('Login Flow Integration', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -269,7 +270,7 @@ describe('Login Flow Integration', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )
@@ -413,7 +414,7 @@ describe('Login Flow Integration', () => {
         http.get('/api/auth/session', () => {
           return HttpResponse.json({
             success: true,
-            user: mockUserSession,
+            user: mockSessionResponse.user,
           })
         })
       )

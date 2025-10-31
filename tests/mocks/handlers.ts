@@ -7,6 +7,8 @@ import {
   mockLogoutResponse,
   mockCredentials,
   mockApiErrors,
+  mockFeatureFlags,
+  mockLoginConfigData,
 } from '@/tests/fixtures/auth-fixtures'
 import { mockWorkflows } from '@/tests/fixtures/workflow-fixtures'
 
@@ -33,12 +35,11 @@ export const handlers = [
           data: {
             user: mockLoginResponse.data.user,
             permissions: mockLoginResponse.data.permissions,
-            client: mockLoginResponse.data.client,
-            centers: mockLoginResponse.data.centers,
-            feature_flags: mockLoginResponse.data.feature_flags,
-            workflows_enabled: mockWorkflows,
-            verification_fields: [],
-            upload_form_fields: [],
+            client: mockLoginConfigData.client,
+            centers: [],
+            feature_flags: mockFeatureFlags,
+            workflows: mockWorkflows,
+            config_data: mockLoginConfigData,
           },
         },
         {
@@ -73,6 +74,19 @@ export const handlers = [
   }),
 
   // Session check endpoint
+  http.get('/api/auth/me', ({ cookies }) => {
+    const accessToken = cookies.access_token
+
+    if (accessToken && accessToken === mockLoginResponse.data.token.access_token) {
+      return HttpResponse.json(mockSessionResponse, { status: 200 })
+    }
+
+    return HttpResponse.json(
+      { success: false, error: 'Not authenticated' },
+      { status: 401 }
+    )
+  }),
+
   http.get('/api/auth/session', ({ cookies }) => {
     const accessToken = cookies.access_token
 

@@ -1,4 +1,4 @@
-import type { Workflow, StatusConfig, BucketConfig } from "@/lib/types/auth.types";
+import type { Workflow, StatusConfig, BucketConfig, WorkflowFormConfig } from "@/lib/types/auth.types";
 
 /**
  * Mock bucket configurations
@@ -144,51 +144,52 @@ export const mockWorkflows: Workflow[] = [
 /**
  * Mock verification fields
  */
-export const mockVerificationFields = [
-  {
-    field_name: "id_proof",
-    display_name: "ID Proof",
-    field_type: "file",
-    is_required: true,
-    order: 1,
-  },
-  {
-    field_name: "address_proof",
-    display_name: "Address Proof",
-    field_type: "file",
-    is_required: true,
-    order: 2,
-  },
-];
+export const mockVerificationFormConfig: WorkflowFormConfig = {
+  workflow_code: "verification_workflow",
+  form_fields: [
+    {
+      field_name: "id_proof",
+      field_type: "file",
+      field_key: "id_proof",
+      field_options: [],
+    },
+    {
+      field_name: "address_proof",
+      field_type: "file",
+      field_key: "address_proof",
+      field_options: [],
+    },
+  ],
+};
 
 /**
  * Mock upload form fields
  */
-export const mockUploadFormFields = [
-  {
-    field_name: "document_type",
-    display_name: "Document Type",
-    field_type: "select",
-    options: ["Prescription", "Lab Report", "Scan"],
-    is_required: true,
-    order: 1,
-  },
-  {
-    field_name: "notes",
-    display_name: "Notes",
-    field_type: "textarea",
-    is_required: false,
-    order: 2,
-  },
-];
+export const mockUploadFormConfig: WorkflowFormConfig = {
+  workflow_code: "upload_prescription_workflow",
+  form_fields: [
+    {
+      field_name: "document_type",
+      field_type: "select",
+      field_key: "document_type",
+      field_options: ["Prescription", "Lab Report", "Scan"],
+    },
+    {
+      field_name: "notes",
+      field_type: "textarea",
+      field_key: "notes",
+      field_options: [],
+    },
+  ],
+};
 
 /**
  * Mock app config (cached in localStorage)
  */
 export const mockAppConfig = {
   workflows: mockWorkflows,
-  verification_fields: mockVerificationFields,
-  upload_form_fields: mockUploadFormFields,
+  verification_fields: mockVerificationFormConfig,
+  upload_form_fields: mockUploadFormConfig,
   feature_flags: ["2FA_ENABLED", "DARK_MODE"],
   cachedAt: Date.now(),
 };

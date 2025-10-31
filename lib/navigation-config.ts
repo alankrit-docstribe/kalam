@@ -7,6 +7,7 @@ import {
   Settings,
   MessageSquare,
   Upload,
+  MoreHorizontal,
 } from "lucide-react";
 import { LucideIcon } from "lucide-react";
 
@@ -67,9 +68,9 @@ export const mobileBottomNavigationItems: NavigationItem[] = [
     permission: "tasks_view", // ✓ Matches backend
   },
   {
-    title: "Settings",
-    href: "/dashboard/settings",
-    icon: Settings,
-    permission: "settings_view", // ✓ Matches backend
+    title: "More",
+    href: "#", // This will trigger a modal/sheet instead of navigation
+    icon: MoreHorizontal,
+    // No permission required - everyone can access the More menu
   },
 ];

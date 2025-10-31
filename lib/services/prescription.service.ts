@@ -47,6 +47,7 @@ export interface ConfirmUploadRequest {
     files: string[]; // array of file_id from upload-url step
     form: Record<string, any>; // arbitrary form data (e.g., mobile, name)
   }>;
+  workflow_code?: string;
 }
 
 export interface ConfirmUploadResponse {
@@ -124,14 +125,14 @@ const uploader = getUploader(storageProvider);
  */
 export async function uploadPrescription(
   files: File[],
-  admissionAdvised: boolean,
-  patientNumber: string
+  formValues: Record<string, any>,
+  workflowCode?: string
 ): Promise<UploadPrescriptionResponse> {
   try {
     console.log("[Prescription Upload] Starting upload process", {
       fileCount: files.length,
-      admissionAdvised,
-      patientNumber,
+      formValues,
+      workflowCode,
     });
 
     // Validate and filter files by allowed types
@@ -256,15 +257,14 @@ export async function uploadPrescription(
       prescriptions: [
         {
           files: fileIds.filter(Boolean),
-          form: {
-            mobile: patientNumber,
-            // If your backend supports/needs additional fields, include them here
-            // name: someName,
-            // admission_advised: admissionAdvised,
-          },
+          form: formValues,
         },
       ],
     };
+
+    if (workflowCode) {
+      confirmPayload.workflow_code = workflowCode;
+    }
 
     console.log(
       "[Prescription Upload] Confirming upload with payload:",

@@ -45,7 +45,7 @@ export interface UploadPrescriptionResponse {
 export interface ConfirmUploadRequest {
   prescriptions: Array<{
     files: string[]; // array of file_id from upload-url step
-    form: Record<string, any>; // arbitrary form data (e.g., mobile, name)
+    form: Record<string, string | number>; // arbitrary form data (e.g., mobile, name)
   }>;
   workflow_code?: string;
 }
@@ -53,7 +53,7 @@ export interface ConfirmUploadRequest {
 export interface ConfirmUploadResponse {
   success: boolean;
   message?: string;
-  data?: any;
+  data?: unknown;
 }
 
 export interface PatientVisit {
@@ -125,7 +125,7 @@ const uploader = getUploader(storageProvider);
  */
 export async function uploadPrescription(
   files: File[],
-  formValues: Record<string, any>,
+  formValues: Record<string, string | number>,
   workflowCode?: string
 ): Promise<UploadPrescriptionResponse> {
   try {

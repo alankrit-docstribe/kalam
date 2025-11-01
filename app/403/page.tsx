@@ -30,7 +30,7 @@ export default function ForbiddenPage() {
 
           {/* Description */}
           <p className="text-gray-600 mb-2 text-lg">
-            You don't have permission to access this page.
+            You don&apos;t have permission to access this page.
           </p>
           <p className="text-gray-500 text-sm mb-8">
             If you believe this is an error, please contact your system administrator.

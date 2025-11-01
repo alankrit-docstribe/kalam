@@ -29,10 +29,10 @@ export default function NotFoundPage() {
 
           {/* Description */}
           <p className="text-gray-600 mb-2 text-lg">
-            The page you're looking for doesn't exist or has been moved.
+            The page you&apos;re looking for doesn&apos;t exist or has been moved.
           </p>
           <p className="text-gray-500 text-sm mb-8">
-            Don't worry, let's get you back on track.
+            Don&apos;t worry, let&apos;s get you back on track.
           </p>
 
           {/* Suggestion Box */}

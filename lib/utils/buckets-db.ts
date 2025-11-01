@@ -6,7 +6,7 @@ export type WorkflowBucket = {
   workflow_type: "OPD" | "IPD";
   name: string;
   display_order?: number;
-  config?: any;
+  config?: Record<string, unknown>;
   is_visible?: boolean;
   is_active?: boolean;
 };

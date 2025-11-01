@@ -33,7 +33,7 @@ interface TaskCategory {
   name: string;
   count: number;
   frequency: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   iconBgColor: string;
   borderColor: string;
   tasks: Task[];

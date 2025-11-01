@@ -39,6 +39,10 @@ export async function GET() {
     const userData = await response.json();
     const config = userData.config_data || {};
 
+    // Debug: Log what backend returns
+    console.log("[/api/auth/me] Backend userData:", JSON.stringify(userData, null, 2));
+    console.log("[/api/auth/me] Workflows from backend:", userData.workflows);
+
     const featureFlags = Object.entries(config?.feature_flags || {})
       .filter(([, value]) => value === true)
       .map(([key]) => key);

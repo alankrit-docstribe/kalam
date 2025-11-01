@@ -6,7 +6,8 @@ export const getClientLogo = () => {
     care: "/images/cares-logo.png",
     arcus: "/images/arcus-logo.png",
     kalam: "/images/kalam-logo.png",
+    demo: "/images/docstribe-logo.png",
   };
 
-  return logos[client ?? ""] || "/images/cares-logo.png";
+  return logos[client ?? ""] || "images/docstribe-logo.png";
 };

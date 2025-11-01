@@ -35,13 +35,13 @@ export function LoginForm() {
   return (
     <div className="w-full">
       {/* Hospital Logo */}
-      <div className="text-center mb-4 lg:mb-6">
-        <div className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 bg-white mx-auto mb-2 lg:mb-3 flex items-center justify-center p-2 shadow-md hover:shadow-lg transition-shadow duration-300 rounded-lg">
+      <div className="text-center mb-4 lg:mb-6 -translate-y-0 sm:-translate-y-[10px] lg:-translate-y-[15px]">
+        <div className="w-20 h-20 sm:w-24 sm:h-24 lg:w-32 lg:h-32 bg-white mx-auto mb-2 lg:mb-3 flex items-center justify-center p-2 shadow-md hover:shadow-lg transition-shadow duration-300 rounded-lg">
           <Image
             src={getClientLogo()}
             alt="Hospital Logo"
-            width={112}
-            height={112}
+            width={128}
+            height={128}
             className="w-full h-full object-contain"
             unoptimized
           />

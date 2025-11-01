@@ -1,0 +1,373 @@
+"use client";
+
+import { Badge } from "@/components/ui/badge";
+import { Copy, Edit, X } from "lucide-react";
+import { toast } from "sonner";
+import { useState, useEffect } from "react";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { Patient } from "@/lib/types/patient.types";
+
+interface LeftPanelProps {
+  patient: Patient;
+  isMobile?: boolean;
+}
+
+export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  // Patient details state - initialize from API data
+  const [age, setAge] = useState(patient.phi.age || "N/A");
+  const [gender, setGender] = useState(patient.phi.gender || "N/A");
+  const [uhid, setUhid] = useState(patient.uhid || "N/A");
+  const [phone, setPhone] = useState(patient.phi.phone || "N/A");
+  const riskCategory = patient.clinical_summary.patient_profile.risk_category || "High";
+  const [secondaryPhone, setSecondaryPhone] = useState("N/A");
+  const [doctorName, setDoctorName] = useState(
+    patient.last_visit?.doctor_name || "N/A"
+  );
+  const [department, setDepartment] = useState(
+    patient?.last_visit?.department ||
+      patient?.clinical_summary?.patient_profile?.department ||
+      "N/A"
+  );
+
+  const [lastVisit, setLastVisit] = useState(
+    patient.last_visit?.visit_date
+      ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "N/A"
+  );
+  const [followUpDate, setFollowUpDate] = useState(
+    patient.follow_up_date
+      ? new Date(patient.follow_up_date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "N/A"
+  );
+  const uploadedBy = "N/A";
+  const [assignedTo, setAssignedTo] = useState(
+    patient.last_visit?.doctor_name || "N/A"
+  );
+  const [aboutPatient, setAboutPatient] = useState(
+    patient.clinical_summary?.patient_profile?.summary_note ||
+      "No summary available"
+  );
+
+  // Update state when patient prop changes
+  useEffect(() => {
+    setAge(patient.phi.age || "N/A");
+    setGender(patient.phi.gender || "N/A");
+    setUhid(patient.uhid || "N/A");
+    setPhone(patient.phi.phone || "N/A");
+    setDoctorName(patient.last_visit?.doctor_name || "N/A");
+    setDepartment(
+      patient.last_visit?.department ||
+        patient.clinical_summary?.patient_profile?.department ||
+        "N/A"
+    );
+    setLastVisit(
+      patient.last_visit?.visit_date
+        ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "N/A"
+    );
+    setFollowUpDate(
+      patient.follow_up_date
+        ? new Date(patient.follow_up_date).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "N/A"
+    );
+    setAssignedTo(patient.last_visit?.doctor_name || "N/A");
+    setAboutPatient(
+      patient.clinical_summary?.patient_profile?.summary_note ||
+        "No summary available"
+    );
+  }, [patient]);
+
+  // Temporary state for drawer editing
+  const [tempAge, setTempAge] = useState(age);
+  const [tempGender, setTempGender] = useState(gender);
+  const [tempUhid, setTempUhid] = useState(uhid);
+  const [tempPhone, setTempPhone] = useState(phone);
+  const [tempSecondaryPhone, setTempSecondaryPhone] = useState(secondaryPhone);
+  const [tempDoctorName, setTempDoctorName] = useState(doctorName);
+  const [tempDepartment, setTempDepartment] = useState(department);
+
+  const copyToClipboard = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copied to clipboard`);
+  };
+
+  const handleEditClick = () => {
+    setTempAge(age);
+    setTempGender(gender);
+    setTempUhid(uhid);
+    setTempPhone(phone);
+    setTempSecondaryPhone(secondaryPhone);
+    setTempDoctorName(doctorName);
+    setTempDepartment(department);
+    setIsDrawerOpen(true);
+  };
+
+  const handleSave = () => {
+    setAge(tempAge);
+    setGender(tempGender);
+    setUhid(tempUhid);
+    setPhone(tempPhone);
+    setSecondaryPhone(tempSecondaryPhone);
+    setDoctorName(tempDoctorName);
+    setDepartment(tempDepartment);
+    setIsDrawerOpen(false);
+    toast.success("Patient details updated successfully");
+  };
+
+  return (
+    <>
+      <div
+        className={`${
+          isMobile ? "w-full" : "w-[320px] border-r"
+        } bg-white overflow-y-auto h-full`}
+      >
+        <div className="p-3 md:p-4 space-y-4 md:space-y-6">
+          {/* Patient Details */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <h3 className="text-sm font-bold">Patient Details</h3>
+              <Edit
+                className="w-4 h-4 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity flex-shrink-0"
+                onClick={handleEditClick}
+              />
+            </div>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span>Age</span>
+                <span>{age}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Gender</span>
+                <p>
+                  {gender
+                    ? gender.charAt(0).toUpperCase() +
+                      gender.slice(1).toLowerCase()
+                    : "N/A"}
+                </p>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>UHID</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[#13538a] font-bold">{uhid}</span>
+                  <Copy
+                    className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
+                    onClick={() => copyToClipboard(uhid, "UHID")}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Phone</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold">{phone}</span>
+                  <Copy
+                    className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
+                    onClick={() => copyToClipboard(phone, "Phone")}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>Secondary Phone</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold">{secondaryPhone}</span>
+                  <Copy
+                    className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
+                    onClick={() =>
+                      copyToClipboard(secondaryPhone, "Secondary Phone")
+                    }
+                  />
+                </div>
+              </div>
+              <div className="flex justify-between">
+                <span>Doctor Name</span>
+                <span className="text-[#3f51b5] font-bold">{doctorName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Department</span>
+                <span>{department}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Last Visit</span>
+                <span>{lastVisit}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Follow Up Date</span>
+                <span>{followUpDate}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Uploaded By</span>
+                <span>{uploadedBy}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Assigned To</span>
+                <span>{assignedTo}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Tags */}
+          <div>
+            <h3 className="text-sm mb-3 font-bold">Tags</h3>
+            <div className="flex flex-wrap gap-2">
+              <Badge
+                variant="secondary"
+                className="bg-red-100 text-red-700 hover:bg-red-200"
+              >
+                {riskCategory}
+              </Badge>
+            </div>
+          </div>
+
+          {/* About Patient */}
+          <div>
+            <h3 className="text-sm mb-3 font-bold">About Patient</h3>
+            <p className="text-sm leading-relaxed">
+              {aboutPatient}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Edit Patient Details Drawer */}
+      <Drawer
+        open={isDrawerOpen}
+        onOpenChange={setIsDrawerOpen}
+        direction="right"
+      >
+        <DrawerContent className="h-full w-full sm:w-[400px] sm:max-w-[400px] border-l-4 border-[#13538a]">
+          <DrawerHeader className="relative pr-12">
+            <X
+              className="absolute right-3 sm:right-4 top-3 sm:top-4 w-5 h-5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity flex-shrink-0"
+              onClick={() => setIsDrawerOpen(false)}
+            />
+            <DrawerTitle className="pr-2">Edit Patient Details</DrawerTitle>
+            <DrawerDescription className="pr-2">
+              Update patient information below
+            </DrawerDescription>
+          </DrawerHeader>
+
+          <div className="flex-1 overflow-y-auto px-4">
+            <div className="space-y-4 pb-4">
+              <div className="space-y-2">
+                <Label htmlFor="age">Age</Label>
+                <Input
+                  id="age"
+                  value={tempAge}
+                  onChange={(e) => setTempAge(e.target.value)}
+                  className="border border-[#13538a]/30 focus:ring-2 focus:ring-[#13538a] focus:border-[#13538a]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="gender">Gender</Label>
+                <Input
+                  id="gender"
+                  value={tempGender}
+                  onChange={(e) => setTempGender(e.target.value)}
+                  className="border border-[#13538a]/30 focus:ring-2 focus:ring-[#13538a] focus:border-[#13538a]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="uhid">UHID</Label>
+                <Input
+                  id="uhid"
+                  value={tempUhid}
+                  onChange={(e) => setTempUhid(e.target.value)}
+                  className="border border-[#13538a]/30 focus:ring-2 focus:ring-[#13538a] focus:border-[#13538a]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone</Label>
+                <Input
+                  id="phone"
+                  value={tempPhone}
+                  onChange={(e) => setTempPhone(e.target.value)}
+                  className="border border-[#13538a]/30 focus:ring-2 focus:ring-[#13538a] focus:border-[#13538a]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="secondaryPhone">Secondary Phone</Label>
+                <Input
+                  id="secondaryPhone"
+                  value={tempSecondaryPhone}
+                  onChange={(e) => setTempSecondaryPhone(e.target.value)}
+                  className="border border-[#13538a]/30 focus:ring-2 focus:ring-[#13538a] focus:border-[#13538a]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="doctorName">Doctor Name</Label>
+                <Input
+                  id="doctorName"
+                  value={tempDoctorName}
+                  onChange={(e) => setTempDoctorName(e.target.value)}
+                  className="border border-[#13538a]/30 focus:ring-2 focus:ring-[#13538a] focus:border-[#13538a]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="department">Department</Label>
+                <Input
+                  id="department"
+                  value={tempDepartment}
+                  onChange={(e) => setTempDepartment(e.target.value)}
+                  className="border border-[#13538a]/30 focus:ring-2 focus:ring-[#13538a] focus:border-[#13538a]"
+                />
+              </div>
+            </div>
+          </div>
+
+          <DrawerFooter>
+            <div className="flex gap-3 w-full">
+              <DrawerClose asChild>
+                <Button
+                  variant="outline"
+                  className="flex-1 rounded-full shadow-md hover:shadow-lg transition-all"
+                >
+                  Cancel
+                </Button>
+              </DrawerClose>
+              <Button
+                onClick={handleSave}
+                className="flex-1 rounded-full bg-gradient-to-r from-[#13538a] to-[#3f51b5] hover:from-[#0f4470] hover:to-[#303f9f] text-white shadow-lg hover:shadow-xl transition-all transform hover:scale-105"
+              >
+                Save Changes
+              </Button>
+            </div>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+    </>
+  );
+}

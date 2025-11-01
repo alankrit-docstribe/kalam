@@ -1,5 +1,6 @@
 import type {
   User,
+  LoginUser,
   UserSession,
   LoginResponse,
   AuthToken,
@@ -48,6 +49,7 @@ export const mockAuthToken: AuthToken = {
   refresh_token: "mock-refresh-token-xyz789",
   token_type: "Bearer",
   expires_in: 3600, // 1 hour
+  user_id: "mock-user-id-123",
 };
 
 /**
@@ -58,6 +60,7 @@ export const mockExpiredToken: AuthToken = {
   refresh_token: "mock-refresh-token-xyz789",
   token_type: "Bearer",
   expires_in: 0, // Expired
+  user_id: "mock-user-id-123",
 };
 
 /**
@@ -151,13 +154,32 @@ export const mockUserSession: UserSession = {
 };
 
 /**
+ * Mock login user (subset of User for login responses)
+ */
+export const mockLoginUser: LoginUser = {
+  id: "test-user-123",
+  email: "test@example.com",
+  first_name: "Test",
+  last_name: "User",
+  role: "admin",
+  is_active: true,
+  permissions: [
+    "analytics_view",
+    "patients_view",
+    "settings_view",
+    "tasks_view",
+    "upload_page",
+  ],
+};
+
+/**
  * Mock successful login response
  */
 export const mockLoginResponse: LoginResponse = {
   success: true,
   message: "Login successful",
   data: {
-    user: mockUser,
+    user: mockLoginUser,
     token: mockAuthToken,
     last_login: "2025-01-01T00:00:00Z",
     login_count: 42,

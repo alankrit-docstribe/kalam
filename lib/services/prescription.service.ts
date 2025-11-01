@@ -262,13 +262,19 @@ export async function uploadPrescription(
       ],
     };
 
+    console.log("[Prescription Upload] workflowCode parameter:", workflowCode);
+    console.log("[Prescription Upload] workflowCode is truthy?", !!workflowCode);
+
     if (workflowCode) {
       confirmPayload.workflow_code = workflowCode;
+      console.log("[Prescription Upload] Added workflow_code to payload:", workflowCode);
+    } else {
+      console.warn("[Prescription Upload] No workflow_code provided - will not be sent!");
     }
 
     console.log(
-      "[Prescription Upload] Confirming upload with payload:",
-      confirmPayload
+      "[Prescription Upload] Final confirm payload:",
+      JSON.stringify(confirmPayload, null, 2)
     );
 
     const confirmRes = await fetchWithAuth(

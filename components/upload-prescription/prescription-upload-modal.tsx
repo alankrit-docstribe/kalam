@@ -66,6 +66,11 @@ export function PrescriptionUploadModal({
   onUploadSuccess,
 }: PrescriptionUploadModalProps) {
   const { user } = useAuth();
+
+  // Debug: Log user object to see what workflows we have
+  console.log("[Upload Modal] user object:", user);
+  console.log("[Upload Modal] user.workflows:", user?.workflows);
+
   const fallbackFields = useMemo<WorkflowFormField[]>(
     () => [
       {
@@ -79,22 +84,40 @@ export function PrescriptionUploadModal({
   );
   const dynamicFields = user?.upload_form_fields?.form_fields ?? [];
   const rawWorkflows = user?.workflows ?? [];
-  const uploadWorkflow = useMemo(
-    () =>
-      rawWorkflows.find(
-        (workflow) =>
-          workflow.workflow_entity_type?.toUpperCase() === "UPLOAD"
-      ),
-    [rawWorkflows]
+
+  console.log("[Upload Modal] rawWorkflows:", rawWorkflows);
+  console.log("[Upload Modal] rawWorkflows length:", rawWorkflows.length);
+  console.log(
+    "[Upload Modal] rawWorkflows details:",
+    JSON.stringify(rawWorkflows, null, 2)
   );
-  const patientWorkflow = useMemo(
-    () =>
-      rawWorkflows.find(
-        (workflow) =>
-          workflow.workflow_entity_type?.toUpperCase() === "PATIENT"
-      ),
-    [rawWorkflows]
-  );
+
+  const uploadWorkflow = useMemo(() => {
+    console.log(
+      "[Upload Modal] Looking for UPLOAD workflow in:",
+      rawWorkflows.map((w) => ({
+        name: w.workflow_name,
+        entity_type: w.workflow_entity_type,
+        code: w.workflow_code,
+      }))
+    );
+    return rawWorkflows.find(
+      (workflow) => workflow.workflow_entity_type?.toUpperCase() === "UPLOAD"
+    );
+  }, [rawWorkflows]);
+  const patientWorkflow = useMemo(() => {
+    console.log(
+      "[Upload Modal] Looking for PATIENT workflow in:",
+      rawWorkflows.map((w) => ({
+        name: w.workflow_name,
+        entity_type: w.workflow_entity_type,
+        code: w.workflow_code,
+      }))
+    );
+    return rawWorkflows.find(
+      (workflow) => workflow.workflow_entity_type?.toUpperCase() === "PATIENT"
+    );
+  }, [rawWorkflows]);
   const formSchema = useMemo<WorkflowFormField[]>(() => {
     return dynamicFields.length > 0 ? dynamicFields : fallbackFields;
   }, [dynamicFields, fallbackFields]);
@@ -143,12 +166,10 @@ export function PrescriptionUploadModal({
       setUploadStatus({ type: null, message: "" });
       setFieldErrors({});
       setFormValues(initialFormValues);
-      setWorkflowError("");
     } else {
       setAttachedFiles([]);
     }
   }, [isOpen, initialFormValues]);
-
 
   const handleDrawerOpenChange = (open: boolean) => {
     if (!open) {
@@ -225,6 +246,13 @@ export function PrescriptionUploadModal({
       return;
     }
 
+    // Debug workflow codes
+    console.log("[Upload Modal] Workflow codes:", {
+      uploadWorkflow: uploadWorkflow?.workflow_code,
+      patientWorkflow: patientWorkflow?.workflow_code,
+      allWorkflows: rawWorkflows,
+    });
+
     const errors: Record<string, string> = {};
     const normalizedForm: Record<string, any> = {};
 
@@ -267,10 +295,11 @@ export function PrescriptionUploadModal({
     setUploadStatus({ type: null, message: "" });
 
     try {
+      // Use UPLOAD workflow for prescription uploads (not PATIENT workflow)
       await uploadPrescription(
         attachedFiles,
         normalizedForm,
-        patientWorkflow?.workflow_code
+        uploadWorkflow?.workflow_code
       );
 
       setUploadStatus({
@@ -311,10 +340,7 @@ export function PrescriptionUploadModal({
 
   const smartTitle = (raw?: string) => {
     if (!raw) return "";
-    const normalized = raw
-      .replace(/[_-]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    const normalized = raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
     if (!normalized) return "";
     return normalized
       .split(" ")
@@ -468,23 +494,6 @@ export function PrescriptionUploadModal({
               </div>
             )}
 
-            {(uploadWorkflow || patientWorkflow) && (
-              <div className="rounded-lg border border-[#103a6d]/15 bg-[#f1f6ff] px-4 py-3 text-sm text-[#103a6d]">
-                {uploadWorkflow?.workflow_name && (
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">Upload Workflow</span>
-                    <span>{smartTitle(uploadWorkflow.workflow_name ?? uploadWorkflow.workflow_code ?? "Upload Workflow")}</span>
-                  </div>
-                )}
-                {patientWorkflow?.workflow_name && (
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">Patient Workflow</span>
-                    <span>{smartTitle(patientWorkflow.workflow_name ?? patientWorkflow.workflow_code ?? "Patient Workflow")}</span>
-                  </div>
-                )}
-              </div>
-            )}
-
             {uploadStatus.type === "error" && (
               <div className="border border-red-200 bg-red-50 text-red-800 rounded-lg p-4 flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 mt-0.5" />
@@ -574,7 +583,7 @@ export function PrescriptionUploadModal({
                 </div>
               )}
 
-                            {formSchema.map((field) => {
+              {formSchema.map((field) => {
                 const value = formValues[field.field_key] ?? "";
                 const error = fieldErrors[field.field_key];
                 const inputId = `upload-field-${field.field_key}`;
@@ -632,10 +641,3 @@ export function PrescriptionUploadModal({
     </Drawer>
   );
 }
-
-
-
-
-
-
-

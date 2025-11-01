@@ -51,6 +51,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 .filter(([, value]) => value === true)
                 .map(([key]) => key);
           const workflows = session.workflows ?? session.workflows_enabled ?? [];
+          console.log('[checkAuth] Extracted workflows:', workflows);
+          console.log('[checkAuth] Workflows details:', JSON.stringify(workflows, null, 2));
+
           const verificationFields = configData?.verification_fields ?? null;
           const uploadFormFields = configData?.upload_form_fields ?? null;
           const client = session.client ?? configData?.client ?? "";
@@ -68,6 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           };
 
           console.log('Auth Context - userSession:', userSession);
+          console.log('Auth Context - userSession.workflows:', userSession.workflows);
           console.log('Auth Context - userSession.permissions length:', userSession.permissions.length);
 
           setUser(userSession);
@@ -123,7 +127,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const result = await response.json();
 
+      
+
       const loginData = result.data ?? {};
+      console.log("login data", loginData)
       const permissions = Array.isArray(loginData.permissions)
         ? loginData.permissions
         : [];
@@ -135,6 +142,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .map(([key]) => key);
       const workflows =
         loginData.workflows ?? loginData.workflows_enabled ?? [];
+      console.log("workflows", workflows);
+      console.log("workflows details:", JSON.stringify(workflows, null, 2));
       const verificationFields =
         configData?.verification_fields ?? null;
       const uploadFormFields =

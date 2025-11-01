@@ -62,9 +62,9 @@ export async function POST(request: Request) {
       });
       return NextResponse.json(
         {
+          ...data,
           success: false,
           error: data.message || "Login failed",
-          ...data,
         },
         { status: response.status }
       );
@@ -76,6 +76,10 @@ export async function POST(request: Request) {
     const { access_token, refresh_token, expires_in } = data.data.token;
 
     const config = data.data.config_data;
+
+    // Debug: Log what backend returns
+    console.log("[/api/login] Backend data.data:", JSON.stringify(data.data, null, 2));
+    console.log("[/api/login] Workflows from backend:", data.data.workflows);
 
     const featureFlags = Object.entries(config?.feature_flags || {})
       .filter(([, value]) => value === true)

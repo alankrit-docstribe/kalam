@@ -72,7 +72,7 @@ export default function TaskFilters({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-[200px]">
-              {categories.map((c) => (
+              {categories.map((c: Category) => (
                 <DropdownMenuItem
                   key={c.value}
                   onClick={() => handleCategoryValue(c.value)}
@@ -108,7 +108,7 @@ export default function TaskFilters({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-[200px]">
-              {statuses.map((s) => (
+              {statuses.map((s: Status) => (
                 <DropdownMenuItem
                   key={s.value}
                   onClick={() => handleStatusValue(s.value)}

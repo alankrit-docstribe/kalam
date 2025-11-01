@@ -254,7 +254,7 @@ export function PrescriptionUploadModal({
     });
 
     const errors: Record<string, string> = {};
-    const normalizedForm: Record<string, any> = {};
+    const normalizedForm: Record<string, string | number> = {};
 
     formSchema.forEach((field) => {
       const rawValue = formValues[field.field_key] ?? "";

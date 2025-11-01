@@ -1,3 +1,5 @@
+"use client"
+
 import { useState } from "react";
 import { Calendar as CalendarIcon, Clock, ArrowLeft } from "lucide-react";
 import {

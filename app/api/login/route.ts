@@ -92,7 +92,7 @@ export async function POST(request: Request) {
           user: data.data.user,
           permissions: data.data.permissions ?? [],
           client: config?.client ?? "",
-          centers: [],
+          centers: data.data.centers ?? [],
           feature_flags: featureFlags,
           workflows: data.data.workflows ?? [],
           config_data: config ?? null,

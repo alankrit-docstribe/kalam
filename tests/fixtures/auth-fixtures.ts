@@ -177,18 +177,19 @@ export const mockFailedLoginResponse = {
 };
 
 /**
- * Mock session response
+ * Mock session response (matching new auth/me structure)
  */
 export const mockSessionResponse = {
   success: true,
-  user: {
+  message: "User info retrieved",
+  data: {
     user: mockUser,
     permissions: mockPermissions,
-    client: mockLoginConfigData.client,
-    centers: mockCenters,
-    feature_flags: mockFeatureFlags,
-    workflows: mockWorkflows,
+    last_login: "2025-11-01T08:30:07.852617",
+    login_count: 237,
     config_data: mockLoginConfigData,
+    workflows: mockWorkflows,
+    centers: mockCenters,
   },
 };
 

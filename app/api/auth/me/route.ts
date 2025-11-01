@@ -36,41 +36,52 @@ export async function GET() {
       );
     }
 
-    const userData = await response.json();
-    const config = userData.config_data || {};
+    const backendResponse = await response.json();
 
     // Debug: Log what backend returns
-    console.log("[/api/auth/me] Backend userData:", JSON.stringify(userData, null, 2));
-    console.log("[/api/auth/me] Workflows from backend:", userData.workflows);
+    console.log("[/api/auth/me] Backend response:", JSON.stringify(backendResponse, null, 2));
 
-    const featureFlags = Object.entries(config?.feature_flags || {})
-      .filter(([, value]) => value === true)
-      .map(([key]) => key);
+    // New structure: backend returns { success, message, data: { user, token, permissions, config_data, workflows } }
+    if (backendResponse.success && backendResponse.data) {
+      const { user, permissions, config_data, workflows } = backendResponse.data;
 
-    return NextResponse.json(
-      {
-        success: true,
-        user: {
-          user: {
-            id: userData.id,
-            email: userData.email,
-            first_name: userData.first_name,
-            last_name: userData.last_name,
-            role: userData.role,
-            is_active: userData.is_active,
-            phone: userData.phone,
-            last_login: userData.last_login,
-            login_count: userData.login_count,
+      const featureFlags = Object.entries(config_data?.feature_flags || {})
+        .filter(([, value]) => value === true)
+        .map(([key]) => key);
+
+      console.log("[/api/auth/me] Workflows from backend:", workflows);
+
+      return NextResponse.json(
+        {
+          success: true,
+          data: {
+            user: {
+              id: user.id,
+              email: user.email,
+              first_name: user.first_name,
+              last_name: user.last_name,
+              role: user.role,
+              is_active: user.is_active,
+              phone: user.phone,
+              last_login: backendResponse.data.last_login,
+              login_count: backendResponse.data.login_count,
+            },
+            permissions: permissions || [],
+            client: config_data?.client || "",
+            centers: backendResponse.data.centers || [],
+            feature_flags: featureFlags,
+            workflows: workflows || [],
+            config_data: config_data ?? null,
           },
-          permissions: userData.permissions || [],
-          client: config?.client || "",
-          centers: userData.centers || [],
-          feature_flags: featureFlags,
-          workflows: userData.workflows || [],
-          config_data: config ?? null,
         },
-      },
-      { status: 200 }
+        { status: 200 }
+      );
+    }
+
+    // Fallback for unexpected response structure
+    return NextResponse.json(
+      { success: false, error: "Invalid response from backend" },
+      { status: 500 }
     );
   } catch (error) {
     console.error("Session check error:", error);

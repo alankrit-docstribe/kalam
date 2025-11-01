@@ -35,32 +35,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.log('Auth Context - Response status:', response.status, response.ok);
 
       if (response.ok) {
-        const data = await response.json();
+        const result = await response.json();
 
-        console.log('Auth Context - checkAuth response:', data);
-        console.log('Auth Context - data.user:', data.user);
+        console.log('Auth Context - checkAuth response:', result);
 
-        const session = data.user;
+        // New structure: data contains user, permissions, config_data, workflows directly
+        if (result.success && result.data?.user) {
+          const { user, permissions = [], config_data, workflows = [] } = result.data;
 
-        if (session?.user) {
-          const configData = session.config_data ?? null;
-          const permissions = session.permissions ?? [];
-          const featureFlags = Array.isArray(session.feature_flags)
-            ? session.feature_flags
+          const configData = config_data ?? null;
+          const featureFlags = Array.isArray(result.data.feature_flags)
+            ? result.data.feature_flags
             : Object.entries(configData?.feature_flags ?? {})
                 .filter(([, value]) => value === true)
                 .map(([key]) => key);
-          const workflows = session.workflows ?? session.workflows_enabled ?? [];
+
           console.log('[checkAuth] Extracted workflows:', workflows);
           console.log('[checkAuth] Workflows details:', JSON.stringify(workflows, null, 2));
 
           const verificationFields = configData?.verification_fields ?? null;
           const uploadFormFields = configData?.upload_form_fields ?? null;
-          const client = session.client ?? configData?.client ?? "";
-          const centers = session.centers ?? [];
+          const client = configData?.client ?? "";
+          const centers = result.data.centers ?? [];
 
           const userSession: UserSession = {
-            user: session.user,
+            user,
             permissions,
             client,
             centers,

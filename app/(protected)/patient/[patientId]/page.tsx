@@ -1,4 +1,4 @@
-import PatientProfile from "@/components/patient/v1/patient-profile";
+import { PatientProfileV2Wrapper } from "@/components/patient/v2/PatientProfileV2Wrapper";
 
 interface PatientPageProps {
   params: Promise<{
@@ -9,5 +9,5 @@ interface PatientPageProps {
 export default async function PatientPage({ params }: PatientPageProps) {
   const { patientId } = await params;
 
-  return <PatientProfile patientId={patientId} />;
+  return <PatientProfileV2Wrapper patientId={patientId} />;
 }

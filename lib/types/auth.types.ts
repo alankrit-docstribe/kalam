@@ -131,6 +131,23 @@ export interface LoginResponse {
     permissions: string[];
     config_data: LoginConfigData;
     workflows?: Workflow[];
+    centers?: string[];
+  };
+}
+
+// Auth/me response (new structure matching backend)
+export interface AuthMeResponse {
+  success: boolean;
+  message?: string;
+  data: {
+    user: User | LoginUser;
+    token?: AuthToken;
+    last_login?: string;
+    login_count?: number;
+    permissions: string[];
+    config_data: LoginConfigData;
+    workflows: Workflow[];
+    centers?: string[];
   };
 }
 

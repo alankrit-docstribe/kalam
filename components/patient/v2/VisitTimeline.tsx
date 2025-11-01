@@ -1,6 +1,14 @@
+"use client"
+
+import { useMemo } from "react";
 import { Calendar, Zap, Syringe, Stethoscope, ClipboardList, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { Patient } from "@/lib/types/patient.types";
+
+interface VisitTimelineProps {
+  patient: Patient;
+}
 
 interface TimelineTask {
   id: number;
@@ -131,7 +139,81 @@ const timelineData: TimelineEntry[] = [
   }
 ];
 
-export function VisitTimeline() {
+export function VisitTimeline({ patient }: VisitTimelineProps) {
+  // Transform patient visits to timeline format
+  const timelineData = useMemo((): TimelineEntry[] => {
+    return patient.visits?.map((visit) => {
+      // Get tasks for this visit from task_actions
+      const visitTasks = patient.task_actions?.filter(
+        (action) => action.visit_id === visit.visit_id
+      ) || [];
+
+      const tasks: TimelineTask[] = visitTasks.map((action, idx) => {
+        // Determine icon based on action type
+        let icon = ClipboardList;
+        let iconColor = "text-cyan-600";
+        let iconBgColor = "bg-cyan-100";
+
+        if (action.action_type?.toLowerCase().includes("radiation")) {
+          icon = Zap;
+          iconColor = "text-purple-600";
+          iconBgColor = "bg-purple-100";
+        } else if (action.action_type?.toLowerCase().includes("chemo")) {
+          icon = Syringe;
+          iconColor = "text-blue-600";
+          iconBgColor = "bg-blue-100";
+        } else if (action.action_type?.toLowerCase().includes("doctor") || action.action_type?.toLowerCase().includes("review")) {
+          icon = Stethoscope;
+          iconColor = "text-green-600";
+          iconBgColor = "bg-green-100";
+        }
+
+        // Determine status color
+        let statusColor = "bg-yellow-100 text-yellow-700 border-yellow-300";
+        let status: "Pending" | "Booked" | "Completed" = "Pending";
+
+        if (action.status?.toLowerCase().includes("completed")) {
+          status = "Completed";
+          statusColor = "bg-green-100 text-green-700 border-green-300";
+        } else if (action.status?.toLowerCase().includes("scheduled") || action.status?.toLowerCase().includes("booked")) {
+          status = "Booked";
+          statusColor = "bg-blue-100 text-blue-700 border-blue-300";
+        }
+
+        return {
+          id: idx,
+          name: action.title || action.description || "Untitled Task",
+          icon,
+          iconColor,
+          iconBgColor,
+          status,
+          statusColor,
+          additionalInfo: action.due_date
+            ? new Date(action.due_date).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })
+            : undefined,
+        };
+      });
+
+      return {
+        date: visit.visit_info?.visit_date
+          ? new Date(visit.visit_info.visit_date).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })
+          : "N/A",
+        doctor: visit.visit_info?.doctor_name || "Unknown Doctor",
+        department: visit.visit_info?.department || "Unknown Department",
+        tasksCreated: tasks.length,
+        tasks,
+      };
+    }) || [];
+  }, [patient.visits, patient.task_actions]);
+
   return (
     <div className="p-3 md:p-6 space-y-4 md:space-y-6">
       {timelineData.map((entry, index) => (

@@ -1,4 +1,6 @@
-import { useState } from "react";
+"use client"
+
+import { useState, useMemo } from "react";
 import { Zap, Syringe, Stethoscope, ClipboardList, RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -13,6 +15,11 @@ import { BillDrawer } from "./BillDrawer";
 import { DeclinedDrawer } from "./DeclinedDrawer";
 import { NegativeFeedbackDrawer } from "./NegativeFeedbackDrawer";
 import { TaskActionDrawer } from "./TaskActionDrawer";
+import type { Patient } from "@/lib/types/patient.types";
+
+interface TasksViewProps {
+  patient: Patient;
+}
 
 interface Task {
   id: number;
@@ -109,13 +116,66 @@ const taskCategories: TaskCategory[] = [
   },
 ];
 
-export function TasksView() {
+export function TasksView({ patient }: TasksViewProps) {
   const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
   const [billDrawerOpen, setBillDrawerOpen] = useState(false);
   const [declinedDrawerOpen, setDeclinedDrawerOpen] = useState(false);
   const [negativeFeedbackDrawerOpen, setNegativeFeedbackDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<{ title: string } | null>(null);
+
+  // Transform patient task_actions to taskCategories format
+  const taskCategories = useMemo((): TaskCategory[] => {
+    // Group tasks by action_type or workflow_type
+    const categories = new Map<string, TaskCategory>();
+
+    patient.task_actions?.forEach((action) => {
+      const categoryKey = action.action_type || action.workflow_type || "other";
+
+      if (!categories.has(categoryKey)) {
+        // Determine icon and styling based on category
+        let icon = ClipboardList;
+        let iconBgColor = "bg-gray-100";
+        let borderColor = "border-l-gray-500";
+
+        if (categoryKey.toLowerCase().includes("radiation")) {
+          icon = Zap;
+          iconBgColor = "bg-purple-100";
+          borderColor = "border-l-purple-500";
+        } else if (categoryKey.toLowerCase().includes("chemo")) {
+          icon = Syringe;
+          iconBgColor = "bg-blue-100";
+          borderColor = "border-l-blue-500";
+        } else if (categoryKey.toLowerCase().includes("doctor") || categoryKey.toLowerCase().includes("review")) {
+          icon = Stethoscope;
+          iconBgColor = "bg-green-100";
+          borderColor = "border-l-green-500";
+        }
+
+        categories.set(categoryKey, {
+          id: categoryKey,
+          name: action.action_type || "Other Tasks",
+          count: 0,
+          frequency: "As needed",
+          icon,
+          iconBgColor,
+          borderColor,
+          tasks: [],
+        });
+      }
+
+      const category = categories.get(categoryKey)!;
+      category.count++;
+      category.tasks.push({
+        id: parseInt(action.action_id) || 0,
+        title: action.title || action.description || "Untitled Task",
+        status: action.status || "Not scheduled",
+        actionText: "Click to schedule",
+      });
+    });
+
+    return Array.from(categories.values());
+  }, [patient.task_actions]);
 
   const handleTaskClick = (taskTitle: string) => {
     setSelectedTask({ title: taskTitle });

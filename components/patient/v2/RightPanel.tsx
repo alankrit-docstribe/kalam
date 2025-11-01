@@ -1,11 +1,18 @@
+"use client"
+
 import { useState } from "react";
 import { Calendar } from "lucide-react";
 import { PrescriptionViewer } from "./PrescriptionViewer";
 import { TasksView } from "./TasksView";
 import { CalendarView } from "./CalendarView";
 import { VisitTimeline } from "./VisitTimeline";
+import type { Patient } from "@/lib/types/patient.types";
 
-export function RightPanel() {
+interface RightPanelProps {
+  patient: Patient;
+}
+
+export function RightPanel({ patient }: RightPanelProps) {
   const [activeTab, setActiveTab] = useState("tasks");
   const [calendarOpen, setCalendarOpen] = useState(false);
 
@@ -61,18 +68,18 @@ export function RightPanel() {
 
       {/* Tab Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {activeTab === "prescription" && <PrescriptionViewer />}
-        
-        {activeTab === "tasks" && <TasksView />}
-        
-        {activeTab === "visit-timeline" && <VisitTimeline />}
-        
+        {activeTab === "prescription" && <PrescriptionViewer patient={patient} />}
+
+        {activeTab === "tasks" && <TasksView patient={patient} />}
+
+        {activeTab === "visit-timeline" && <VisitTimeline patient={patient} />}
+
         {activeTab === "call-history" && (
           <div className="flex items-center justify-center h-96 text-slate-500 p-6">
             Call History content will go here
           </div>
         )}
-        
+
         {activeTab === "escalation-details" && (
           <div className="flex items-center justify-center h-96 text-slate-500 p-6">
             Escalation Details content will go here

@@ -1,7 +1,9 @@
+"use client"
+
 import { Badge } from "@/components/ui/badge";
 import { Copy, Edit, X } from "lucide-react";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Drawer,
   DrawerClose,
@@ -14,26 +16,73 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { Patient } from "@/lib/types/patient.types";
 
 interface LeftPanelProps {
+  patient: Patient;
   isMobile?: boolean;
 }
 
-export function LeftPanel({ isMobile = false }: LeftPanelProps) {
+export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  
-  // Patient details state
-  const [age, setAge] = useState("45");
-  const [gender, setGender] = useState("Male");
-  const [uhid, setUhid] = useState("UH12345");
-  const [phone, setPhone] = useState("+91 98765 43210");
-  const [secondaryPhone, setSecondaryPhone] = useState("+91 87654 32109");
-  const [doctorName, setDoctorName] = useState("Dr. Sarah Johnson");
-  const [department, setDepartment] = useState("Cardiology");
-  const [lastVisit, setLastVisit] = useState("Oct 15, 2025");
-  const [followUpDate, setFollowUpDate] = useState("Nov 20, 2025");
-  const [uploadedBy, setUploadedBy] = useState("Admin Staff");
-  const [assignedTo, setAssignedTo] = useState("Dr. Sarah Johnson");
+
+  // Patient details state - initialize from API data
+  const [age, setAge] = useState(patient.phi.age || "N/A");
+  const [gender, setGender] = useState(patient.phi.gender || "N/A");
+  const [uhid, setUhid] = useState(patient.uhid || "N/A");
+  const [phone, setPhone] = useState(patient.phi.phone || "N/A");
+  const [secondaryPhone, setSecondaryPhone] = useState("N/A"); // TODO: Add to API if available
+  const [doctorName, setDoctorName] = useState(patient.last_visit?.doctor_name || "N/A");
+  const [department, setDepartment] = useState(patient.last_visit?.department || "N/A");
+  const [lastVisit, setLastVisit] = useState(
+    patient.last_visit?.visit_date
+      ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "N/A"
+  );
+  const [followUpDate, setFollowUpDate] = useState(
+    patient.follow_up_date
+      ? new Date(patient.follow_up_date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "N/A"
+  );
+  const [uploadedBy, setUploadedBy] = useState("N/A"); // TODO: Add to API if available
+  const [assignedTo, setAssignedTo] = useState(patient.last_visit?.doctor_name || "N/A");
+
+  // Update state when patient prop changes
+  useEffect(() => {
+    setAge(patient.phi.age || "N/A");
+    setGender(patient.phi.gender || "N/A");
+    setUhid(patient.uhid || "N/A");
+    setPhone(patient.phi.phone || "N/A");
+    setDoctorName(patient.last_visit?.doctor_name || "N/A");
+    setDepartment(patient.last_visit?.department || "N/A");
+    setLastVisit(
+      patient.last_visit?.visit_date
+        ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "N/A"
+    );
+    setFollowUpDate(
+      patient.follow_up_date
+        ? new Date(patient.follow_up_date).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "N/A"
+    );
+    setAssignedTo(patient.last_visit?.doctor_name || "N/A");
+  }, [patient]);
 
   // Temporary state for drawer editing
   const [tempAge, setTempAge] = useState(age);

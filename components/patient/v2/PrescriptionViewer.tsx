@@ -1,15 +1,16 @@
-import { useState, useRef } from "react";
-import { 
-  ZoomIn, 
-  ZoomOut, 
-  Download, 
-  Printer, 
-  RotateCw, 
+"use client"
+
+import { useState, useRef, useMemo } from "react";
+import {
+  ZoomIn,
+  ZoomOut,
+  Download,
+  Printer,
+  RotateCw,
   RotateCcw,
   ChevronLeft,
   ChevronRight,
   Grid3x3,
-  ChevronDown,
   RotateCcw as ResetIcon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,67 +23,63 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { Patient } from "@/lib/types/patient.types";
 
-interface Prescription {
-  id: number;
-  url: string;
-  name: string;
-  date: string;
-  visitId: number;
+interface PrescriptionViewerProps {
+  patient: Patient;
 }
 
-interface Visit {
-  id: number;
-  name: string;
-  date: string;
-}
+export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
+  // Transform patient visits data to local format
+  const visits = useMemo(() => {
+    return patient.visits?.map((visit, index) => ({
+      id: index,
+      visit_id: visit.visit_id,
+      name: visit.visit_info?.doctor_name || `Visit ${index + 1}`,
+      date: visit.visit_info?.visit_date
+        ? new Date(visit.visit_info.visit_date).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "N/A",
+    })) || [];
+  }, [patient.visits]);
 
-const visits: Visit[] = [
-  { id: 1, name: "General Checkup", date: "Oct 25, 2024" },
-  { id: 2, name: "Follow-up Visit", date: "Oct 20, 2024" },
-  { id: 3, name: "Cardiology Consultation", date: "Oct 15, 2024" },
-];
+  // Transform prescription images from all visits
+  const allPrescriptions = useMemo(() => {
+    const prescriptions: Array<{
+      id: string;
+      visitIndex: number;
+      url: string;
+      name: string;
+      date: string;
+    }> = [];
 
-const allPrescriptions: Prescription[] = [
-  {
-    id: 1,
-    visitId: 1,
-    url: "https://images.unsplash.com/photo-1690306816872-91063f6de36b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtZWRpY2FsJTIwcHJlc2NyaXB0aW9uJTIwZG9jdW1lbnR8ZW58MXx8fHwxNzYxODI2NzcxfDA&ixlib=rb-4.1.0&q=80&w=1080",
-    name: "Prescription - General Checkup",
-    date: "Oct 25, 2024"
-  },
-  {
-    id: 2,
-    visitId: 1,
-    url: "https://images.unsplash.com/photo-1621863367744-7363895606b9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtZWRpY2FsJTIwcmVwb3J0JTIwcGFwZXJ8ZW58MXx8fHwxNzYxODI2NzcxfDA&ixlib=rb-4.1.0&q=80&w=1080",
-    name: "Lab Report - General Checkup",
-    date: "Oct 25, 2024"
-  },
-  {
-    id: 3,
-    visitId: 2,
-    url: "https://images.unsplash.com/photo-1758691462814-485c3672e447?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkb2N0b3IlMjBwcmVzY3JpcHRpb24lMjBmb3JtfGVufDF8fHx8MTc2MTgyNjc3MXww&ixlib=rb-4.1.0&q=80&w=1080",
-    name: "Follow-up Prescription",
-    date: "Oct 20, 2024"
-  },
-  {
-    id: 4,
-    visitId: 3,
-    url: "https://images.unsplash.com/photo-1690306816872-91063f6de36b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtZWRpY2FsJTIwcHJlc2NyaXB0aW9uJTIwZG9jdW1lbnR8ZW58MXx8fHwxNzYxODI2NzcxfDA&ixlib=rb-4.1.0&q=80&w=1080",
-    name: "Cardiology Prescription",
-    date: "Oct 15, 2024"
-  },
-  {
-    id: 5,
-    visitId: 3,
-    url: "https://images.unsplash.com/photo-1621863367744-7363895606b9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtZWRpY2FsJTIwcmVwb3J0JTIwcGFwZXJ8ZW58MXx8fHwxNzYxODI2NzcxfDA&ixlib=rb-4.1.0&q=80&w=1080",
-    name: "ECG Report - Cardiology",
-    date: "Oct 15, 2024"
-  },
-];
+    patient.visits?.forEach((visit, visitIndex) => {
+      visit.prescription_images?.forEach((prescImage, imgIndex) => {
+        prescImage.image_urls?.forEach((url, urlIndex) => {
+          prescriptions.push({
+            id: `${visit.visit_id}-${prescImage.prescription_id}-${urlIndex}`,
+            visitIndex,
+            url,
+            name: `Prescription ${imgIndex + 1}`,
+            date: visit.visit_info?.visit_date
+              ? new Date(visit.visit_info.visit_date).toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                })
+              : "N/A",
+          });
+        });
+      });
+    });
 
-export function PrescriptionViewer() {
-  const [selectedVisit, setSelectedVisit] = useState<number>(1);
+    return prescriptions;
+  }, [patient.visits]);
+
+  const [selectedVisit, setSelectedVisit] = useState<number>(0);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -94,9 +91,21 @@ export function PrescriptionViewer() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Filter prescriptions by selected visit
-  const prescriptions = allPrescriptions.filter(p => p.visitId === selectedVisit);
+  const prescriptions = allPrescriptions.filter(p => p.visitIndex === selectedVisit);
   const currentPrescription = prescriptions[currentIndex];
-  const currentVisit = visits.find(v => v.id === selectedVisit);
+  const currentVisit = visits[selectedVisit];
+
+  // Handle empty state
+  if (!visits.length || !allPrescriptions.length) {
+    return (
+      <div className="flex items-center justify-center h-96 text-slate-500 p-6">
+        <div className="text-center">
+          <p className="text-lg font-medium mb-2">No Prescriptions Available</p>
+          <p className="text-sm">There are no prescription images for this patient yet.</p>
+        </div>
+      </div>
+    );
+  }
 
   const handleZoomIn = () => {
     setZoom((prev) => Math.min(prev + 0.25, 3));

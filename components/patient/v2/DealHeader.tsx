@@ -1,27 +1,60 @@
+"use client"
+
 import * as React from "react";
 import { Copy, Menu, Heart, Zap, Radiation, Droplet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { EditableFieldPopover } from "./EditableFieldPopover";
 import { Button } from "@/components/ui/button";
+import type { Patient } from "@/lib/types/patient.types";
 
 interface DealHeaderProps {
+  patient: Patient;
   onMobileMenuToggle?: () => void;
 }
 
-export function DealHeader({ onMobileMenuToggle }: DealHeaderProps) {
+export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
+  // Initialize patient data from API
   const [patientData, setPatientData] = React.useState({
-    name: "Kshitiz Srivastava",
-    ipPotential: "IP Potential",
-    riskLevel: "High Risk",
-    age: "32",
-    gender: "Male",
-    uhid: "UH2025-78356",
-    number: "78356735673",
-    doctor: "Dr. Sharma",
-    lastVisit: "Oct 15, 2025",
-    lastVisitDate: "2025-10-15",
+    name: patient.phi.name || "Unknown",
+    ipPotential: "IP Potential", // TODO: Map from patient.operational_snapshot or flags
+    riskLevel: patient.clinical_summary?.risk_stratification?.risk_category || "Unknown",
+    age: patient.phi.age || "N/A",
+    gender: patient.phi.gender || "N/A",
+    uhid: patient.uhid || "N/A",
+    number: patient.phi.phone || "N/A",
+    doctor: patient.last_visit?.doctor_name || "N/A",
+    lastVisit: patient.last_visit?.visit_date
+      ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "N/A",
+    lastVisitDate: patient.last_visit?.visit_date || "",
   });
+
+  // Update local state when patient prop changes
+  React.useEffect(() => {
+    setPatientData({
+      name: patient.phi.name || "Unknown",
+      ipPotential: "IP Potential",
+      riskLevel: patient.clinical_summary?.risk_stratification?.risk_category || "Unknown",
+      age: patient.phi.age || "N/A",
+      gender: patient.phi.gender || "N/A",
+      uhid: patient.uhid || "N/A",
+      number: patient.phi.phone || "N/A",
+      doctor: patient.last_visit?.doctor_name || "N/A",
+      lastVisit: patient.last_visit?.visit_date
+        ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "N/A",
+      lastVisitDate: patient.last_visit?.visit_date || "",
+    });
+  }, [patient]);
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);

@@ -1,3 +1,5 @@
+"use client"
+
 import { useState } from "react";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
 import {

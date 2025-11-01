@@ -494,7 +494,6 @@ export function PrescriptionUploadModal({
               </div>
             )}
 
-
             {uploadStatus.type === "error" && (
               <div className="border border-red-200 bg-red-50 text-red-800 rounded-lg p-4 flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 mt-0.5" />

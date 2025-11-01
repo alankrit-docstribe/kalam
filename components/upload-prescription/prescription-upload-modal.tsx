@@ -494,6 +494,35 @@ export function PrescriptionUploadModal({
               </div>
             )}
 
+            {(uploadWorkflow || patientWorkflow) && (
+              <div className="rounded-lg border border-[#103a6d]/15 bg-[#f1f6ff] px-4 py-3 text-sm text-[#103a6d]">
+                {uploadWorkflow?.workflow_name && (
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium">Upload Workflow</span>
+                    <span>
+                      {smartTitle(
+                        uploadWorkflow.workflow_name ??
+                          uploadWorkflow.workflow_code ??
+                          "Upload Workflow"
+                      )}
+                    </span>
+                  </div>
+                )}
+                {patientWorkflow?.workflow_name && (
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium">Patient Workflow</span>
+                    <span>
+                      {smartTitle(
+                        patientWorkflow.workflow_name ??
+                          patientWorkflow.workflow_code ??
+                          "Patient Workflow"
+                      )}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {uploadStatus.type === "error" && (
               <div className="border border-red-200 bg-red-50 text-red-800 rounded-lg p-4 flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 mt-0.5" />

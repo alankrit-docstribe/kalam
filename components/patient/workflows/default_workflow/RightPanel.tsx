@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { Calendar } from "lucide-react";
-import { PrescriptionViewer } from "./PrescriptionViewer";
-import { TasksView } from "./TasksView";
-import { CalendarView } from "./CalendarView";
-import { VisitTimeline } from "./VisitTimeline";
+import { PrescriptionViewer } from "@/components/patient/v2/PrescriptionViewer";
+import { TasksView } from "@/components/patient/v2/TasksView";
+import { CalendarView } from "@/components/patient/v2/CalendarView";
+import { VisitTimeline } from "@/components/patient/v2/VisitTimeline";
 import type { Patient } from "@/lib/types/patient.types";
 
 interface RightPanelProps {
@@ -16,12 +16,13 @@ export function RightPanel({ patient }: RightPanelProps) {
   const [activeTab, setActiveTab] = useState("tasks");
   const [calendarOpen, setCalendarOpen] = useState(false);
 
+  // Cancer workflow specific tabs
   const mainTabs = [
-    "Prescription",
-    "Tasks",
-    "Visit Timeline",
-    "Call History",
-    "Escalation Details"
+    { label: "Prescription", key: "prescription" },
+    { label: "Tasks", key: "tasks" },
+    { label: "Visit Timeline", key: "visit-timeline" },
+    { label: "Call History", key: "call-history" },
+    { label: "Escalation Details", key: "escalation-details" }
   ];
 
   return (
@@ -30,22 +31,21 @@ export function RightPanel({ patient }: RightPanelProps) {
       <div className="bg-white border-b px-2 md:px-6">
         <div className="flex items-center gap-1 overflow-x-auto md:overflow-x-visible scrollbar-hide">
           {mainTabs.map((tab) => {
-            const tabKey = tab.toLowerCase().replace(/ /g, "-");
-            const isActive = activeTab === tabKey;
+            const isActive = activeTab === tab.key;
             return (
               <button
-                key={tab}
-                onClick={() => setActiveTab(tabKey)}
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
                 className={`
                   py-3 px-2 md:px-4 text-xs md:text-sm relative transition-all duration-300 ease-out whitespace-nowrap flex-shrink-0
-                  ${isActive 
-                    ? "text-[#13538a]" 
+                  ${isActive
+                    ? "text-[#13538a]"
                     : "text-slate-600 hover:text-[#13538a] hover:bg-[#13538a]/5"
                   }
                 `}
               >
-                <span className="relative z-10">{tab}</span>
-                <div 
+                <span className="relative z-10">{tab.label}</span>
+                <div
                   className={`
                     absolute bottom-0 left-0 right-0 h-[3px] bg-[#13538a] transition-all duration-300 ease-out
                     ${isActive ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"}
@@ -57,7 +57,7 @@ export function RightPanel({ patient }: RightPanelProps) {
               </button>
             );
           })}
-          <button 
+          <button
             onClick={() => setCalendarOpen(true)}
             className="ml-auto text-slate-400 hover:text-[#13538a] transition-colors duration-200 p-1 md:p-2 rounded-lg hover:bg-[#13538a]/5 flex-shrink-0"
           >

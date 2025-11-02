@@ -155,6 +155,14 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
       'userId (final)': userId
     });
 
+    // Get workflow_code from patient's workflows (use first workflow if multiple exist)
+    const workflowCode = patient.workflows?.[0]?.workflow_code || undefined;
+    console.log('[PatientProfile] Workflow code for verification:', {
+      workflowCode,
+      hasWorkflows: !!patient.workflows,
+      workflowCount: patient.workflows?.length
+    });
+
     return (
       <VerificationScreen
         onVerify={handleVerification}
@@ -167,6 +175,7 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
         patientId={patientId}
         prescriptionId={firstPrescriptionId || undefined}
         verifiedBy={userId || undefined}
+        workflowCode={workflowCode}
       />
     );
   }

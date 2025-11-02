@@ -17,6 +17,7 @@ interface VerificationScreenProps {
   patientId?: string;
   prescriptionId?: string;
   verifiedBy?: string;
+  workflowCode?: string;
 }
 
 export function VerificationScreen({
@@ -25,7 +26,8 @@ export function VerificationScreen({
   patientData: initialPatientData,
   patientId,
   prescriptionId,
-  verifiedBy
+  verifiedBy,
+  workflowCode
 }: VerificationScreenProps) {
   const [patientData, setPatientData] = useState(initialPatientData);
   const [editingField, setEditingField] = useState<string | null>(null);
@@ -45,6 +47,7 @@ export function VerificationScreen({
       patientId,
       prescriptionId,
       verifiedBy,
+      workflowCode,
       prescriptionImagesCount: prescriptionImages.length,
       prescriptionImages,
       patientData: initialPatientData
@@ -125,17 +128,32 @@ export function VerificationScreen({
       console.log('[VerificationScreen] All params present - Making API call to verify patient');
       console.log('[VerificationScreen] API URL:', `/api/patients/${patientId}/verify`);
       try {
-        const payload = {
+        const payload: {
+          form_data: Array<{
+            age: string;
+            gender: string;
+            phone: string;
+          }>;
+          verified_by: string;
+          prescription_id: string;
+          workflow_code?: string;
+        } = {
           form_data: [
             {
               age: dataToVerify.age,
               gender: dataToVerify.gender.toUpperCase(),
-              number: dataToVerify.phone
+              phone: dataToVerify.phone
             }
           ],
           verified_by: verifiedBy,
           prescription_id: prescriptionId
         };
+
+        // Add workflow_code if provided
+        if (workflowCode) {
+          payload.workflow_code = workflowCode;
+          console.log('[VerificationScreen] Added workflow_code to payload:', workflowCode);
+        }
 
         console.log('[VerificationScreen] Sending API request with payload:', payload);
 

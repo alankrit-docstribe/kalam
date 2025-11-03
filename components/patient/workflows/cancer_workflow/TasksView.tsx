@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react";
-import { Zap, Syringe, Stethoscope, ClipboardList, RotateCcw, Trash2 } from "lucide-react";
+import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
@@ -15,6 +15,8 @@ import { BillDrawer } from "@/components/patient/v2/BillDrawer";
 import { DeclinedDrawer } from "@/components/patient/v2/DeclinedDrawer";
 import { NegativeFeedbackDrawer } from "@/components/patient/v2/NegativeFeedbackDrawer";
 import { TaskActionDrawer } from "@/components/patient/v2/TaskActionDrawer";
+import { FollowUpDrawer } from "@/components/patient/v2/FollowUpDrawer";
+import { DeleteDrawer } from "@/components/patient/v2/DeleteDrawer";
 import type { Patient, TaskAction } from "@/lib/types/patient.types";
 
 interface TasksViewProps {
@@ -88,8 +90,8 @@ function mapActionTypeToCategory(actionType: string): {
       categoryId: "doctor-review",
       categoryName: "Doctor Review",
       icon: Stethoscope,
-      iconBgColor: "bg-green-100",
-      borderColor: "border-l-green-500",
+      iconBgColor: "bg-blue-100",
+      borderColor: "border-l-blue-500",
     };
   }
 
@@ -108,8 +110,12 @@ export function TasksView({ patient }: TasksViewProps) {
   const [billDrawerOpen, setBillDrawerOpen] = useState(false);
   const [declinedDrawerOpen, setDeclinedDrawerOpen] = useState(false);
   const [negativeFeedbackDrawerOpen, setNegativeFeedbackDrawerOpen] = useState(false);
+  const [followUpDrawerOpen, setFollowUpDrawerOpen] = useState(false);
+  const [deleteDrawerOpen, setDeleteDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<{ title: string } | null>(null);
+  const [selectedTask, setSelectedTask] = useState<{ title: string; id?: string; actionId?: string } | null>(null);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [editingTaskTitle, setEditingTaskTitle] = useState("");
 
   // Transform patient task_actions into 4 cancer workflow categories
   const taskCategories = useMemo((): TaskCategory[] => {
@@ -137,8 +143,8 @@ export function TasksView({ patient }: TasksViewProps) {
         id: "doctor-review",
         name: "Doctor Review",
         icon: Stethoscope,
-        iconBgColor: "bg-green-100",
-        borderColor: "border-l-green-500",
+        iconBgColor: "bg-blue-100",
+        borderColor: "border-l-blue-500",
         frequency: "Weekly",
       },
       {
@@ -182,30 +188,54 @@ export function TasksView({ patient }: TasksViewProps) {
     return Array.from(categories.values()).filter((cat) => cat.count > 0);
   }, [patient.task_actions]);
 
-  const handleTaskClick = (taskTitle: string) => {
-    setSelectedTask({ title: taskTitle });
+  const handleTaskClick = (task: Task) => {
+    setSelectedTask({ title: task.title, id: task.id, actionId: task.id });
     setTaskActionDrawerOpen(true);
   };
 
-  const handleScheduleClick = (e: React.MouseEvent, taskTitle: string) => {
+  const handleScheduleClick = (e: React.MouseEvent, task: Task) => {
     e.stopPropagation();
-    setSelectedTask({ title: taskTitle });
+    setSelectedTask({ title: task.title, id: task.id, actionId: task.id });
     setScheduleDrawerOpen(true);
   };
 
-  const handleRevert = (e: React.MouseEvent, taskTitle: string) => {
+  const handleDelete = (e: React.MouseEvent, task: Task) => {
     e.stopPropagation();
-    console.log("Revert task:", taskTitle);
-    // Add revert logic here
+    setSelectedTask({ title: task.title, id: task.id, actionId: task.id });
+    setDeleteDrawerOpen(true);
   };
 
-  const handleDelete = (e: React.MouseEvent, taskTitle: string) => {
-    e.stopPropagation();
-    console.log("Delete task:", taskTitle);
-    // Add delete logic here
+  const handleDeleteConfirm = async (remarks: string) => {
+    console.log("Delete task:", selectedTask?.title, "with remarks:", remarks);
+    // Add delete API logic here
   };
 
-  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback') => {
+  const handleEditTask = (e: React.MouseEvent, task: Task) => {
+    e.stopPropagation();
+    setEditingTaskId(task.id);
+    setEditingTaskTitle(task.title);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingTaskId(null);
+    setEditingTaskTitle("");
+  };
+
+  const handleSaveEdit = async (taskId: string) => {
+    try {
+      const { updateVisitAction } = await import("@/lib/services/patient.service");
+      await updateVisitAction(taskId, {
+        title: editingTaskTitle,
+      });
+
+      // Refresh the page to show updated data
+      window.location.reload();
+    } catch (error) {
+      console.error("Failed to update task:", error);
+    }
+  };
+
+  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up') => {
     setTaskActionDrawerOpen(false);
     if (action === 'schedule') {
       setScheduleDrawerOpen(true);
@@ -215,6 +245,8 @@ export function TasksView({ patient }: TasksViewProps) {
       setDeclinedDrawerOpen(true);
     } else if (action === 'negative-feedback') {
       setNegativeFeedbackDrawerOpen(true);
+    } else if (action === 'follow-up') {
+      setFollowUpDrawerOpen(true);
     }
   };
 
@@ -224,6 +256,7 @@ export function TasksView({ patient }: TasksViewProps) {
     setBillDrawerOpen(false);
     setDeclinedDrawerOpen(false);
     setNegativeFeedbackDrawerOpen(false);
+    setFollowUpDrawerOpen(false);
     // Reopen action selection drawer
     setTaskActionDrawerOpen(true);
   };
@@ -231,7 +264,7 @@ export function TasksView({ patient }: TasksViewProps) {
   const getStatusBadge = (status: string) => {
     const statusLower = status.toLowerCase();
     if (statusLower === "completed") {
-      return <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-xs">Completed</Badge>;
+      return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 text-xs">Completed</Badge>;
     }
     if (statusLower === "pending") {
       return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100 text-xs">Pending</Badge>;
@@ -290,18 +323,66 @@ export function TasksView({ patient }: TasksViewProps) {
                           return (
                             <div
                               key={task.id}
-                              onClick={() => handleTaskClick(task.title)}
+                              onClick={() => editingTaskId !== task.id && handleTaskClick(task)}
                               className="p-2 md:p-3 bg-slate-50 rounded-md border hover:bg-white hover:border-[#13538a] hover:shadow-sm transition-all cursor-pointer"
                             >
-                              <div className="flex items-start justify-between gap-2 mb-2">
-                                <div className="flex-1 min-w-0">
-                                  <div className="text-xs md:text-sm text-slate-900 mb-1 font-medium">{task.title}</div>
-                                  {task.description && task.description !== task.title && (
-                                    <div className="text-xs text-slate-600 mb-1">{task.description}</div>
-                                  )}
+                              {editingTaskId === task.id ? (
+                                <div className="mb-2">
+                                  <input
+                                    type="text"
+                                    value={editingTaskTitle}
+                                    onChange={(e) => setEditingTaskTitle(e.target.value)}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="w-full text-xs md:text-sm text-slate-900 px-2 py-1 border rounded mb-2"
+                                    autoFocus
+                                  />
+                                  <div className="flex gap-2">
+                                    <Button
+                                      size="sm"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleSaveEdit(task.id);
+                                      }}
+                                      className="h-6 px-2 text-xs bg-[#13538a] hover:bg-[#0f4470]"
+                                    >
+                                      Save
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleCancelEdit();
+                                      }}
+                                      className="h-6 px-2 text-xs"
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </div>
                                 </div>
-                                {getStatusBadge(task.status)}
-                              </div>
+                              ) : (
+                                <div className="flex items-start justify-between gap-2 mb-2">
+                                  <div className="flex-1 min-w-0 group">
+                                    <div className="flex items-center gap-1">
+                                      <div className="text-xs md:text-sm text-slate-900 mb-1 font-medium">{task.title}</div>
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={(e) => handleEditTask(e, task)}
+                                        className="h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-slate-200 mb-1"
+                                      >
+                                        <Pencil className="w-3 h-3 text-slate-600" />
+                                      </Button>
+                                    </div>
+                                    {task.description && task.description !== task.title && (
+                                      <div className="text-xs text-slate-600 mb-1">{task.description}</div>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    {getStatusBadge(task.status)}
+                                  </div>
+                                </div>
+                              )}
                               <div className="flex items-center justify-between gap-2">
                                 <div className="text-xs text-slate-500 flex items-center gap-2">
                                   <span className={getUrgencyColor(task.urgency)}>
@@ -309,7 +390,7 @@ export function TasksView({ patient }: TasksViewProps) {
                                   </span>
                                   •
                                   <button
-                                    onClick={(e) => handleScheduleClick(e, task.title)}
+                                    onClick={(e) => handleScheduleClick(e, task)}
                                     className="text-[#13538a] hover:underline"
                                   >
                                     {task.actionText}
@@ -319,16 +400,7 @@ export function TasksView({ patient }: TasksViewProps) {
                                   <Button
                                     size="sm"
                                     variant="outline"
-                                    onClick={(e) => handleRevert(e, task.title)}
-                                    className="h-7 px-2 text-xs border-orange-500 text-orange-500 hover:bg-orange-50 hover:text-orange-600"
-                                  >
-                                    <RotateCcw className="w-3 h-3 mr-1" />
-                                    Revert
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={(e) => handleDelete(e, task.title)}
+                                    onClick={(e) => handleDelete(e, task)}
                                     className="h-7 px-2 text-xs border-red-500 text-red-500 hover:bg-red-50 hover:text-red-600"
                                   >
                                     <Trash2 className="w-3 h-3 mr-1" />
@@ -371,6 +443,9 @@ export function TasksView({ patient }: TasksViewProps) {
         onClose={() => setBillDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onBack={handleBackToActionSelect}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
       />
 
       {/* Declined Drawer */}
@@ -387,6 +462,29 @@ export function TasksView({ patient }: TasksViewProps) {
         onClose={() => setNegativeFeedbackDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onBack={handleBackToActionSelect}
+      />
+
+      {/* Follow Up Drawer */}
+      <FollowUpDrawer
+        open={followUpDrawerOpen}
+        onClose={() => setFollowUpDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        workflowStatuses={patient.workflows?.[0]?.statuses || []}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
+      />
+
+      {/* Delete Drawer */}
+      <DeleteDrawer
+        open={deleteDrawerOpen}
+        onClose={() => setDeleteDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onDelete={handleDeleteConfirm}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
       />
     </>
   );

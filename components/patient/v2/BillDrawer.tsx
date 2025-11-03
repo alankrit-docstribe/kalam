@@ -17,29 +17,65 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { createCallHistory } from "@/lib/services/call-history.service";
+import { toast } from "sonner";
 
 interface BillDrawerProps {
   open: boolean;
   onClose: () => void;
   taskTitle: string;
   onBack?: () => void;
+  patientId: string;
+  taskId?: string;
+  taskName?: string;
 }
 
-export function BillDrawer({ open, onClose, taskTitle, onBack }: BillDrawerProps) {
+export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId, taskName }: BillDrawerProps) {
   const [date, setDate] = useState<Date>();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [remarks, setRemarks] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = () => {
-    console.log({
-      taskTitle,
-      date,
-      remarks,
-    });
-    // Reset form
-    setDate(undefined);
-    setRemarks("");
-    onClose();
+  const handleSubmit = async () => {
+    try {
+      setIsSubmitting(true);
+
+      // Prepare API payload for call_history
+      const payload = {
+        patient_id: patientId,
+        call_status: "connected",
+        call_reason: "billed",
+        call_sub_reason: "",
+        remarks: remarks || "",
+        meta_data: {
+          call_duration: "7m 42s",
+          agent_name: "Nurse Asha",
+          call_type: "outbound",
+          task_id: taskId || "",
+          task_name: taskName || taskTitle,
+          action: "bill",
+          entity_type: "task_item",
+          booking_date: date?.toISOString()
+        }
+      };
+
+      await createCallHistory(payload);
+
+      toast.success("Bill submitted successfully.");
+
+      // Reset form
+      setDate(undefined);
+      setRemarks("");
+      onClose();
+
+      // Refresh the page
+      window.location.reload();
+    } catch (error) {
+      console.error("Failed to submit bill:", error);
+      toast.error("Failed to submit bill. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
@@ -122,15 +158,17 @@ export function BillDrawer({ open, onClose, taskTitle, onBack }: BillDrawerProps
           <Button
             variant="outline"
             onClick={handleCancel}
+            disabled={isSubmitting}
             className="border-slate-300 hover:bg-slate-100"
           >
             Cancel
           </Button>
           <Button
             onClick={handleSubmit}
+            disabled={isSubmitting}
             className="bg-emerald-600 hover:bg-emerald-700 text-white"
           >
-            Submit Bill
+            {isSubmitting ? "Submitting..." : "Submit Bill"}
           </Button>
         </div>
       </SheetContent>

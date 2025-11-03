@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { User, Copy, Check, Calendar, Phone, Hash, Edit2, Edit3, Stethoscope, Building2, AlertTriangle, ThumbsDown, Clock, MoreVertical, Save, X, ChevronDown } from 'lucide-react';
+import { User, Copy, Check, Calendar, Phone, Hash, Edit2, Edit3, Stethoscope, Building2, AlertTriangle, ThumbsDown, Clock, MoreVertical, Save, X, ChevronDown, ClipboardList } from 'lucide-react';
 import { toast } from 'sonner';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ interface PatientDemographicsProps {
   onNegativeFeedbackClick?: () => void;
   onCallClick?: () => void;
   onCallHistoryClick?: () => void;
+  onFollowUpClick?: () => void;
   escalationCount?: number;
 }
 
@@ -36,6 +37,7 @@ export function PatientDemographics({
   onNegativeFeedbackClick,
   onCallClick,
   onCallHistoryClick,
+  onFollowUpClick,
   escalationCount = 0
 }: PatientDemographicsProps) {
   const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
@@ -224,6 +226,10 @@ export function PatientDemographics({
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-52">
+                      <DropdownMenuItem onClick={onFollowUpClick}>
+                        <ClipboardList className="w-4 h-4 mr-2 text-purple-600" />
+                        <span>Follow Up</span>
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={onNegativeFeedbackClick}>
                         <ThumbsDown className="w-4 h-4 mr-2 text-gray-600" />
                         <span>Negative Feedback</span>
@@ -415,6 +421,10 @@ export function PatientDemographics({
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem onClick={onFollowUpClick}>
+                    <ClipboardList className="w-4 h-4 mr-2 text-purple-600" />
+                    <span>Follow Up</span>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={onNegativeFeedbackClick}>
                     <ThumbsDown className="w-4 h-4 mr-2 text-gray-600" />
                     <span>Negative Feedback</span>

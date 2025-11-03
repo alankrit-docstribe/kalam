@@ -6,6 +6,7 @@ import { PrescriptionViewer } from "@/components/patient/v2/PrescriptionViewer";
 import { TasksView } from "./TasksView"; // Cancer-specific TasksView
 import { CalendarView } from "@/components/patient/v2/CalendarView";
 import type { Patient } from "@/lib/types/patient.types";
+import { CallHistory } from "@/components/patient/workflows/cancer_workflow/CallHistory";
 
 interface RightPanelProps {
   patient: Patient;
@@ -69,11 +70,7 @@ export function RightPanel({ patient }: RightPanelProps) {
 
         {activeTab === "tasks" && <TasksView patient={patient} />}
 
-        {activeTab === "call-history" && (
-          <div className="flex items-center justify-center h-96 text-slate-500 p-6">
-            Call History content will go here
-          </div>
-        )}
+        {activeTab === "call-history" && <CallHistory patient={patient} />}
       </div>
 
       {/* Calendar View */}

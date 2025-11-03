@@ -34,12 +34,38 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
     });
   }, [patient]);
 
-  const handleFieldUpdate = (field: string, value: string) => {
-    setPatientData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-    toast.success(`Updated successfully`);
+  const handleFieldUpdate = async (field: string, value: string) => {
+    try {
+      // Only allow name to be updated via API
+      if (field === "name") {
+        const { updatePatientProfile } = await import("@/lib/services/patient.service");
+
+        const response = await updatePatientProfile(patient.patient_id, {
+          name: value,
+        });
+
+        if (response.success) {
+          setPatientData((prev) => ({
+            ...prev,
+            [field]: value,
+          }));
+          toast.success(`Name updated successfully`);
+
+          // Refresh to show updated data from backend
+          window.location.reload();
+        }
+      } else {
+        // For other fields, just update local state (not sent to API)
+        setPatientData((prev) => ({
+          ...prev,
+          [field]: value,
+        }));
+        toast.success(`Updated successfully`);
+      }
+    } catch (error) {
+      console.error("Failed to update field:", error);
+      toast.error("Failed to update. Please try again.");
+    }
   };
 
   return (
@@ -67,19 +93,10 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
             <h1 className="text-base md:text-xl truncate max-w-[150px] sm:max-w-none">{patientData.name}</h1>
           </EditableFieldPopover>
 
-          {/* Risk Level Badge */}
-          <EditableFieldPopover
-            title="Change Risk Level"
-            label="Risk Level"
-            value={patientData.riskLevel}
-            fieldType="select"
-            options={["High Risk", "Medium Risk", "Low Risk", "No Risk"]}
-            onSave={(value) => handleFieldUpdate("riskLevel", value)}
-          >
-            <Badge variant="secondary" className="bg-[#ffebee] text-[#d32f2f] hover:bg-[#ffebee] text-xs">
-              {patientData.riskLevel}
-            </Badge>
-          </EditableFieldPopover>
+          {/* Risk Level Badge - Read Only */}
+          <Badge variant="secondary" className="bg-[#ffebee] text-[#d32f2f] hover:bg-[#ffebee] text-xs">
+            {patientData.riskLevel}
+          </Badge>
         </div>
       </div>
 

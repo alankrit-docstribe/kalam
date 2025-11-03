@@ -1,5 +1,6 @@
 import { Phone, Clock, Calendar, User, FileText, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import type { Patient } from "@/lib/types/patient.types";
 
 interface CallMeta {
   action: string;
@@ -27,76 +28,27 @@ interface CallHistoryItem {
   sub_reason: string;
 }
 
-export function CallHistory() {
-  // Mock data - replace with actual API call
-  const callHistoryData: CallHistoryItem[] = [
-    {
-      id: "8367e659-d06f-4862-9ad1-a1f4bcd22909",
-      call_status: "connected",
-      call_reason: "needs_cost_help",
-      remarks: "Test 1",
-      follow_up_date: "2025-11-02T20:30:00+00:00",
-      created_at: "2025-11-02T10:34:41.026370+00:00",
-      updated_at: "2025-11-02T10:34:41.026370+00:00",
-      call_meta: {
-        action: "follow-up",
-        task_id: "7282b638-72bb-4f6f-9ce3-87a833fc4ff2",
-        call_type: "outbound",
-        task_name: "Weekly RT review",
-        agent_name: "Nurse Asha",
-        call_duration: "7m 42s"
-      },
-      patient_relation: null,
-      updated_by: null,
-      workflow_type: "cancer_workflow",
-      sub_reason: "nch_discount_asked"
-    },
-    {
-      id: "6521bc2a-28de-4b17-9cc6-a10ee0036c26",
-      call_status: "connected",
-      call_reason: "not_advised",
-      remarks: "test delete",
-      follow_up_date: null,
-      created_at: "2025-11-02T13:41:59.886802+00:00",
-      updated_at: "2025-11-02T13:41:59.886802+00:00",
-      call_meta: {
-        action: "delete",
-        task_id: "7282b638-72bb-4f6f-9ce3-87a833fc4ff2",
-        call_type: "outbound",
-        task_name: "Weekly RT review",
-        agent_name: "Nurse Asha",
-        entity_type: "task_item",
-        call_duration: "7m 42s"
-      },
-      patient_relation: null,
-      updated_by: null,
-      workflow_type: "cancer_workflow",
-      sub_reason: ""
-    },
-    {
-      id: "a588e63e-9cd3-421d-99e0-30ee06111ca4",
-      call_status: "connected",
-      call_reason: "billed",
-      remarks: "test 2",
-      follow_up_date: null,
-      created_at: "2025-11-02T13:50:55.009817+00:00",
-      updated_at: "2025-11-02T13:50:55.009817+00:00",
-      call_meta: {
-        action: "bill",
-        task_id: "7282b638-72bb-4f6f-9ce3-87a833fc4ff2",
-        call_type: "outbound",
-        task_name: "Weekly RT review",
-        agent_name: "Nurse Asha",
-        entity_type: "task_item",
-        booking_date: "2025-11-03T18:30:00.000Z",
-        call_duration: "7m 42s"
-      },
-      patient_relation: null,
-      updated_by: null,
-      workflow_type: "cancer_workflow",
-      sub_reason: ""
-    }
-  ];
+interface CallHistoryProps {
+  patient: Patient;
+}
+
+export function CallHistory({ patient }: CallHistoryProps) {
+  // Extract call history from patient data
+  // Map the API response structure to our component's expected structure
+  const callHistoryData: CallHistoryItem[] = (patient.call_history || []).map((call: any) => ({
+    id: call.id || call.call_id || "",
+    call_status: call.call_status || "",
+    call_reason: call.call_reason || "",
+    remarks: call.remarks || "",
+    follow_up_date: call.follow_up_date || null,
+    created_at: call.created_at || "",
+    updated_at: call.updated_at || "",
+    call_meta: call.call_meta || call.meta_data || {},
+    patient_relation: call.patient_relation || null,
+    updated_by: call.updated_by || null,
+    workflow_type: call.workflow_type || "",
+    sub_reason: call.sub_reason || call.call_sub_reason || ""
+  }));
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

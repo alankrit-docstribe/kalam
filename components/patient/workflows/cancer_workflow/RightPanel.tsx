@@ -70,7 +70,7 @@ export function RightPanel({ patient }: RightPanelProps) {
 
         {activeTab === "tasks" && <TasksView patient={patient} />}
 
-        {activeTab === "call-history" && <CallHistory />}
+        {activeTab === "call-history" && <CallHistory patient={patient} />}
       </div>
 
       {/* Calendar View */}

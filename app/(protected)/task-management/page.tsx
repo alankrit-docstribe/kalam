@@ -4,6 +4,8 @@ import { Suspense, useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useAuthStore } from "@/stores/authStore"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 // import FilterChips from "../../../components/task management/filter-chips"
 import TaskCard from "../../../components/task management/task-card"
 import AdvancedTaskTable from "../../../components/task management/advanced-task-table"
@@ -38,6 +40,9 @@ export default function Page() {
     const [searchOpen, setSearchOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
     const [departmentType, setDepartmentType] = useState<"op" | "ip">("op")
+    // Pagination
+    const [currentPage, setCurrentPage] = useState<number>(1)
+    const [pageSize, setPageSize] = useState<number>(20)
     // Dynamic selections (ids/strings from API, not hardcoded)
     const [activeStatusTab, setActiveStatusTab] = useState<string>("")
     const [activeTaskCategory, setActiveTaskCategory] = useState<string>("")
@@ -8415,6 +8420,27 @@ export default function Page() {
     // For now, do not filter patients by bucket until patient API wiring is provided
     const taskData = useMemo(() => patients, [patients])
 
+    // Derived pagination data
+    const totalItems = taskData.length
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
+    const pagedData = useMemo(() => {
+        const start = (currentPage - 1) * pageSize
+        return taskData.slice(start, start + pageSize)
+    }, [taskData, currentPage, pageSize])
+
+    // Clamp or reset page when data length or page size changes
+    useEffect(() => {
+        // If page is now out of range, move to last available page
+        const pages = Math.max(1, Math.ceil(totalItems / pageSize))
+        if (currentPage > pages) {
+            setCurrentPage(pages)
+        }
+        // If new data arrives, keep on the same page if possible; if empty, go to page 1
+        if (totalItems === 0 && currentPage !== 1) {
+            setCurrentPage(1)
+        }
+    }, [totalItems, pageSize])
+
     // Derived UI lists
     const opStatusItems = useMemo(() => {
         return opBuckets.map(b => ({ label: b.name, value: b.id }))
@@ -8624,7 +8650,7 @@ export default function Page() {
                         )}
                         {/* Mobile: Card View */}
                         <div className="md:hidden grid grid-cols-1 gap-1 sm:gap-1.5 w-full min-w-0 overflow-hidden">
-                            {taskData.slice(0, 20).map((task) => (
+                            {pagedData.map((task) => (
                                 <TaskCard
                                     key={task.id}
                                     name={task.name}
@@ -8644,7 +8670,7 @@ export default function Page() {
                         {/* Desktop: Advanced Table View */}
                         <div className="hidden md:block">
                             <AdvancedTaskTable
-                                tasks={taskData}
+                                tasks={pagedData}
                                 departmentType={departmentType}
                                 onDepartmentTypeChange={(v) => setDepartmentType(v)}
                                 viewTab={tab}
@@ -8674,6 +8700,63 @@ export default function Page() {
                                         )
                                 }
                             />
+                        </div>
+
+                        {/* Pagination Controls */}
+                        <div className="mt-3 flex items-center justify-between gap-2 md:gap-4 px-1">
+                            <div className="text-xs md:text-sm text-muted-foreground">
+                                {totalItems > 0
+                                    ? `Showing ${(currentPage - 1) * pageSize + 1}-${Math.min(currentPage * pageSize, totalItems)} of ${totalItems}`
+                                    : "No records"}
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <div className="hidden md:flex items-center gap-2 text-sm">
+                                    <span className="text-muted-foreground">Rows per page</span>
+                                    <Select
+                                        value={String(pageSize)}
+                                        onValueChange={(v) => {
+                                            const next = parseInt(v, 10)
+                                            setPageSize(next)
+                                            setCurrentPage(1)
+                                        }}
+                                    >
+                                        <SelectTrigger className="h-8 w-[84px]">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="10">10</SelectItem>
+                                            <SelectItem value="20">20</SelectItem>
+                                            <SelectItem value="50">50</SelectItem>
+                                            <SelectItem value="100">100</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        disabled={currentPage === 1}
+                                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                        aria-label="Previous page"
+                                    >
+                                        <ChevronLeft className="h-4 w-4" />
+                                    </Button>
+                                    <span className="min-w-[60px] text-center text-xs md:text-sm">
+                                        Page {currentPage} / {totalPages}
+                                    </span>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        disabled={currentPage >= totalPages}
+                                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                        aria-label="Next page"
+                                    >
+                                        <ChevronRight className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            </div>
                         </div>
                     </Suspense>
                 </section >

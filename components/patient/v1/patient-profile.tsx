@@ -269,7 +269,10 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
           onNegativeFeedbackClick={handleNegativeFeedbackClick}
           escalationCount={escalationCount}
         />
-        <PatientDemographics patient={patient} />
+        <PatientDemographics
+          patient={patient}
+          onFollowUpClick={handleFollowUpClick}
+        />
       </div>
 
       {/* Desktop: Demographics with integrated buttons (NO PatientHeader) */}
@@ -280,6 +283,7 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
           onNegativeFeedbackClick={handleNegativeFeedbackClick}
           onCallClick={handleCallClick}
           onCallHistoryClick={handleHistoryClick}
+          onFollowUpClick={handleFollowUpClick}
           escalationCount={escalationCount}
         />
       </div>

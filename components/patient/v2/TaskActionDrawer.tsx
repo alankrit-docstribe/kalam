@@ -1,4 +1,4 @@
-import { Calendar, DollarSign, XCircle, MessageSquareWarning } from "lucide-react";
+import { Calendar, DollarSign, XCircle, MessageSquareWarning, ClipboardList } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -10,7 +10,7 @@ interface TaskActionDrawerProps {
   open: boolean;
   onClose: () => void;
   taskTitle: string;
-  onActionSelect: (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback') => void;
+  onActionSelect: (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up') => void;
 }
 
 export function TaskActionDrawer({ 
@@ -20,7 +20,7 @@ export function TaskActionDrawer({
   onActionSelect 
 }: TaskActionDrawerProps) {
   
-  const handleActionClick = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback') => {
+  const handleActionClick = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up') => {
     onActionSelect(action);
     onClose();
   };
@@ -94,6 +94,26 @@ export function TaskActionDrawer({
                   </h3>
                   <p className="text-xs md:text-sm text-slate-500 mt-0.5">
                     Patient declined this task
+                  </p>
+                </div>
+              </div>
+            </button>
+
+            {/* Follow Up Action */}
+            <button
+              onClick={() => handleActionClick('follow-up')}
+              className="w-full p-4 md:p-5 bg-white border-2 border-purple-600/20 rounded-xl hover:border-purple-600 hover:bg-purple-50/50 transition-all group"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 md:w-14 md:h-14 bg-purple-100 rounded-xl flex items-center justify-center group-hover:bg-purple-600 transition-colors">
+                  <ClipboardList className="w-6 h-6 md:w-7 md:h-7 text-purple-600 group-hover:text-white transition-colors" />
+                </div>
+                <div className="flex-1 text-left">
+                  <h3 className="text-sm md:text-base text-slate-900 group-hover:text-purple-600 transition-colors">
+                    Follow Up
+                  </h3>
+                  <p className="text-xs md:text-sm text-slate-500 mt-0.5">
+                    Schedule follow-up for this patient
                   </p>
                 </div>
               </div>

@@ -31,7 +31,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const [gender, setGender] = useState(patient.phi.gender || "N/A");
   const [uhid, setUhid] = useState(patient.uhid || "N/A");
   const [phone, setPhone] = useState(patient.phi.phone || "N/A");
-  const riskCategory = patient.clinical_summary.patient_profile.risk_category || "High";
+  const riskCategory = patient?.clinical_summary?.patient_profile?.risk_category || "High";
   const [secondaryPhone, setSecondaryPhone] = useState("N/A");
   const [doctorName, setDoctorName] = useState(
     patient.last_visit?.doctor_name || "N/A"
@@ -131,16 +131,75 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     setIsDrawerOpen(true);
   };
 
-  const handleSave = () => {
-    setAge(tempAge);
-    setGender(tempGender);
-    setUhid(tempUhid);
-    setPhone(tempPhone);
-    setSecondaryPhone(tempSecondaryPhone);
-    setDoctorName(tempDoctorName);
-    setDepartment(tempDepartment);
-    setIsDrawerOpen(false);
-    toast.success("Patient details updated successfully");
+  const handleSave = async () => {
+    try {
+      // Build update object with only changed fields
+      const updates: {
+        name?: string;
+        age?: string;
+        phone?: string;
+        gender?: string;
+        uhid?: string;
+        secondary_phone?: string;
+        doctor_name?: string;
+        department?: string;
+      } = {};
+
+      // Check what actually changed
+      if (tempAge !== age) {
+        updates.age = tempAge;
+      }
+      if (tempGender !== gender) {
+        updates.gender = tempGender;
+      }
+      if (tempUhid !== uhid) {
+        updates.uhid = tempUhid;
+      }
+      if (tempPhone !== phone) {
+        updates.phone = tempPhone;
+      }
+      if (tempSecondaryPhone !== secondaryPhone) {
+        updates.secondary_phone = tempSecondaryPhone;
+      }
+      if (tempDoctorName !== doctorName) {
+        updates.doctor_name = tempDoctorName;
+      }
+      if (tempDepartment !== department) {
+        updates.department = tempDepartment;
+      }
+
+      // If nothing changed, just close the drawer
+      if (Object.keys(updates).length === 0) {
+        setIsDrawerOpen(false);
+        toast.info("No changes to save");
+        return;
+      }
+
+      const { updatePatientProfile } = await import("@/lib/services/patient.service");
+
+      // Call API with only changed fields
+      const response = await updatePatientProfile(patient.patient_id, updates);
+
+      // Only update local state and refresh after successful API response
+      if (response.success) {
+        setAge(tempAge);
+        setGender(tempGender);
+        setUhid(tempUhid);
+        setPhone(tempPhone);
+        setSecondaryPhone(tempSecondaryPhone);
+        setDoctorName(tempDoctorName);
+        setDepartment(tempDepartment);
+        setIsDrawerOpen(false);
+
+        toast.success("Patient details updated successfully");
+
+        // Refresh the page to show updated data from backend
+        window.location.reload();
+      }
+    } catch (error) {
+      console.error("Failed to update patient profile:", error);
+      toast.error("Failed to update patient details. Please try again.");
+    }
   };
 
   return (

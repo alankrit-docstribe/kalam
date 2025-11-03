@@ -1,0 +1,355 @@
+"use client"
+
+import { useState } from "react";
+import { Calendar as CalendarIcon, Clock, ArrowLeft } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { WorkflowStatus } from "@/lib/types/patient.types";
+import { createCallHistory } from "@/lib/services/call-history.service";
+import { toast } from "sonner";
+
+interface FollowUpDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  taskTitle: string;
+  onBack?: () => void;
+  workflowStatuses?: WorkflowStatus[];
+  patientId: string;
+  taskId?: string;
+  taskName?: string;
+}
+
+export function FollowUpDrawer({
+  open,
+  onClose,
+  taskTitle,
+  onBack,
+  workflowStatuses = [],
+  patientId,
+  taskId,
+  taskName
+}: FollowUpDrawerProps) {
+  const [callReason, setCallReason] = useState("");
+  const [callSubReason, setCallSubReason] = useState("");
+  const [followUpDate, setFollowUpDate] = useState<Date>();
+  const [followUpTime, setFollowUpTime] = useState("09:00 AM");
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [remarks, setRemarks] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Map of parent status codes to their sub-reason prefixes
+  const subReasonPrefixMap: Record<string, string> = {
+    "couldnt_reach_patient": "crp_",
+    "needs_cost_help": "nch_",
+    "insurance_or_loan_pending": "ilp_",
+    "waiting_for_doctor_or_reports": "wdr_",
+    "declined": "declined_",
+  };
+
+  // Filter to get only main call reasons (first 12 statuses based on your data)
+  // Main reasons are those that don't have underscore prefixes matching sub-reason patterns
+  const callReasons = workflowStatuses.filter(status => {
+    if (!status.is_active) return false;
+
+    // Check if this is a sub-reason by looking for known prefixes
+    const isSubReason = Object.values(subReasonPrefixMap).some(prefix =>
+      status.status_code.startsWith(prefix)
+    );
+
+    return !isSubReason;
+  });
+
+  // Get sub-reasons based on selected call reason
+  const getSubReasons = (reasonCode: string) => {
+    if (!reasonCode) return [];
+
+    // Get the prefix for this parent reason
+    const prefix = subReasonPrefixMap[reasonCode];
+
+    if (!prefix) return [];
+
+    // Filter statuses that start with this prefix
+    return workflowStatuses.filter(status =>
+      status.is_active && status.status_code.startsWith(prefix)
+    );
+  };
+
+  const subReasons = getSubReasons(callReason);
+
+  // Reset sub-reason when main reason changes
+  const handleCallReasonChange = (newReason: string) => {
+    setCallReason(newReason);
+    setCallSubReason(""); // Clear sub-reason when parent changes
+  };
+
+  // Generate time slots for every 30 minutes
+  const generateTimeSlots = () => {
+    const slots = [];
+    for (let hour = 0; hour < 24; hour++) {
+      for (let minute = 0; minute < 60; minute += 30) {
+        const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+        const ampm = hour >= 12 ? "PM" : "AM";
+        const minuteStr = minute.toString().padStart(2, "0");
+        slots.push(`${hour12}:${minuteStr} ${ampm}`);
+      }
+    }
+    return slots;
+  };
+
+  const timeSlots = generateTimeSlots();
+
+  const handleSubmit = async () => {
+    try {
+      setIsSubmitting(true);
+
+      // Determine call_status based on call_reason
+      const callStatus = callReason === "couldnt_reach_patient" ? "not_connected" : "connected";
+
+      // Format follow-up date and time
+      let followUpDateTime: string | undefined;
+      if (followUpDate && followUpTime) {
+        // Parse time (e.g., "09:00 AM")
+        const [time, period] = followUpTime.split(" ");
+        const [hoursStr, minutesStr] = time.split(":");
+        let hours = parseInt(hoursStr);
+        const minutes = parseInt(minutesStr);
+
+        // Convert to 24-hour format
+        if (period === "PM" && hours !== 12) {
+          hours += 12;
+        } else if (period === "AM" && hours === 12) {
+          hours = 0;
+        }
+
+        // Create date with selected date and time
+        const dateTime = new Date(followUpDate);
+        dateTime.setHours(hours, minutes, 0, 0);
+        followUpDateTime = dateTime.toISOString();
+      }
+
+      // Prepare API payload
+      const payload = {
+        patient_id: patientId,
+        call_status: callStatus,
+        call_reason: callReason,
+        call_sub_reason: callSubReason || "",
+        remarks: remarks || "",
+        follow_up_date: followUpDateTime,
+        meta_data: {
+          call_duration: "7m 42s",
+          agent_name: "Nurse Asha",
+          call_type: "outbound",
+          task_id: taskId || "",
+          task_name: taskName || taskTitle,
+          action: "follow-up",
+          entity_type: "patient"
+        }
+      };
+
+      await createCallHistory(payload);
+
+      toast.success("Follow-up has been saved successfully.");
+
+      // Reset form
+      setCallReason("");
+      setCallSubReason("");
+      setFollowUpDate(undefined);
+      setFollowUpTime("09:00 AM");
+      setRemarks("");
+
+      onClose();
+
+      // Refresh the page
+      window.location.reload();
+    } catch (error) {
+      console.error("Failed to save follow-up:", error);
+      toast.error("Failed to save follow-up. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={onClose}>
+      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full">
+        <div className="h-full flex flex-col">
+          {/* Header */}
+          <div className="bg-[#13538a] text-white px-4 md:px-6 py-4 md:py-5">
+            <div className="flex items-start gap-3">
+              {onBack && (
+                <button
+                  onClick={onBack}
+                  className="mt-0.5 p-1 hover:bg-white/10 rounded transition-colors"
+                  aria-label="Go back"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+              )}
+              <div>
+                <h2 className="text-base md:text-lg">Follow Up</h2>
+                <p className="text-xs md:text-sm text-white/80 mt-1">{taskTitle}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Form Content */}
+          <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 md:py-6 space-y-4 md:space-y-5">
+            {/* Call Reason */}
+            <div className="space-y-2">
+              <Label className="text-sm text-slate-700">
+                Call Reason <span className="text-red-500">*</span>
+              </Label>
+              <Select value={callReason} onValueChange={handleCallReasonChange}>
+                <SelectTrigger className="w-full h-10 border-slate-300">
+                  <SelectValue placeholder="Select call reason" />
+                </SelectTrigger>
+                <SelectContent className="max-h-[300px]">
+                  {callReasons.length > 0 ? (
+                    callReasons.map((status) => (
+                      <SelectItem key={status.status_code} value={status.status_code}>
+                        {status.status_name}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="no-reasons" disabled>
+                      No call reasons available
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Call Sub Reason - Only show if sub-reasons exist */}
+            {subReasons.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-sm text-slate-700">
+                  Call Sub Reason <span className="text-red-500">*</span>
+                </Label>
+                <Select value={callSubReason} onValueChange={setCallSubReason}>
+                  <SelectTrigger className="w-full h-10 border-slate-300">
+                    <SelectValue placeholder="Select call sub reason" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {subReasons.map((status) => (
+                      <SelectItem key={status.status_code} value={status.status_code}>
+                        {status.status_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {/* Follow-up Date and Time - Side by Side */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+              {/* Follow-up Date */}
+              <div className="space-y-2">
+                <Label className="text-sm text-slate-700">Follow-up Date</Label>
+                <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left h-10 border-slate-300"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4 text-slate-500" />
+                      <span className="text-sm">
+                        {followUpDate ? followUpDate.toLocaleDateString() : "Select date"}
+                      </span>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle>Select Follow-up Date</DialogTitle>
+                    </DialogHeader>
+                    <div className="flex justify-center py-4">
+                      <Calendar
+                        mode="single"
+                        selected={followUpDate}
+                        onSelect={(newDate) => {
+                          setFollowUpDate(newDate);
+                          setCalendarOpen(false);
+                        }}
+                        initialFocus
+                      />
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              {/* Follow-up Time */}
+              <div className="space-y-2">
+                <Label className="text-sm text-slate-700">Follow-up Time</Label>
+                <Select value={followUpTime} onValueChange={setFollowUpTime}>
+                  <SelectTrigger className="w-full h-10 border-slate-300">
+                    <Clock className="mr-2 h-4 w-4 text-slate-500" />
+                    <SelectValue placeholder="Select time" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {timeSlots.map((slot) => (
+                      <SelectItem key={slot} value={slot}>
+                        {slot}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Remarks */}
+            <div className="space-y-2">
+              <Label className="text-sm text-slate-700">Remarks</Label>
+              <Textarea
+                value={remarks}
+                onChange={(e) => setRemarks(e.target.value)}
+                placeholder="Enter any additional remarks or notes..."
+                className="min-h-[120px] resize-none border-slate-300"
+              />
+            </div>
+          </div>
+
+          {/* Footer Actions */}
+          <div className="border-t bg-slate-50 px-6 py-4">
+            <div className="flex justify-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClose}
+                className="px-6 h-10 border-slate-300"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={handleSubmit}
+                disabled={!callReason || (subReasons.length > 0 && !callSubReason) || isSubmitting}
+                className="px-6 h-10 bg-[#13538a] hover:bg-[#13538a]/90 disabled:opacity-50"
+              >
+                {isSubmitting ? "Saving..." : "Save Follow-up"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

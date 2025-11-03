@@ -182,13 +182,34 @@ export interface Appointment {
   status?: string;
 }
 
+export interface CallHistoryMetaData {
+  call_duration?: string;
+  agent_name?: string;
+  call_type?: string;
+  [key: string]: any; // Allow additional metadata fields
+}
+
 export interface CallHistory {
-  // Define call history structure as needed
   call_id?: string;
-  call_date?: string;
-  call_duration?: number;
-  call_status?: string;
-  notes?: string;
+  patient_id: string;
+  call_status: string;
+  call_reason: string;
+  call_sub_reason: string;
+  remarks?: string;
+  follow_up_date?: string;
+  meta_data?: CallHistoryMetaData;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CreateCallHistoryRequest {
+  patient_id: string;
+  call_status: string;
+  call_reason: string;
+  call_sub_reason: string;
+  remarks?: string;
+  follow_up_date?: string;
+  meta_data?: CallHistoryMetaData;
 }
 
 export interface WorkflowStatus {
@@ -215,6 +236,35 @@ export interface WorkflowConfig {
   default_view: string;
   workflow_entity_type: string;
   statuses: WorkflowStatus[];
+}
+
+// Patient Profile Update Types
+export interface UpdatePatientProfileRequest {
+  name?: string;
+  age?: string;
+  phone?: string;
+  gender?: string;
+  uhid?: string;
+  secondary_phone?: string;
+  doctor_name?: string;
+  department?: string;
+}
+
+export interface UpdatePatientProfileResponse {
+  success: boolean;
+  message?: string;
+  data?: PatientPHI;
+}
+
+// Visit Action Update Types
+export interface UpdateVisitActionRequest {
+  title?: string;
+}
+
+export interface UpdateVisitActionResponse {
+  success: boolean;
+  message?: string;
+  data?: TaskAction;
 }
 
 export interface Patient {

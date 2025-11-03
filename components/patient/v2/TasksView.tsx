@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react";
-import { Zap, Syringe, Stethoscope, ClipboardList, RotateCcw, Trash2 } from "lucide-react";
+import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
@@ -15,6 +15,8 @@ import { BillDrawer } from "./BillDrawer";
 import { DeclinedDrawer } from "./DeclinedDrawer";
 import { NegativeFeedbackDrawer } from "./NegativeFeedbackDrawer";
 import { TaskActionDrawer } from "./TaskActionDrawer";
+import { FollowUpDrawer } from "./FollowUpDrawer";
+import { DeleteDrawer } from "./DeleteDrawer";
 import type { Patient } from "@/lib/types/patient.types";
 
 interface TasksViewProps {
@@ -39,90 +41,17 @@ interface TaskCategory {
   tasks: Task[];
 }
 
-const taskCategories: TaskCategory[] = [
-  {
-    id: "radiation",
-    name: "Radiation",
-    count: 1,
-    frequency: "Daily",
-    icon: Zap,
-    iconBgColor: "bg-purple-100",
-    borderColor: "border-l-purple-500",
-    tasks: [
-      {
-        id: 1,
-        title: "Radiation fraction — Fx 15 of 25 (ongoing course)",
-        status: "Not scheduled",
-        actionText: "Click to schedule",
-      },
-    ],
-  },
-  {
-    id: "chemotherapy",
-    name: "Chemotherapy",
-    count: 1,
-    frequency: "Every undefined days",
-    icon: Syringe,
-    iconBgColor: "bg-blue-100",
-    borderColor: "border-l-blue-500",
-    tasks: [
-      {
-        id: 1,
-        title: "Chemo Day (Cycle 4 / 6)",
-        status: "Not scheduled",
-        actionText: "Click to schedule",
-      },
-    ],
-  },
-  {
-    id: "doctor-review",
-    name: "Doctor Review",
-    count: 1,
-    frequency: "Weekly",
-    icon: Stethoscope,
-    iconBgColor: "bg-green-100",
-    borderColor: "border-l-green-500",
-    tasks: [
-      {
-        id: 1,
-        title: "Weekly doctor review during RT",
-        status: "Not scheduled",
-        actionText: "Click to schedule",
-      },
-    ],
-  },
-  {
-    id: "investigation",
-    name: "Investigation",
-    count: 2,
-    frequency: "As needed",
-    icon: ClipboardList,
-    iconBgColor: "bg-cyan-100",
-    borderColor: "border-l-cyan-500",
-    tasks: [
-      {
-        id: 1,
-        title: "CT Simulation (pelvis) — RT planning",
-        status: "Not scheduled",
-        actionText: "Click to schedule",
-      },
-      {
-        id: 2,
-        title: "Imaging D1 — baseline (pre-treatment)",
-        status: "Not scheduled",
-        actionText: "Click to schedule",
-      },
-    ],
-  },
-];
-
 export function TasksView({ patient }: TasksViewProps) {
   const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
   const [billDrawerOpen, setBillDrawerOpen] = useState(false);
   const [declinedDrawerOpen, setDeclinedDrawerOpen] = useState(false);
   const [negativeFeedbackDrawerOpen, setNegativeFeedbackDrawerOpen] = useState(false);
+  const [followUpDrawerOpen, setFollowUpDrawerOpen] = useState(false);
+  const [deleteDrawerOpen, setDeleteDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<{ title: string } | null>(null);
+  const [selectedTask, setSelectedTask] = useState<{ title: string; id?: number; actionId?: string } | null>(null);
+  const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
+  const [editingTaskTitle, setEditingTaskTitle] = useState("");
 
   // Transform patient task_actions to taskCategories format
   const taskCategories = useMemo((): TaskCategory[] => {
@@ -169,38 +98,62 @@ export function TasksView({ patient }: TasksViewProps) {
       category.tasks.push({
         id: parseInt(action.action_id) || 0,
         title: action.title || action.description || "Untitled Task",
-        status: action.status || "Not scheduled",
-        actionText: "Click to schedule",
+        status: action.status || "",
+        actionText: action.action_text || "",
       });
     });
 
     return Array.from(categories.values());
   }, [patient.task_actions]);
 
-  const handleTaskClick = (taskTitle: string) => {
-    setSelectedTask({ title: taskTitle });
+  const handleTaskClick = (task: Task) => {
+    setSelectedTask({ title: task.title, id: task.id, actionId: task.id.toString() });
     setTaskActionDrawerOpen(true);
   };
 
-  const handleScheduleClick = (e: React.MouseEvent, taskTitle: string) => {
+  const handleScheduleClick = (e: React.MouseEvent, task: Task) => {
     e.stopPropagation();
-    setSelectedTask({ title: taskTitle });
+    setSelectedTask({ title: task.title, id: task.id, actionId: task.id.toString() });
     setScheduleDrawerOpen(true);
   };
 
-  const handleRevert = (e: React.MouseEvent, taskTitle: string) => {
+  const handleDelete = (e: React.MouseEvent, task: Task) => {
     e.stopPropagation();
-    console.log("Revert task:", taskTitle);
-    // Add revert logic here
+    setSelectedTask({ title: task.title, id: task.id, actionId: task.id.toString() });
+    setDeleteDrawerOpen(true);
   };
 
-  const handleDelete = (e: React.MouseEvent, taskTitle: string) => {
-    e.stopPropagation();
-    console.log("Delete task:", taskTitle);
-    // Add delete logic here
+  const handleDeleteConfirm = async (remarks: string) => {
+    console.log("Delete task:", selectedTask?.title, "with remarks:", remarks);
+    // Add delete API logic here
   };
 
-  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback') => {
+  const handleEditTask = (e: React.MouseEvent, task: Task) => {
+    e.stopPropagation();
+    setEditingTaskId(task.id);
+    setEditingTaskTitle(task.title);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingTaskId(null);
+    setEditingTaskTitle("");
+  };
+
+  const handleSaveEdit = async (taskId: number) => {
+    try {
+      const { updateVisitAction } = await import("@/lib/services/patient.service");
+      await updateVisitAction(taskId.toString(), {
+        title: editingTaskTitle,
+      });
+
+      // Refresh the page to show updated data
+      window.location.reload();
+    } catch (error) {
+      console.error("Failed to update task:", error);
+    }
+  };
+
+  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up') => {
     if (action === 'schedule') {
       setScheduleDrawerOpen(true);
     } else if (action === 'bill') {
@@ -209,6 +162,8 @@ export function TasksView({ patient }: TasksViewProps) {
       setDeclinedDrawerOpen(true);
     } else if (action === 'negative-feedback') {
       setNegativeFeedbackDrawerOpen(true);
+    } else if (action === 'follow-up') {
+      setFollowUpDrawerOpen(true);
     }
   };
 
@@ -218,6 +173,7 @@ export function TasksView({ patient }: TasksViewProps) {
     setBillDrawerOpen(false);
     setDeclinedDrawerOpen(false);
     setNegativeFeedbackDrawerOpen(false);
+    setFollowUpDrawerOpen(false);
     // Reopen action selection drawer
     setTaskActionDrawerOpen(true);
   };
@@ -258,15 +214,63 @@ export function TasksView({ patient }: TasksViewProps) {
                         return (
                           <div
                             key={task.id}
-                            onClick={() => handleTaskClick(task.title)}
+                            onClick={() => editingTaskId !== task.id && handleTaskClick(task)}
                             className="p-2 md:p-3 bg-slate-50 rounded-md border hover:bg-white hover:border-[#13538a] hover:shadow-sm transition-all cursor-pointer"
                           >
-                            <div className="text-xs md:text-sm text-slate-900 mb-1">{task.title}</div>
+                            {editingTaskId === task.id ? (
+                              <div className="mb-1">
+                                <input
+                                  type="text"
+                                  value={editingTaskTitle}
+                                  onChange={(e) => setEditingTaskTitle(e.target.value)}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="w-full text-xs md:text-sm text-slate-900 px-2 py-1 border rounded"
+                                  autoFocus
+                                />
+                                <div className="flex gap-2 mt-2">
+                                  <Button
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleSaveEdit(task.id);
+                                    }}
+                                    className="h-6 px-2 text-xs bg-green-600 hover:bg-green-700"
+                                  >
+                                    Save
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleCancelEdit();
+                                    }}
+                                    className="h-6 px-2 text-xs"
+                                  >
+                                    Cancel
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex items-start justify-between gap-2 mb-1">
+                                <div className="flex-1 group flex items-center gap-1">
+                                  <div className="text-xs md:text-sm text-slate-900">{task.title}</div>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={(e) => handleEditTask(e, task)}
+                                    className="h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-slate-200"
+                                  >
+                                    <Pencil className="w-3 h-3 text-slate-600" />
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
                             <div className="flex items-center justify-between gap-2">
                               <div className="text-xs text-slate-500">
                                 {task.status} •{" "}
                                 <button
-                                  onClick={(e) => handleScheduleClick(e, task.title)}
+                                  onClick={(e) => handleScheduleClick(e, task)}
                                   className="text-[#13538a] hover:underline"
                                 >
                                   {task.actionText}
@@ -276,16 +280,7 @@ export function TasksView({ patient }: TasksViewProps) {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={(e) => handleRevert(e, task.title)}
-                                  className="h-7 px-2 text-xs border-orange-500 text-orange-500 hover:bg-orange-50 hover:text-orange-600"
-                                >
-                                  <RotateCcw className="w-3 h-3 mr-1" />
-                                  Revert
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={(e) => handleDelete(e, task.title)}
+                                  onClick={(e) => handleDelete(e, task)}
                                   className="h-7 px-2 text-xs border-red-500 text-red-500 hover:bg-red-50 hover:text-red-600"
                                 >
                                   <Trash2 className="w-3 h-3 mr-1" />
@@ -327,6 +322,9 @@ export function TasksView({ patient }: TasksViewProps) {
         onClose={() => setBillDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onBack={handleBackToActionSelect}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
       />
 
       {/* Declined Drawer */}
@@ -343,6 +341,29 @@ export function TasksView({ patient }: TasksViewProps) {
         onClose={() => setNegativeFeedbackDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onBack={handleBackToActionSelect}
+      />
+
+      {/* Follow Up Drawer */}
+      <FollowUpDrawer
+        open={followUpDrawerOpen}
+        onClose={() => setFollowUpDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        workflowStatuses={patient.workflows?.[0]?.statuses || []}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
+      />
+
+      {/* Delete Drawer */}
+      <DeleteDrawer
+        open={deleteDrawerOpen}
+        onClose={() => setDeleteDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onDelete={handleDeleteConfirm}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
       />
     </>
   );

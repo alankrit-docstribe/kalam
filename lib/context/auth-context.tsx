@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import type { UserSession } from "@/lib/types/auth.types";
 import { setStoredPermissions, clearStoredPermissions } from "@/lib/utils/permissions-storage";
+import { refreshBucketsFromAPI } from "@/lib/utils/buckets-db";
 
 interface AuthContextType {
   user: UserSession | null;
@@ -98,6 +99,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               })
             );
           }
+
+          // Refresh workflow buckets from API to ensure latest data
+          // Run in background, don't block auth check
+          refreshBucketsFromAPI().catch((err) => {
+            console.warn("Failed to refresh buckets on auth check:", err);
+          });
         }
       }
     } catch (error) {
@@ -182,6 +189,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           })
         );
       }
+
+      // Refresh workflow buckets from API and update IndexedDB on every login
+      // This ensures users always have the latest bucket configuration
+      await refreshBucketsFromAPI();
     } catch (error) {
       console.error("Login error:", error);
       throw error;

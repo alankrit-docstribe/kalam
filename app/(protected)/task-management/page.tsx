@@ -183,14 +183,16 @@ export default function Page() {
     }, [])
 
     // Load workflow buckets from IndexedDB (or API if empty) once on mount
+    // Note: Buckets are automatically refreshed from API on every login via auth context,
+    // so IndexedDB should always have fresh data when users navigate here after login.
     useEffect(() => {
         let aborted = false
         async function loadBuckets() {
             try {
-                // 1) Try DB
+                // 1) Try IndexedDB first (fast, always fresh after login)
                 const cached = await getBucketsFromDB()
                 let data: Bucket[] | null = cached
-                // 2) If empty, fetch from API then store
+                // 2) If empty, fetch from API then store (fallback only)
                 if (!data || !Array.isArray(data) || data.length === 0) {
                     // Use internal API route to avoid browser CORS
                     const resp = await apiClient.get<Bucket[]>("/api/workflow/buckets", {
@@ -8663,6 +8665,7 @@ export default function Page() {
                                     doctor={task.doctor}
                                     date={task.lastVisit}
                                     timeAgo="16 minutes ago"
+                                    patientId={task.patientId}
                                 />
                             ))}
                         </div>

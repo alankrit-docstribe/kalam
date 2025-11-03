@@ -76,3 +76,33 @@ export async function saveBucketsToDB(
     console.warn("Buckets DB write failed:", e);
   }
 }
+
+/**
+ * Refreshes workflow buckets from the API and updates IndexedDB cache
+ * This should be called on every login to ensure fresh data
+ */
+export async function refreshBucketsFromAPI(): Promise<WorkflowBucket[] | null> {
+  try {
+    // Use fetch directly to avoid circular dependencies with apiClient
+    const response = await fetch("/api/workflow/buckets", {
+      headers: { accept: "application/json" },
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+      console.warn("Failed to fetch buckets from API:", response.statusText);
+      return null;
+    }
+
+    const buckets = await response.json() as WorkflowBucket[];
+
+    // Save to IndexedDB for offline access
+    await saveBucketsToDB(buckets);
+
+    console.log("Buckets refreshed from API and saved to IndexedDB");
+    return buckets;
+  } catch (error) {
+    console.warn("Failed to refresh buckets from API:", error);
+    return null;
+  }
+}

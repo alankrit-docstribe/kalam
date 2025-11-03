@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react";
-import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil } from "lucide-react";
+import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
@@ -38,7 +38,7 @@ interface TaskCategory {
   name: string;
   count: number;
   frequency: string;
-  icon: any;
+  icon: LucideIcon;
   iconBgColor: string;
   borderColor: string;
   tasks: Task[];
@@ -50,7 +50,7 @@ interface TaskCategory {
 function mapActionTypeToCategory(actionType: string): {
   categoryId: string;
   categoryName: string;
-  icon: any;
+  icon: LucideIcon;
   iconBgColor: string;
   borderColor: string;
 } {
@@ -122,7 +122,7 @@ export function TasksView({ patient }: TasksViewProps) {
     const categories = new Map<string, TaskCategory>();
 
     // Initialize the 4 main categories
-    const mainCategories = [
+    const mainCategories: Array<Omit<TaskCategory, "count" | "tasks">> = [
       {
         id: "radiation",
         name: "Radiation",

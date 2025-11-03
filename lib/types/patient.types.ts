@@ -149,6 +149,18 @@ export interface DifferentialDiagnosis {
   disease_name: string;
 }
 
+export interface PatientProfile {
+  care_pathway: string;
+  department: string;
+  fraction: string;
+  primary_consultant: string;
+  primary_diagnosis: string;
+  risk_category: string;
+  stage: string;
+  cycle: string;
+  summary_note: string;
+}
+
 export interface ClinicalSummary {
   meta: ClinicalMeta;
   chronic_flag: ChronicFlag;
@@ -158,6 +170,7 @@ export interface ClinicalSummary {
   risk_stratification: RiskStratification;
   operational_snapshot: OperationalSnapshot;
   differential_diagnoses: DifferentialDiagnosis[];
+  patient_profile: PatientProfile;
 }
 
 export interface Appointment {
@@ -169,13 +182,89 @@ export interface Appointment {
   status?: string;
 }
 
+export interface CallHistoryMetaData {
+  call_duration?: string;
+  agent_name?: string;
+  call_type?: string;
+  [key: string]: any; // Allow additional metadata fields
+}
+
 export interface CallHistory {
-  // Define call history structure as needed
   call_id?: string;
-  call_date?: string;
-  call_duration?: number;
-  call_status?: string;
-  notes?: string;
+  patient_id: string;
+  call_status: string;
+  call_reason: string;
+  call_sub_reason: string;
+  remarks?: string;
+  follow_up_date?: string;
+  meta_data?: CallHistoryMetaData;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CreateCallHistoryRequest {
+  patient_id: string;
+  call_status: string;
+  call_reason: string;
+  call_sub_reason: string;
+  remarks?: string;
+  follow_up_date?: string;
+  meta_data?: CallHistoryMetaData;
+}
+
+export interface WorkflowStatus {
+  id: string;
+  status_code: string;
+  status_name: string;
+  status_type: string;
+  is_active: boolean;
+  is_initial_state: boolean;
+  is_terminal: boolean;
+  config: {
+    label: string;
+    description: string;
+  };
+}
+
+export interface WorkflowConfig {
+  id: string;
+  workflow_code: string;
+  workflow_name: string;
+  description: string;
+  has_patient_view: boolean;
+  has_task_view: boolean;
+  default_view: string;
+  workflow_entity_type: string;
+  statuses: WorkflowStatus[];
+}
+
+// Patient Profile Update Types
+export interface UpdatePatientProfileRequest {
+  name?: string;
+  age?: string;
+  phone?: string;
+  gender?: string;
+  uhid?: string;
+  secondary_phone?: string;
+  doctor_name?: string;
+  department?: string;
+}
+
+export interface UpdatePatientProfileResponse {
+  success: boolean;
+  message?: string;
+  data?: PatientPHI;
+}
+
+// Visit Action Update Types
+export interface UpdateVisitActionRequest {
+  title?: string;
+}
+
+export interface UpdateVisitActionResponse {
+  success: boolean;
+  message?: string;
+  data?: TaskAction;
 }
 
 export interface Patient {
@@ -187,9 +276,9 @@ export interface Patient {
   escalation_status: string;
   escalation_level: string;
   phi: PatientPHI;
-  workflow_type: string;
-  workflow_status: string;
-  workflow_sub_status: string;
+  workflow_type: string | null;
+  workflow_status: string | null;
+  workflow_sub_status: string | null;
   last_visit: LastVisit;
   visits: Visit[];
   task_actions: TaskAction[];
@@ -199,6 +288,7 @@ export interface Patient {
   bookmarked: boolean | null;
   agent_worked_status: string | null;
   follow_up_date: string | null;
+  workflows?: WorkflowConfig[]; // Array of workflow configurations from API
 }
 
 export interface PatientProfileResponse {

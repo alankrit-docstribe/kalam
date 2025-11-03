@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import { Badge } from "@/components/ui/badge";
 import { Copy, Edit, X } from "lucide-react";
@@ -31,9 +31,17 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const [gender, setGender] = useState(patient.phi.gender || "N/A");
   const [uhid, setUhid] = useState(patient.uhid || "N/A");
   const [phone, setPhone] = useState(patient.phi.phone || "N/A");
-  const [secondaryPhone, setSecondaryPhone] = useState("N/A"); // TODO: Add to API if available
-  const [doctorName, setDoctorName] = useState(patient.last_visit?.doctor_name || "N/A");
-  const [department, setDepartment] = useState(patient.last_visit?.department || "N/A");
+  const riskCategory = patient?.clinical_summary?.patient_profile?.risk_category || "High";
+  const [secondaryPhone, setSecondaryPhone] = useState("N/A");
+  const [doctorName, setDoctorName] = useState(
+    patient.last_visit?.doctor_name || "N/A"
+  );
+  const [department, setDepartment] = useState(
+    patient?.last_visit?.department ||
+      patient?.clinical_summary?.patient_profile?.department ||
+      "N/A"
+  );
+
   const [lastVisit, setLastVisit] = useState(
     patient.last_visit?.visit_date
       ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
@@ -52,8 +60,14 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
         })
       : "N/A"
   );
-  const [uploadedBy, setUploadedBy] = useState("N/A"); // TODO: Add to API if available
-  const [assignedTo, setAssignedTo] = useState(patient.last_visit?.doctor_name || "N/A");
+  const uploadedBy = "N/A";
+  const [assignedTo, setAssignedTo] = useState(
+    patient.last_visit?.doctor_name || "N/A"
+  );
+  const [aboutPatient, setAboutPatient] = useState(
+    patient.clinical_summary?.patient_profile?.summary_note ||
+      "No summary available"
+  );
 
   // Update state when patient prop changes
   useEffect(() => {
@@ -62,7 +76,11 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     setUhid(patient.uhid || "N/A");
     setPhone(patient.phi.phone || "N/A");
     setDoctorName(patient.last_visit?.doctor_name || "N/A");
-    setDepartment(patient.last_visit?.department || "N/A");
+    setDepartment(
+      patient.last_visit?.department ||
+        patient.clinical_summary?.patient_profile?.department ||
+        "N/A"
+    );
     setLastVisit(
       patient.last_visit?.visit_date
         ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
@@ -82,6 +100,10 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
         : "N/A"
     );
     setAssignedTo(patient.last_visit?.doctor_name || "N/A");
+    setAboutPatient(
+      patient.clinical_summary?.patient_profile?.summary_note ||
+        "No summary available"
+    );
   }, [patient]);
 
   // Temporary state for drawer editing
@@ -99,7 +121,6 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   };
 
   const handleEditClick = () => {
-    // Sync temp values with current values when opening drawer
     setTempAge(age);
     setTempGender(gender);
     setTempUhid(uhid);
@@ -110,22 +131,84 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     setIsDrawerOpen(true);
   };
 
-  const handleSave = () => {
-    // Save temp values to actual state
-    setAge(tempAge);
-    setGender(tempGender);
-    setUhid(tempUhid);
-    setPhone(tempPhone);
-    setSecondaryPhone(tempSecondaryPhone);
-    setDoctorName(tempDoctorName);
-    setDepartment(tempDepartment);
-    setIsDrawerOpen(false);
-    toast.success("Patient details updated successfully");
+  const handleSave = async () => {
+    try {
+      // Build update object with only changed fields
+      const updates: {
+        name?: string;
+        age?: string;
+        phone?: string;
+        gender?: string;
+        uhid?: string;
+        secondary_phone?: string;
+        doctor_name?: string;
+        department?: string;
+      } = {};
+
+      // Check what actually changed
+      if (tempAge !== age) {
+        updates.age = tempAge;
+      }
+      if (tempGender !== gender) {
+        updates.gender = tempGender;
+      }
+      if (tempUhid !== uhid) {
+        updates.uhid = tempUhid;
+      }
+      if (tempPhone !== phone) {
+        updates.phone = tempPhone;
+      }
+      if (tempSecondaryPhone !== secondaryPhone) {
+        updates.secondary_phone = tempSecondaryPhone;
+      }
+      if (tempDoctorName !== doctorName) {
+        updates.doctor_name = tempDoctorName;
+      }
+      if (tempDepartment !== department) {
+        updates.department = tempDepartment;
+      }
+
+      // If nothing changed, just close the drawer
+      if (Object.keys(updates).length === 0) {
+        setIsDrawerOpen(false);
+        toast.info("No changes to save");
+        return;
+      }
+
+      const { updatePatientProfile } = await import("@/lib/services/patient.service");
+
+      // Call API with only changed fields
+      const response = await updatePatientProfile(patient.patient_id, updates);
+
+      // Only update local state and refresh after successful API response
+      if (response.success) {
+        setAge(tempAge);
+        setGender(tempGender);
+        setUhid(tempUhid);
+        setPhone(tempPhone);
+        setSecondaryPhone(tempSecondaryPhone);
+        setDoctorName(tempDoctorName);
+        setDepartment(tempDepartment);
+        setIsDrawerOpen(false);
+
+        toast.success("Patient details updated successfully");
+
+        // Refresh the page to show updated data from backend
+        window.location.reload();
+      }
+    } catch (error) {
+      console.error("Failed to update patient profile:", error);
+      toast.error("Failed to update patient details. Please try again.");
+    }
   };
 
   return (
     <>
-      <div className={`${isMobile ? 'w-full' : 'w-[320px] border-r'} bg-white overflow-y-auto h-full`}>
+      <div
+        className={`${
+          isMobile ? "w-full" : "w-[320px] border-r"
+        } bg-white overflow-y-auto h-full`}
+      >
         <div className="p-3 md:p-4 space-y-4 md:space-y-6">
           {/* Patient Details */}
           <div>
@@ -143,7 +226,12 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
               </div>
               <div className="flex justify-between">
                 <span>Gender</span>
-                <span>{gender}</span>
+                <p>
+                  {gender
+                    ? gender.charAt(0).toUpperCase() +
+                      gender.slice(1).toLowerCase()
+                    : "N/A"}
+                </p>
               </div>
               <div className="flex justify-between items-center">
                 <span>UHID</span>
@@ -171,7 +259,9 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                   <span className="font-bold">{secondaryPhone}</span>
                   <Copy
                     className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
-                    onClick={() => copyToClipboard(secondaryPhone, "Secondary Phone")}
+                    onClick={() =>
+                      copyToClipboard(secondaryPhone, "Secondary Phone")
+                    }
                   />
                 </div>
               </div>
@@ -206,14 +296,11 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
           <div>
             <h3 className="text-sm mb-3 font-bold">Tags</h3>
             <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary" className="bg-blue-100 text-blue-700 hover:bg-blue-200">
-                IP Potential
-              </Badge>
-              <Badge variant="secondary" className="bg-red-100 text-red-700 hover:bg-red-200">
-                High Risk
-              </Badge>
-              <Badge variant="secondary" className="bg-orange-100 text-orange-700 hover:bg-orange-200">
-                Chronic
+              <Badge
+                variant="secondary"
+                className="bg-red-100 text-red-700 hover:bg-red-200"
+              >
+                {riskCategory}
               </Badge>
             </div>
           </div>
@@ -222,17 +309,18 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
           <div>
             <h3 className="text-sm mb-3 font-bold">About Patient</h3>
             <p className="text-sm leading-relaxed">
-              Patient presents with a history of hypertension and diabetes mellitus type 2. 
-              Currently on regular medication with good compliance. Recent ECG showed normal sinus rhythm. 
-              Blood pressure control has improved with current treatment regimen. Recommended lifestyle 
-              modifications include diet management and regular exercise.
+              {aboutPatient}
             </p>
           </div>
         </div>
       </div>
 
       {/* Edit Patient Details Drawer */}
-      <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen} direction="right">
+      <Drawer
+        open={isDrawerOpen}
+        onOpenChange={setIsDrawerOpen}
+        direction="right"
+      >
         <DrawerContent className="h-full w-full sm:w-[400px] sm:max-w-[400px] border-l-4 border-[#13538a]">
           <DrawerHeader className="relative pr-12">
             <X
@@ -244,7 +332,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
               Update patient information below
             </DrawerDescription>
           </DrawerHeader>
-          
+
           <div className="flex-1 overflow-y-auto px-4">
             <div className="space-y-4 pb-4">
               <div className="space-y-2">

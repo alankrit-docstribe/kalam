@@ -47,9 +47,9 @@ export async function POST(
     }
 
     const formData = body.form_data[0];
-    if (!formData.age || !formData.gender || !formData.number) {
+    if (!formData.age || !formData.gender || !formData.phone) {
       return NextResponse.json(
-        { error: "age, gender, and number are required in form_data" },
+        { error: "age, gender, and phone are required in form_data" },
         { status: 400 }
       );
     }
@@ -67,6 +67,8 @@ export async function POST(
         { status: 400 }
       );
     }
+
+    // workflow_code is optional - no validation needed
 
     const backendUrl = `${apiUrl}/patients/${patientId}/verify`;
 

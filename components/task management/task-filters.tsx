@@ -56,7 +56,7 @@ export default function TaskFilters({
         {/* Category dropdown */}
         <div className="flex-1 min-w-0">
           <label className="block text-[10px] font-bold text-muted-foreground/80 uppercase tracking-wider mb-1">
-            Task category
+            Task Type
           </label>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

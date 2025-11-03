@@ -25,6 +25,7 @@ import { MultiSelect, type MultiSelectOption } from "@/components/ui/multi-selec
 import { Input } from "@/components/ui/input"
 import SegmentedControl from "./segmented-control"
 import { useRouter } from "next/navigation"
+import { useAvailableWorkflows } from "@/lib/hooks/use-available-workflows"
 
 export type TaskData = {
   id: string
@@ -75,8 +76,8 @@ const DEFAULT_COLUMNS: ColumnDef[] = [
 interface AdvancedTaskTableProps {
   tasks: TaskData[]
   // Optional top-level context tabs to mirror the desktop header, shown next to the search
-  departmentType?: "op" | "ip"
-  onDepartmentTypeChange?: (v: "op" | "ip") => void
+  departmentType?: string // Now supports "opd" | "ipd" | "cancer" dynamically
+  onDepartmentTypeChange?: (v: string) => void
   viewTab?: "patient" | "task"
   onViewTabChange?: (v: "patient" | "task") => void
   // Optional secondary row that appears directly below the toolbar (used for chips tabs)
@@ -85,6 +86,7 @@ interface AdvancedTaskTableProps {
 
 export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentTypeChange, viewTab, onViewTabChange, secondaryRow }: AdvancedTaskTableProps) {
   const router = useRouter();
+  const availableWorkflows = useAvailableWorkflows();
   const [columns, setColumns] = React.useState<ColumnDef[]>(DEFAULT_COLUMNS)
   const [sortColumn, setSortColumn] = React.useState<string | null>(null)
   const [sortDirection, setSortDirection] = React.useState<SortDirection>(null)
@@ -294,16 +296,16 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
     <div className="flex flex-col gap-4 ml-8">
       {/* Toolbar - Single Line */}
       <div className="flex items-center gap-2 p-3 bg-muted/30 rounded-lg border border-border flex-wrap">
-        {/* Context tabs: OP/IP and Patient/Task (now placed before search) */}
+        {/* Context tabs: Dynamic workflows and Patient/Task (now placed before search) */}
         {typeof departmentType !== "undefined" && typeof viewTab !== "undefined" && (
           <div className="flex items-center gap-2 shrink-0">
             <SegmentedControl
-              items={[{ label: "OP", value: "op" }, { label: "IP", value: "ip" }]}
+              items={availableWorkflows.map(w => ({ label: w.label, value: w.code.toLowerCase() }))}
               defaultValue={departmentType}
-              onChange={(v) => onDepartmentTypeChange?.(v as "op" | "ip")}
+              onChange={(v) => onDepartmentTypeChange?.(v)}
               size="xs"
             />
-            {departmentType === "op" && (
+            {departmentType === "opd" && (
               <SegmentedControl
                 items={[
                   {

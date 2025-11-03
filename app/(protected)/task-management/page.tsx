@@ -15,9 +15,10 @@ import ChipRow from "../../../components/task management/chip-row"
 import type { TaskData } from "@/components/task management/advanced-task-table"
 import { apiClient } from "@/lib/utils/api-client"
 import { getBucketsFromDB, saveBucketsToDB } from "@/lib/utils/buckets-db"
+import { useAvailableWorkflows } from "@/lib/hooks/use-available-workflows"
 
 // Buckets API types (partial, only what we need)
-type WorkflowType = "OPD" | "IPD"
+type WorkflowType = "OPD" | "IPD" | "CANCER"
 type SubBucket = {
     sub_bucket_name: string
     return_fields?: string[]
@@ -36,10 +37,13 @@ type Bucket = {
 
 export default function Page() {
     const { logout } = useAuthStore()
+    const availableWorkflows = useAvailableWorkflows()
     const [tab, setTab] = useState<"patient" | "task">("patient")
     const [searchOpen, setSearchOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
-    const [departmentType, setDepartmentType] = useState<"op" | "ip">("op")
+    // Use the first available workflow as default, or "OPD" as fallback
+    const defaultWorkflow = availableWorkflows[0]?.code.toLowerCase() || "opd"
+    const [departmentType, setDepartmentType] = useState<string>(defaultWorkflow)
     // Pagination
     const [currentPage, setCurrentPage] = useState<number>(1)
     const [pageSize, setPageSize] = useState<number>(20)
@@ -47,9 +51,12 @@ export default function Page() {
     const [activeStatusTab, setActiveStatusTab] = useState<string>("")
     const [activeTaskCategory, setActiveTaskCategory] = useState<string>("")
 
-    // Buckets (cached in IndexedDB)
-    const [opBuckets, setOpBuckets] = useState<Bucket[]>([])
-    const [ipBuckets, setIpBuckets] = useState<Bucket[]>([])
+    // Buckets (cached in IndexedDB) - now stored per workflow type
+    const [workflowBuckets, setWorkflowBuckets] = useState<Record<string, Bucket[]>>({
+        opd: [],
+        ipd: [],
+        cancer: [],
+    })
     // OP hardcoded task categories (UI-only)
     const OP_CATEGORIES = useMemo(
         () => [
@@ -205,30 +212,36 @@ export default function Page() {
 
                 if (aborted) return
 
-                // Split OPD/IPD and sort by display_order
+                // Split by workflow type (OPD/IPD/CANCER) and sort by display_order
                 const visible = (data || []).filter(b => b.is_visible !== false && b.is_active !== false)
                 const byOrder = (arr: Bucket[]) => arr.slice().sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
-                const ops = byOrder(visible.filter(b => b.workflow_type === "OPD"))
-                const ips = byOrder(visible.filter(b => b.workflow_type === "IPD"))
-                setOpBuckets(ops)
-                setIpBuckets(ips)
+
+                const bucketsByWorkflow: Record<string, Bucket[]> = {
+                    opd: byOrder(visible.filter(b => b.workflow_type === "OPD")),
+                    ipd: byOrder(visible.filter(b => b.workflow_type === "IPD")),
+                    cancer: byOrder(visible.filter(b => b.workflow_type === "CANCER")),
+                }
+
+                setWorkflowBuckets(bucketsByWorkflow)
 
                 // Set sensible defaults if none chosen yet
-                if (!activeStatusTab) {
-                    if (departmentType === "op" && ops.length > 0) {
-                        setActiveStatusTab(ops[0].id)
-                    } else if (departmentType === "ip") {
-                        if (ips.length > 0) {
-                            const firstCat = ips[0]
-                            setActiveTaskCategory(firstCat.id)
-                            const firstStatus = firstCat.config?.sub_buckets?.[0]?.sub_bucket_name
-                            if (firstStatus) setActiveStatusTab(firstStatus)
-                        }
+                const currentWorkflowKey = departmentType.toLowerCase()
+                const currentBuckets = bucketsByWorkflow[currentWorkflowKey] || []
+
+                if (!activeStatusTab && currentBuckets.length > 0) {
+                    if (currentWorkflowKey === "opd") {
+                        setActiveStatusTab(currentBuckets[0].id)
+                    } else {
+                        // For IPD and CANCER workflows
+                        const firstCat = currentBuckets[0]
+                        setActiveTaskCategory(firstCat.id)
+                        const firstStatus = firstCat.config?.sub_buckets?.[0]?.sub_bucket_name
+                        if (firstStatus) setActiveStatusTab(firstStatus)
                     }
                 }
 
-                if (departmentType === "ip" && !activeTaskCategory && ips.length > 0) {
-                    setActiveTaskCategory(ips[0].id)
+                if (currentWorkflowKey !== "opd" && !activeTaskCategory && currentBuckets.length > 0) {
+                    setActiveTaskCategory(currentBuckets[0].id)
                 }
             } catch (e) {
                 console.error("Failed to initialize workflow buckets:", e)
@@ -240,35 +253,42 @@ export default function Page() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
-    // When active category changes for IP task view, ensure a status is selected
+    // When active category changes for non-OPD workflows, ensure a status is selected
     useEffect(() => {
-        if (departmentType !== "ip") return
-        const cat = ipBuckets.find(c => c.id === activeTaskCategory)
+        const workflowKey = departmentType.toLowerCase()
+        if (workflowKey === "opd") return
+
+        const currentBuckets = workflowBuckets[workflowKey] || []
+        const cat = currentBuckets.find(c => c.id === activeTaskCategory)
         const first = cat?.config?.sub_buckets?.[0]?.sub_bucket_name
         if (cat && first) {
             setActiveStatusTab(prev => prev || first)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeTaskCategory, departmentType, ipBuckets])
+    }, [activeTaskCategory, departmentType, workflowBuckets])
 
-    // Ensure sensible selections when switching OP/IP
+    // Ensure sensible selections when switching workflows
     useEffect(() => {
-        if (departmentType === "ip") {
-            if (!activeTaskCategory && ipBuckets.length > 0) {
-                const firstCat = ipBuckets[0]
+        const workflowKey = departmentType.toLowerCase()
+        const currentBuckets = workflowBuckets[workflowKey] || []
+
+        if (workflowKey !== "opd") {
+            // For IPD and CANCER workflows
+            if (!activeTaskCategory && currentBuckets.length > 0) {
+                const firstCat = currentBuckets[0]
                 setActiveTaskCategory(firstCat.id)
                 const firstStatus = firstCat.config?.sub_buckets?.[0]?.sub_bucket_name
                 if (firstStatus) setActiveStatusTab(firstStatus)
             } else if (activeTaskCategory) {
-                const cat = ipBuckets.find(c => c.id === activeTaskCategory)
+                const cat = currentBuckets.find(c => c.id === activeTaskCategory)
                 const first = cat?.config?.sub_buckets?.[0]?.sub_bucket_name
                 if (first && !activeStatusTab) setActiveStatusTab(first)
             }
         } else {
-            // OP default to first available status
-            if (opBuckets.length > 0) {
-                const currentValid = opBuckets.some(b => b.id === activeStatusTab)
-                if (!currentValid) setActiveStatusTab(opBuckets[0].id)
+            // OPD default to first available status
+            if (currentBuckets.length > 0) {
+                const currentValid = currentBuckets.some(b => b.id === activeStatusTab)
+                if (!currentValid) setActiveStatusTab(currentBuckets[0].id)
             }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -8443,26 +8463,39 @@ export default function Page() {
         }
     }, [totalItems, pageSize])
 
-    // Derived UI lists
-    const opStatusItems = useMemo(() => {
-        return opBuckets.map(b => ({ label: b.name, value: b.id }))
-    }, [opBuckets])
+    // Derived UI lists - dynamically computed based on workflow type
+    const currentWorkflowBuckets = useMemo(() => {
+        const workflowKey = departmentType.toLowerCase()
+        return workflowBuckets[workflowKey] || []
+    }, [departmentType, workflowBuckets])
 
-    const ipCategoryItems = useMemo(() => {
-        return ipBuckets.map(b => ({ label: b.name, value: b.id }))
-    }, [ipBuckets])
+    const currentWorkflowStatusItems = useMemo(() => {
+        // For OPD workflow, buckets represent statuses
+        const workflowKey = departmentType.toLowerCase()
+        if (workflowKey === "opd") {
+            return currentWorkflowBuckets.map(b => ({ label: b.name, value: b.id }))
+        }
+        // For other workflows (IPD, Cancer), buckets represent categories
+        return []
+    }, [departmentType, currentWorkflowBuckets])
 
-    const ipStatusesForActiveCategory = useMemo(() => {
-        const cat = ipBuckets.find(c => c.id === activeTaskCategory)
+    const currentWorkflowCategoryItems = useMemo(() => {
+        // For non-OPD workflows, buckets represent categories
+        const workflowKey = departmentType.toLowerCase()
+        if (workflowKey !== "opd") {
+            return currentWorkflowBuckets.map(b => ({ label: b.name, value: b.id }))
+        }
+        return []
+    }, [departmentType, currentWorkflowBuckets])
+
+    const currentWorkflowStatusesForCategory = useMemo(() => {
+        const workflowKey = departmentType.toLowerCase()
+        if (workflowKey === "opd") return []
+
+        const cat = currentWorkflowBuckets.find(c => c.id === activeTaskCategory)
         const subs = cat?.config?.sub_buckets ?? []
         return subs.map(s => ({ label: s.sub_bucket_name, value: s.sub_bucket_name }))
-    }, [ipBuckets, activeTaskCategory])
-
-    const ipStatusesUnion = useMemo(() => {
-        const set = new Set<string>()
-        ipBuckets.forEach(b => b.config?.sub_buckets?.forEach(s => set.add(s.sub_bucket_name)))
-        return Array.from(set).map(name => ({ label: name, value: name }))
-    }, [ipBuckets])
+    }, [departmentType, currentWorkflowBuckets, activeTaskCategory])
 
     return (
         < div className="min-h-screen flex bg-gray-50 overflow-hidden" >
@@ -8474,29 +8507,24 @@ export default function Page() {
 
                     {/* Tab Navigation Bar */}
                     <div className="bg-white border-b border-gray-200 py-2">
-                        <div className="flex items-center gap-2 sm:gap-3 px-1 sm:px-0 overflow-x-none scrollbar-hide flex-nowrap">
-                            {/* OP/IP segmented control */}
+                        <div className="flex items-center gap-2 sm:gap-3 px-1 sm:px-0 overflow-x-auto scrollbar-hide flex-nowrap">
+                            {/* Dynamic Workflow Tabs (OPD/IPD/Cancer) */}
                             <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
-                                <button
-                                    onClick={() => setDepartmentType("op")}
-                                    className={`rounded-full px-3 sm:px-4 py-1.5 text-sm sm:text-base font-semibold transition-colors ${departmentType === "op"
-                                        ? "bg-primary text-white shadow"
-                                        : "text-primary hover:bg-primary/10"}`}
-                                >
-                                    OP
-                                </button>
-                                <button
-                                    onClick={() => setDepartmentType("ip")}
-                                    className={`rounded-full px-3 sm:px-4 py-1.5 text-sm sm:text-base font-semibold transition-colors ${departmentType === "ip"
-                                        ? "bg-primary text-white shadow"
-                                        : "text-primary hover:bg-primary/10"}`}
-                                >
-                                    IP
-                                </button>
+                                {availableWorkflows.map((workflow) => (
+                                    <button
+                                        key={workflow.code}
+                                        onClick={() => setDepartmentType(workflow.code.toLowerCase())}
+                                        className={`rounded-full px-3 sm:px-4 py-1.5 text-sm sm:text-base font-semibold transition-colors whitespace-nowrap ${departmentType === workflow.code.toLowerCase()
+                                            ? "bg-primary text-white shadow"
+                                            : "text-primary hover:bg-primary/10"}`}
+                                    >
+                                        {workflow.label}
+                                    </button>
+                                ))}
                             </div>
 
-                            {/* Patient/Task toggle - Only show when OP is selected */}
-                            {departmentType === "op" && (
+                            {/* Patient/Task toggle - Only show when OPD is selected */}
+                            {departmentType === "opd" && (
                                 <>
                                     {/* Patient/Task segmented control */}
                                     <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1.5 shadow-sm">
@@ -8586,41 +8614,41 @@ export default function Page() {
                         }
                     </div >
 
-                    {tab === "patient" && departmentType === "op" ? (
+                    {tab === "patient" && departmentType === "opd" ? (
                         <div className="sticky top-0 z-10 bg-white text-foreground overflow-hidden">
                             <TaskFilters
                                 categories={OP_CATEGORIES}
-                                statuses={opStatusItems}
+                                statuses={currentWorkflowStatusItems}
                                 defaultCategory={activeOpCategory || OP_CATEGORIES[0]?.value}
-                                defaultStatus={activeStatusTab || opStatusItems[0]?.value}
+                                defaultStatus={activeStatusTab || currentWorkflowStatusItems[0]?.value}
                                 onCategoryChange={(value) => setActiveOpCategory(value)}
                                 onStatusChange={(value) => setActiveStatusTab(value)}
                             />
                         </div>
-                    ) : tab === "patient" && departmentType === "ip" ? (
+                    ) : tab === "patient" && departmentType !== "opd" ? (
                         <div className="sticky top-0 z-10 bg-background text-foreground overflow-hidden">
                             <ChipRow
-                                title="Task Category"
-                                items={ipCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                title="Task Type"
+                                items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
                                 onSelect={(v) => setActiveTaskCategory(v)}
                             />
                         </div>
-                    ) : departmentType === "op" && tab === "task" ? (
+                    ) : departmentType === "opd" && tab === "task" ? (
                         <div className="sticky top-0 z-10 bg-background text-foreground overflow-hidden">
                             <TaskFilters
                                 categories={OP_CATEGORIES}
-                                statuses={opStatusItems}
-                                defaultStatus={activeStatusTab || opStatusItems[0]?.value}
+                                statuses={currentWorkflowStatusItems}
+                                defaultStatus={activeStatusTab || currentWorkflowStatusItems[0]?.value}
                                 defaultCategory={activeOpCategory || OP_CATEGORIES[0]?.value}
                                 onStatusChange={(value) => setActiveStatusTab(value)}
                                 onCategoryChange={(value) => setActiveOpCategory(value)}
                             />
                         </div>
-                    ) : departmentType === "ip" && tab === "task" ? (
+                    ) : departmentType !== "opd" && tab === "task" ? (
                         <div className="sticky top-0 z-10 bg-background text-foreground overflow-hidden">
                             <ChipRow
-                                title="Task Category"
-                                items={ipCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                title="Task Type"
+                                items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
                                 onSelect={(v) => setActiveTaskCategory(v)}
                             />
                         </div>
@@ -8679,24 +8707,24 @@ export default function Page() {
                                 viewTab={tab}
                                 onViewTabChange={(v) => setTab(v)}
                                 secondaryRow={
-                                    departmentType === "ip"
+                                    departmentType !== "opd"
                                         ? (
                                             <ChipRow
-                                                title="Task Category"
-                                                items={ipCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                                title="Task Type"
+                                                items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
                                                 onSelect={(v) => setActiveTaskCategory(v)}
                                             />
                                         )
                                         : (
                                             <div className="flex flex-col gap-2">
                                                 <ChipRow
-                                                    title="Task Category"
+                                                    title="Task Type"
                                                     items={OP_CATEGORIES.map(c => ({ label: c.label, value: c.value, count: 0, active: activeOpCategory === c.value }))}
                                                     onSelect={(v) => setActiveOpCategory(v)}
                                                 />
                                                 <ChipRow
                                                     title="Status"
-                                                    items={opStatusItems.map(s => ({ label: s.label, value: s.value, count: 0, active: activeStatusTab === s.value }))}
+                                                    items={currentWorkflowStatusItems.map(s => ({ label: s.label, value: s.value, count: 0, active: activeStatusTab === s.value }))}
                                                     onSelect={(v) => setActiveStatusTab(v)}
                                                 />
                                             </div>

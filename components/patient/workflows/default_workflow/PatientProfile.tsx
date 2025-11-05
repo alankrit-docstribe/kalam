@@ -21,7 +21,7 @@ export function PatientProfile({ patient }: PatientProfileProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex h-screen bg-white overflow-hidden flex-col ml-2">
+    <div className="flex h-screen bg-white overflow-hidden flex-col ml-6">
       <DealHeader patient={patient} onMobileMenuToggle={() => setMobileMenuOpen(true)} />
 
       <div className="flex-1 flex overflow-hidden">

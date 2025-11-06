@@ -171,6 +171,15 @@ export interface ClinicalSummary {
   operational_snapshot: OperationalSnapshot;
   differential_diagnoses: DifferentialDiagnosis[];
   patient_profile: PatientProfile;
+  care_pathway: string;
+  department: string;
+  fraction: string;
+  primary_consultant: string;
+  primary_diagnosis: string;
+  risk_category: string;
+  stage: string;
+  cycle: string;
+  summary_note: string;
 }
 
 export interface Appointment {
@@ -182,10 +191,16 @@ export interface Appointment {
   status?: string;
 }
 
+export interface AppointmentData {
+  visit_action_id: string[]; // Task IDs
+  appointment_date: string; // ISO 8601 datetime string
+}
+
 export interface CallHistoryMetaData {
   call_duration?: string;
   agent_name?: string;
   call_type?: string;
+  appointment_data?: AppointmentData;
   [key: string]: any; // Allow additional metadata fields
 }
 

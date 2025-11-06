@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { WorkflowStatus } from "@/lib/types/patient.types";
+import type { WorkflowStatus, TaskAction } from "@/lib/types/patient.types";
 import { createCallHistory } from "@/lib/services/call-history.service";
 import { toast } from "sonner";
 
@@ -37,6 +37,7 @@ interface FollowUpDrawerProps {
   patientId: string;
   taskId?: string;
   taskName?: string;
+  taskActions?: TaskAction[];
 }
 
 export function FollowUpDrawer({
@@ -47,7 +48,8 @@ export function FollowUpDrawer({
   workflowStatuses = [],
   patientId,
   taskId,
-  taskName
+  taskName,
+  taskActions = []
 }: FollowUpDrawerProps) {
   const [callReason, setCallReason] = useState("");
   const [callSubReason, setCallSubReason] = useState("");
@@ -56,6 +58,7 @@ export function FollowUpDrawer({
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [remarks, setRemarks] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
 
   // Map of parent status codes to their sub-reason prefixes
   const subReasonPrefixMap: Record<string, string> = {
@@ -100,6 +103,17 @@ export function FollowUpDrawer({
   const handleCallReasonChange = (newReason: string) => {
     setCallReason(newReason);
     setCallSubReason(""); // Clear sub-reason when parent changes
+  };
+
+  // Handle task action selection (for booking)
+  const handleActionSelection = (actionId: string) => {
+    setSelectedTaskIds(prev => {
+      if (prev.includes(actionId)) {
+        return prev.filter(id => id !== actionId);
+      } else {
+        return [...prev, actionId];
+      }
+    });
   };
 
   // Generate time slots for every 30 minutes
@@ -147,6 +161,25 @@ export function FollowUpDrawer({
         followUpDateTime = dateTime.toISOString();
       }
 
+      // Prepare meta_data - add appointment_data if call_reason is "booking"
+      const metaData: any = {
+        call_duration: "7m 42s",
+        agent_name: "Nurse Asha",
+        call_type: "outbound",
+        task_id: taskId || "",
+        task_name: taskName || taskTitle,
+        action: "follow-up",
+        entity_type: "patient"
+      };
+
+      // Add appointment_data for booking call reason
+      if (callReason === "booking" && followUpDateTime) {
+        metaData.appointment_data = {
+          visit_action_id: selectedTaskIds,
+          appointment_date: followUpDateTime
+        };
+      }
+
       // Prepare API payload
       const payload = {
         patient_id: patientId,
@@ -155,15 +188,7 @@ export function FollowUpDrawer({
         call_sub_reason: callSubReason || "",
         remarks: remarks || "",
         follow_up_date: followUpDateTime,
-        meta_data: {
-          call_duration: "7m 42s",
-          agent_name: "Nurse Asha",
-          call_type: "outbound",
-          task_id: taskId || "",
-          task_name: taskName || taskTitle,
-          action: "follow-up",
-          entity_type: "patient"
-        }
+        meta_data: metaData
       };
 
       await createCallHistory(payload);
@@ -175,6 +200,7 @@ export function FollowUpDrawer({
       setCallSubReason("");
       setFollowUpDate(undefined);
       setFollowUpTime("09:00 AM");
+      setSelectedTaskIds([]);
       setRemarks("");
 
       onClose();
@@ -257,6 +283,37 @@ export function FollowUpDrawer({
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            )}
+
+            {/* Task Actions Selection - Only show if call_reason is "booking" */}
+            {callReason === "booking" && taskActions.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-sm text-slate-700">
+                  Select Task Actions (Optional)
+                </Label>
+                <div className="border border-slate-300 rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                  {taskActions.map((action) => (
+                    <div
+                      key={action.action_id}
+                      className="flex items-start gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer"
+                      onClick={() => handleActionSelection(action.action_id)}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedTaskIds.includes(action.action_id)}
+                        onChange={() => handleActionSelection(action.action_id)}
+                        className="mt-1 rounded border-slate-300"
+                      />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-slate-900">{action.title}</p>
+                        {action.description && (
+                          <p className="text-xs text-slate-500 mt-0.5">{action.description}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 

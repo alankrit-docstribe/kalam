@@ -17,20 +17,20 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
   // Initialize patient data from API
   const [patientData, setPatientData] = React.useState({
     name: patient.phi.name || "Unknown",
-    riskLevel: patient.clinical_summary?.patient_profile?.risk_category || "Unknown",
-    stage: patient.clinical_summary?.patient_profile?.stage || "III C1",
-    fraction: patient.clinical_summary?.patient_profile?.fraction || "15/25 fractions",
-    cycle: patient.clinical_summary?.patient_profile?.cycle || "4/6",
+    riskLevel: patient.clinical_summary?.risk_category || "Unknown",
+    stage: patient.clinical_summary?.stage || "III C1",
+    fraction: patient.clinical_summary?.fraction || "15/25 fractions",
+    cycle: patient.clinical_summary?.cycle || "4/6",
   });
 
   // Update local state when patient prop changes
   React.useEffect(() => {
     setPatientData({
       name: patient.phi.name || "Unknown",
-      riskLevel: patient.clinical_summary?.patient_profile?.risk_category || "Unknown",
-      stage: patient.clinical_summary?.patient_profile?.stage || "III C1",
-      fraction: patient.clinical_summary?.patient_profile?.fraction || "15/25 fractions",
-      cycle: patient.clinical_summary?.patient_profile?.cycle || "4/6",
+      riskLevel: patient.clinical_summary?.risk_category || "Unknown",
+      stage: patient.clinical_summary?.stage || "III C1",
+      fraction: patient.clinical_summary?.fraction || "15/25 fractions",
+      cycle: patient.clinical_summary?.cycle || "4/6",
     });
   }, [patient]);
 

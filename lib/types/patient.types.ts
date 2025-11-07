@@ -201,7 +201,7 @@ export interface CallHistoryMetaData {
   agent_name?: string;
   call_type?: string;
   appointment_data?: AppointmentData;
-  [key: string]: any; // Allow additional metadata fields
+  [key: string]: unknown; // Allow additional metadata fields
 }
 
 export interface CallHistory {

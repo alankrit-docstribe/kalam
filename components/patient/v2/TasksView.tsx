@@ -36,7 +36,7 @@ interface TaskCategory {
   name: string;
   count: number;
   frequency: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   iconBgColor: string;
   borderColor: string;
   tasks: Task[];
@@ -102,7 +102,7 @@ export function TasksView({ patient }: TasksViewProps) {
         id: parseInt(action.action_id) || 0,
         title: action.title || action.description || "Untitled Task",
         status: action.status || "",
-        actionText: action.action_text || "",
+        actionText: "", // action_text doesn't exist on TaskAction type
       });
     });
 

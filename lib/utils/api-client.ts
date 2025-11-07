@@ -98,7 +98,7 @@ export const apiClient = {
     return response.json();
   },
 
-  async post<T>(url: string, data?: any, options?: FetchOptions): Promise<T> {
+  async post<T>(url: string, data?: unknown, options?: FetchOptions): Promise<T> {
     const response = await fetchWithAuth(url, {
       ...options,
       method: "POST",
@@ -116,7 +116,7 @@ export const apiClient = {
     return response.json();
   },
 
-  async put<T>(url: string, data?: any, options?: FetchOptions): Promise<T> {
+  async put<T>(url: string, data?: unknown, options?: FetchOptions): Promise<T> {
     const response = await fetchWithAuth(url, {
       ...options,
       method: "PUT",
@@ -147,7 +147,7 @@ export const apiClient = {
     return response.json();
   },
 
-  async patch<T>(url: string, data?: any, options?: FetchOptions): Promise<T> {
+  async patch<T>(url: string, data?: unknown, options?: FetchOptions): Promise<T> {
     const response = await fetchWithAuth(url, {
       ...options,
       method: "PATCH",

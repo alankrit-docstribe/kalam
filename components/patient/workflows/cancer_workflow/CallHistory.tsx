@@ -35,20 +35,23 @@ interface CallHistoryProps {
 export function CallHistory({ patient }: CallHistoryProps) {
   // Extract call history from patient data
   // Map the API response structure to our component's expected structure
-  const callHistoryData: CallHistoryItem[] = (patient.call_history || []).map((call: any) => ({
-    id: call.id || call.call_id || "",
-    call_status: call.call_status || "",
-    call_reason: call.call_reason || "",
-    remarks: call.remarks || "",
-    follow_up_date: call.follow_up_date || null,
-    created_at: call.created_at || "",
-    updated_at: call.updated_at || "",
-    call_meta: call.call_meta || call.meta_data || {},
-    patient_relation: call.patient_relation || null,
-    updated_by: call.updated_by || null,
-    workflow_type: call.workflow_type || "",
-    sub_reason: call.sub_reason || call.call_sub_reason || ""
-  }));
+  const callHistoryData: CallHistoryItem[] = (patient.call_history || []).map((call: unknown) => {
+    const callData = call as Record<string, unknown>;
+    return {
+      id: (callData.id || callData.call_id || "") as string,
+      call_status: (callData.call_status || "") as string,
+      call_reason: (callData.call_reason || "") as string,
+      remarks: (callData.remarks || "") as string,
+      follow_up_date: (callData.follow_up_date || null) as string | null,
+      created_at: (callData.created_at || "") as string,
+      updated_at: (callData.updated_at || "") as string,
+      call_meta: (callData.call_meta || callData.meta_data || {}) as CallMeta,
+      patient_relation: (callData.patient_relation || null) as string | null,
+      updated_by: (callData.updated_by || null) as string | null,
+      workflow_type: (callData.workflow_type || "") as string,
+      sub_reason: (callData.sub_reason || callData.call_sub_reason || "") as string
+    };
+  });
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

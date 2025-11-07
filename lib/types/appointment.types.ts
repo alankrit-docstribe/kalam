@@ -8,7 +8,7 @@ export interface ActionItem {
   title?: string;
   description?: string;
   status?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface RescheduleAppointmentRequest {

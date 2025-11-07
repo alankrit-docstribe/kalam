@@ -31,7 +31,7 @@ interface TimelineViewProps {
 }
 
 // Category icons mapping
-const categoryIcons: Record<string, any> = {
+const categoryIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   'IP Admission': Bed,
   'Radiology': Scan,
   'Lab Tests': TestTube,

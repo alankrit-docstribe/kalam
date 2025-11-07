@@ -53,7 +53,7 @@ export interface ConfirmUploadRequest {
 export interface ConfirmUploadResponse {
   success: boolean;
   message?: string;
-  data?: unknown;
+  data?: Record<string, unknown>;
 }
 
 export interface PatientVisit {
@@ -125,8 +125,7 @@ const uploader = getUploader(storageProvider);
  * Uses Next.js API route to avoid CORS issues
  */
 export async function uploadPrescription(
-  files: File[],
-  formValues: Record<string, string | number>,
+  files: File[],  formValues: Record<string, string | number>,
   workflowCode?: string
 ): Promise<UploadPrescriptionResponse> {
   try {
@@ -327,17 +326,27 @@ export async function uploadPrescription(
 /**
  * Get prescriptions (optionally filtered)
  * @param filters.date Optional date in dd-MM-yyyy format to filter results
+ * @param filters.limit Optional limit for pagination (number of items per page)
+ * @param filters.offset Optional offset for pagination (number of items to skip)
  */
 export async function getPrescriptions(filters?: {
   date?: string;
+  limit?: number;
+  offset?: number;
 }): Promise<GetPrescriptionsResponse> {
   try {
-    console.log("[Prescription Service] Fetching prescriptions");
+    console.log("[Prescription Service] Fetching prescriptions", filters);
 
     // Build query string
     const qs = new URLSearchParams();
     if (filters?.date) {
       qs.set("date", filters.date);
+    }
+    if (filters?.limit !== undefined) {
+      qs.set("limit", filters.limit.toString());
+    }
+    if (filters?.offset !== undefined) {
+      qs.set("offset", filters.offset.toString());
     }
 
     const url = `/api/prescriptions${qs.toString() ? `?${qs.toString()}` : ""}`;

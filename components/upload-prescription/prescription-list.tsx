@@ -1,12 +1,12 @@
 "use client"
 
-import { useState, useMemo, useEffect } from "react"
+import { useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
-import { FileText, AlertCircle, CalendarIcon, Eye } from "lucide-react"
+import { FileText, AlertCircle, CalendarIcon, Eye, ChevronLeft, ChevronRight } from "lucide-react"
 import { format, formatDistanceToNow, differenceInHours } from "date-fns"
 import { getPrescriptions, type Prescription as APIPrescription } from "@/lib/services/prescription.service"
 import { cn } from "@/lib/utils"
@@ -104,6 +104,11 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null)
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+  const [totalItems, setTotalItems] = useState(0)
+
   // Fetch prescriptions from API
   useEffect(() => {
     async function fetchPrescriptions() {
@@ -112,7 +117,15 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
         setError(null)
         // If a date is selected, pass it to the API in dd-MM-yyyy format as required by backend
         const formattedDate = dateFilter ? format(dateFilter, "dd-MM-yyyy") : undefined
-        const response = await getPrescriptions(formattedDate ? { date: formattedDate } : undefined)
+
+        // Calculate offset for pagination
+        const offset = (currentPage - 1) * pageSize
+
+        const response = await getPrescriptions({
+          date: formattedDate,
+          limit: pageSize,
+          offset: offset,
+        })
 
         console.log("[PrescriptionList] API Response:", response)
         console.log("[PrescriptionList] Response data:", response.data)
@@ -122,6 +135,9 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
           const transformed = response.data.prescriptions.map(transformPrescription)
           console.log("[PrescriptionList] Transformed prescriptions:", transformed)
           setPrescriptions(transformed)
+
+          // Update total items for pagination
+          setTotalItems(response.data.total || 0)
 
           // Update counts if callback is provided
           if (onCountsUpdate && response.data.counts) {
@@ -134,38 +150,35 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
             hasPrescriptions: !!response.data?.prescriptions,
             prescriptionsLength: response.data?.prescriptions?.length,
           })
-          setError("No prescriptions available")
+          setPrescriptions([])
+          setTotalItems(0)
         }
       } catch (err) {
         console.error("[PrescriptionList] Error fetching prescriptions:", err)
         setError(err instanceof Error ? err.message : "Failed to load prescriptions")
+        setPrescriptions([])
+        setTotalItems(0)
       } finally {
         setLoading(false)
       }
     }
 
     fetchPrescriptions()
-  }, [refreshTrigger, dateFilter])
+  }, [refreshTrigger, dateFilter, currentPage, pageSize])
 
-  // Filter and sort prescriptions
-  const filteredAndSortedPrescriptions = useMemo(() => {
-    let filtered = prescriptions
+  // Since we're using server-side pagination, just use prescriptions directly
+  // The server handles filtering and sorting
+  const filteredAndSortedPrescriptions = prescriptions
 
-    // Filter by date if selected
-    if (dateFilter) {
-      filtered = filtered.filter((prescription) => {
-        const prescriptionDate = new Date(prescription.uploadedDate)
-        return (
-          prescriptionDate.getDate() === dateFilter.getDate() &&
-          prescriptionDate.getMonth() === dateFilter.getMonth() &&
-          prescriptionDate.getFullYear() === dateFilter.getFullYear()
-        )
-      })
-    }
+  // Calculate pagination info
+  const totalPages = Math.ceil(totalItems / pageSize)
+  const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1
+  const endItem = Math.min(currentPage * pageSize, totalItems)
 
-    // Sort by latest date (most recent first)
-    return filtered.sort((a, b) => b.uploadedDate.getTime() - a.uploadedDate.getTime())
-  }, [dateFilter, prescriptions])
+  // Reset to page 1 when date filter changes
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [dateFilter])
 
   // (Icons rendered via badges; dedicated icon function removed to avoid unused warnings)
 
@@ -386,10 +399,10 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
                             size="sm"
                             onClick={() => handleViewPrescription(p)}
                             disabled={p.fileIds.length === 0}
-                            className="h-8 w-8 p-0"
+                            className="h-8 w-8 bg-[#13538a] text-white px-6"
                             title="View Prescription"
                           >
-                            <Eye className="h-4 w-4" />
+                            View
                           </Button>
                         </div>
                       </td>
@@ -401,6 +414,38 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
           </>
         )
       }
+
+      {/* Pagination Controls */}
+      {!loading && !error && totalItems > 0 && (
+        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t pt-4">
+          <div className="text-xs sm:text-sm text-gray-600">
+            Showing {startItem}-{endItem} of {totalItems} prescriptions
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className="h-8 w-8 p-0"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-sm text-gray-700 px-3">
+              Page {currentPage} of {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className="h-8 w-8 p-0"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Prescription Viewer Modal */}
       {selectedPrescription && (

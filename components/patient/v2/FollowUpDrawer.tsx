@@ -162,7 +162,7 @@ export function FollowUpDrawer({
       }
 
       // Prepare meta_data - add appointment_data if call_reason is "booking"
-      const metaData: any = {
+      const metaData: Record<string, unknown> = {
         call_duration: "7m 42s",
         agent_name: "Nurse Asha",
         call_type: "outbound",

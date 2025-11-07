@@ -24,12 +24,13 @@ export default function MobileBottomBar() {
   })
 
   // Get user display name
-  const getUserName = () => {
+  const getUserName = (): string => {
     if (!user?.user) return "User"
-    const userData = user.user
+    const userData = user.user as unknown as Record<string, unknown>
     if (userData.first_name && userData.last_name) {
-      return `${userData.first_name} ${userData.last_name}`
+      return `${String(userData.first_name)} ${String(userData.last_name)}`
     }
+    if (userData.email) return String(userData.email)
     if (userData.first_name) return userData.first_name
     if ('email' in userData && userData.email) return userData.email
     return "User"
@@ -88,6 +89,7 @@ export default function MobileBottomBar() {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold truncate">{getUserName()}</p>
                           <p className="text-xs text-muted-foreground truncate">
+                            {String((user?.user as unknown as Record<string, unknown>)?.role || "Agent")}
                             {user?.user?.role || "Agent"}
                           </p>
                         </div>

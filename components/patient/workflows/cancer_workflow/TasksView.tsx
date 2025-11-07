@@ -41,7 +41,9 @@ interface TaskCategory {
   name: string;
   count: number;
   frequency: string;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   icon: LucideIcon;
+
   iconBgColor: string;
   borderColor: string;
   tasks: Task[];
@@ -79,6 +81,7 @@ interface ActionTypeGroup {
 function mapActionTypeToCategory(actionType: string): {
   categoryId: string;
   categoryName: string;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   icon: LucideIcon;
   iconBgColor: string;
   borderColor: string;

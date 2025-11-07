@@ -1,5 +1,6 @@
 "use client"
 
+import { useMemo } from "react";
 import { PatientProfileV2 } from "./patient-profilev2";
 import { usePatientProfile } from "@/hook/usePatientProfile";
 import { VerificationScreen } from "@/components/patient/v1/VerificationScreen";
@@ -34,9 +35,51 @@ function parseUHID(uhid: string): { age: string; gender: string; phone: string }
   };
 }
 
+function formatStringValue(value?: string | number | null): string {
+  if (value === undefined || value === null) return '';
+  return String(value).trim();
+}
+
+function formatGenderValue(gender?: string | null): string {
+  const formatted = formatStringValue(gender);
+  if (!formatted) return '';
+
+  const normalized = formatted.toLowerCase();
+  if (normalized === 'm' || normalized === 'male') return 'Male';
+  if (normalized === 'f' || normalized === 'female') return 'Female';
+  if (normalized === 'o' || normalized === 'other') return 'Other';
+
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
 export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperProps) {
   const { patient, loading, error, refetch } = usePatientProfile(patientId);
   const { user } = useAuth();
+
+  const parsedUHIDData = useMemo(() => {
+    if (!patient?.uhid) {
+      return { age: '', gender: '', phone: '' };
+    }
+    return parseUHID(patient.uhid);
+  }, [patient?.uhid]);
+
+  const verificationPatientData = useMemo(() => {
+    if (!patient) {
+      return { firstName: '', lastName: '', age: '', gender: '', phone: '' };
+    }
+
+    const phiData = patient.phi || {};
+    const phiName = formatStringValue(phiData.name);
+    const [phiFirstName, ...phiRemainingName] = phiName ? phiName.split(/\s+/) : [];
+
+    return {
+      firstName: phiFirstName || '',
+      lastName: phiRemainingName.join(' '),
+      age: formatStringValue(phiData.age) || parsedUHIDData.age,
+      gender: formatGenderValue(phiData.gender) || parsedUHIDData.gender,
+      phone: formatStringValue(phiData.phone) || parsedUHIDData.phone
+    };
+  }, [patient, parsedUHIDData]);
 
   // Loading state
   if (loading) {
@@ -67,7 +110,7 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
   // Show verification screen if patient is not verified
   if (patient.is_verified === false) {
     // Parse UHID to get initial patient data
-    const parsedData = parseUHID(patient.uhid);
+    const parsedData = parsedUHIDData;
 
     // Get all prescription images from visits
     const allPrescriptionImages: string[] = [];
@@ -97,6 +140,7 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
       firstPrescriptionId,
       userId: user?.user,
       parsedData,
+      verificationPatientData,
       allPrescriptionImages,
       totalImages: allPrescriptionImages.length
     });
@@ -122,11 +166,7 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
       <VerificationScreen
         onVerify={handleVerification}
         prescriptionImages={allPrescriptionImages}
-        patientData={{
-          age: parsedData.age,
-          gender: parsedData.gender,
-          phone: parsedData.phone
-        }}
+        patientData={verificationPatientData}
         patientId={patientId}
         prescriptionId={firstPrescriptionId || undefined}
         verifiedBy={userId || undefined}
@@ -136,5 +176,5 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
   }
 
   // Render the v2 profile with patient data
-  return <PatientProfileV2 patient={patient} />;
+  return <PatientProfileV2 patient={patient} onPatientUpdate={refetch} />;
 }

@@ -18,10 +18,13 @@ import { NegativeFeedbackDrawer } from "./NegativeFeedbackDrawer";
 import { TaskActionDrawer } from "./TaskActionDrawer";
 import { FollowUpDrawer } from "./FollowUpDrawer";
 import { DeleteDrawer } from "./DeleteDrawer";
+import { RescheduleDrawer } from "./RescheduleDrawer";
+import { CancelDrawer } from "./CancelDrawer";
 import type { Patient } from "@/lib/types/patient.types";
 
 interface TasksViewProps {
   patient: Patient;
+  onPatientUpdate?: () => Promise<void>;
 }
 
 interface Task {
@@ -37,24 +40,37 @@ interface TaskCategory {
   count: number;
   frequency: string;
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  icon: React.ComponentType<{ className?: string }>;
   iconBgColor: string;
   borderColor: string;
   tasks: Task[];
 }
 
-export function TasksView({ patient }: TasksViewProps) {
+export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
   const [billDrawerOpen, setBillDrawerOpen] = useState(false);
   const [declinedDrawerOpen, setDeclinedDrawerOpen] = useState(false);
   const [negativeFeedbackDrawerOpen, setNegativeFeedbackDrawerOpen] = useState(false);
   const [followUpDrawerOpen, setFollowUpDrawerOpen] = useState(false);
   const [deleteDrawerOpen, setDeleteDrawerOpen] = useState(false);
+  const [rescheduleDrawerOpen, setRescheduleDrawerOpen] = useState(false);
+  const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<{ title: string; id?: number; actionId?: string } | null>(null);
+  const [selectedTask, setSelectedTask] = useState<{
+    title: string;
+    id?: number;
+    actionId?: string;
+    taskTypeId?: string;
+    workflowId?: string;
+    actionType?: string;
+    appointmentId?: string;
+  } | null>(null);
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [editingTaskTitle, setEditingTaskTitle] = useState("");
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<number>>(new Set());
   const [selectionMode, setSelectionMode] = useState<string | null>(null); // category id when in selection mode
+  // Track optimistic updates: taskId -> newTitle
+  const [optimisticUpdates, setOptimisticUpdates] = useState<Map<number, string>>(new Map());
 
   // Transform patient task_actions to taskCategories format
   const taskCategories = useMemo((): TaskCategory[] => {
@@ -98,25 +114,47 @@ export function TasksView({ patient }: TasksViewProps) {
 
       const category = categories.get(categoryKey)!;
       category.count++;
+      const taskId = parseInt(action.action_id) || 0;
+      // Use optimistic update if available, otherwise use API data
+      const optimisticTitle = optimisticUpdates.get(taskId);
       category.tasks.push({
-        id: parseInt(action.action_id) || 0,
-        title: action.title || action.description || "Untitled Task",
+        id: taskId,
+        title: optimisticTitle || action.title || action.description || "Untitled Task",
         status: action.status || "",
-        actionText: "", // action_text doesn't exist on TaskAction type
+        actionText: action.action_type || "",
       });
     });
 
     return Array.from(categories.values());
-  }, [patient.task_actions]);
+  }, [patient.task_actions, optimisticUpdates]);
 
   const handleTaskClick = (task: Task) => {
-    setSelectedTask({ title: task.title, id: task.id, actionId: task.id.toString() });
+    // Find the original task action to get appointment_id
+    const taskAction = patient.task_actions?.find(
+      (action) => action.action_id === task.id.toString()
+    );
+    setSelectedTask({
+      title: task.title,
+      id: task.id,
+      actionId: task.id.toString(),
+      appointmentId: taskAction?.associated_appointment_id || undefined,
+    });
     setTaskActionDrawerOpen(true);
   };
 
   const handleScheduleClick = (e: React.MouseEvent, task: Task) => {
     e.stopPropagation();
-    setSelectedTask({ title: task.title, id: task.id, actionId: task.id.toString() });
+    // Find the original task action to get workflow_id and action_type
+    const taskAction = patient.task_actions?.find(
+      (action) => action.action_id === task.id.toString()
+    );
+    setSelectedTask({
+      title: task.title,
+      id: task.id,
+      actionId: task.id.toString(),
+      workflowId: taskAction?.workflow_type || undefined,
+      actionType: taskAction?.action_type || undefined,
+    });
     setScheduleDrawerOpen(true);
   };
 
@@ -143,16 +181,37 @@ export function TasksView({ patient }: TasksViewProps) {
   };
 
   const handleSaveEdit = async (taskId: number) => {
+    // Store the new title before clearing state
+    const newTitle = editingTaskTitle;
+
+    // Exit edit mode immediately
+    setEditingTaskId(null);
+    setEditingTaskTitle("");
+
+    // Apply optimistic update - this will show the new title immediately
+    setOptimisticUpdates(prev => new Map(prev).set(taskId, newTitle));
+
     try {
       const { updateVisitAction } = await import("@/lib/services/patient.service");
       await updateVisitAction(taskId.toString(), {
-        title: editingTaskTitle,
+        title: newTitle,
       });
 
-      // Refresh the page to show updated data
-      window.location.reload();
+      // Success! Keep the optimistic update - no need to refetch
+      // The data is now correct both locally and on the server
     } catch (error) {
       console.error("Failed to update task:", error);
+      // On error, remove optimistic update and re-enter edit mode
+      setOptimisticUpdates(prev => {
+        const next = new Map(prev);
+        next.delete(taskId);
+        return next;
+      });
+      setEditingTaskId(taskId);
+      setEditingTaskTitle(newTitle);
+      // Import toast dynamically
+      const { toast } = await import("sonner");
+      toast.error("Failed to update task. Please try again.");
     }
   };
 
@@ -214,7 +273,13 @@ export function TasksView({ patient }: TasksViewProps) {
     // You can open schedule drawer with multiple task IDs
   };
 
-  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up') => {
+  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel') => {
+    console.log('[TasksView] Action selected:', action);
+    console.log('[TasksView] Selected task:', selectedTask);
+
+    // Close the action drawer first
+    setTaskActionDrawerOpen(false);
+
     if (action === 'schedule') {
       setScheduleDrawerOpen(true);
     } else if (action === 'bill') {
@@ -225,6 +290,12 @@ export function TasksView({ patient }: TasksViewProps) {
       setNegativeFeedbackDrawerOpen(true);
     } else if (action === 'follow-up') {
       setFollowUpDrawerOpen(true);
+    } else if (action === 'reschedule') {
+      console.log('[TasksView] Opening reschedule drawer');
+      setRescheduleDrawerOpen(true);
+    } else if (action === 'cancel') {
+      console.log('[TasksView] Opening cancel drawer');
+      setCancelDrawerOpen(true);
     }
   };
 
@@ -235,6 +306,8 @@ export function TasksView({ patient }: TasksViewProps) {
     setDeclinedDrawerOpen(false);
     setNegativeFeedbackDrawerOpen(false);
     setFollowUpDrawerOpen(false);
+    setRescheduleDrawerOpen(false);
+    setCancelDrawerOpen(false);
     // Reopen action selection drawer
     setTaskActionDrawerOpen(true);
   };
@@ -472,6 +545,13 @@ export function TasksView({ patient }: TasksViewProps) {
         onClose={() => setScheduleDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onBack={handleBackToActionSelect}
+        patientId={patient.patient_id}
+        visitActionId={selectedTask?.actionId || ""}
+        taskTypeId={selectedTask?.taskTypeId}
+        workflowId={selectedTask?.workflowId}
+        actionType={selectedTask?.actionType}
+        onScheduleCreated={onPatientUpdate}
+        taskActions={patient.task_actions || []}
       />
 
       {/* Bill Drawer */}
@@ -483,6 +563,7 @@ export function TasksView({ patient }: TasksViewProps) {
         patientId={patient.patient_id}
         taskId={selectedTask?.actionId}
         taskName={selectedTask?.title}
+        taskActions={patient.task_actions || []}
       />
 
       {/* Declined Drawer */}
@@ -490,6 +571,10 @@ export function TasksView({ patient }: TasksViewProps) {
         open={declinedDrawerOpen}
         onClose={() => setDeclinedDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
+        taskActions={patient.task_actions || []}
         onBack={handleBackToActionSelect}
       />
 
@@ -523,6 +608,26 @@ export function TasksView({ patient }: TasksViewProps) {
         patientId={patient.patient_id}
         taskId={selectedTask?.actionId}
         taskName={selectedTask?.title}
+      />
+
+      {/* Reschedule Drawer */}
+      <RescheduleDrawer
+        open={rescheduleDrawerOpen}
+        onClose={() => setRescheduleDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        appointments={patient.appointments || []}
+        onRescheduled={onPatientUpdate}
+      />
+
+      {/* Cancel Drawer */}
+      <CancelDrawer
+        open={cancelDrawerOpen}
+        onClose={() => setCancelDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        appointments={patient.appointments || []}
+        onCancelled={onPatientUpdate}
       />
     </>
   );

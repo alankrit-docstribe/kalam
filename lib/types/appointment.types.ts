@@ -30,7 +30,7 @@ export interface RescheduleAppointmentResponse {
 }
 
 export interface CancelAppointmentRequest {
-  remarks?: string;
+  remarks: string;
 }
 
 export interface CancelAppointmentResponse {

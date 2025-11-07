@@ -21,9 +21,10 @@ import type { Patient } from "@/lib/types/patient.types";
 interface LeftPanelProps {
   patient: Patient;
   isMobile?: boolean;
+  onPatientUpdate?: () => Promise<void>;
 }
 
-export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
+export function LeftPanel({ patient, isMobile = false, onPatientUpdate }: LeftPanelProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Patient details state - initialize from API data
@@ -61,9 +62,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       : "N/A"
   );
   const uploadedBy = "N/A";
-  const [assignedTo, setAssignedTo] = useState(
-    patient.last_visit?.doctor_name || "N/A"
-  );
+  const [assignedTo, setAssignedTo] = useState("Unassigned");
   const [aboutPatient, setAboutPatient] = useState(
     patient.clinical_summary?.patient_profile?.summary_note ||
       "No summary available"
@@ -99,7 +98,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
           })
         : "N/A"
     );
-    setAssignedTo(patient.last_visit?.doctor_name || "N/A");
+    setAssignedTo("Unassigned");
     setAboutPatient(
       patient.clinical_summary?.patient_profile?.summary_note ||
         "No summary available"
@@ -132,71 +131,102 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   };
 
   const handleSave = async () => {
+    // Build update object with only changed fields
+    const updates: {
+      name?: string;
+      age?: string;
+      phone?: string;
+      gender?: string;
+      uhid?: string;
+      secondary_phone?: string;
+      doctor_name?: string;
+      department?: string;
+    } = {};
+
+    // Check what actually changed
+    if (tempAge !== age) {
+      updates.age = tempAge;
+    }
+    if (tempGender !== gender) {
+      updates.gender = tempGender;
+    }
+    if (tempUhid !== uhid) {
+      updates.uhid = tempUhid;
+    }
+    if (tempPhone !== phone) {
+      updates.phone = tempPhone;
+    }
+    if (tempSecondaryPhone !== secondaryPhone) {
+      updates.secondary_phone = tempSecondaryPhone;
+    }
+    if (tempDoctorName !== doctorName) {
+      updates.doctor_name = tempDoctorName;
+    }
+    if (tempDepartment !== department) {
+      updates.department = tempDepartment;
+    }
+
+    // If nothing changed, just close the drawer
+    if (Object.keys(updates).length === 0) {
+      setIsDrawerOpen(false);
+      toast.info("No changes to save");
+      return;
+    }
+
+    // Store previous values for rollback
+    const previousValues = {
+      age,
+      gender,
+      uhid,
+      phone,
+      secondaryPhone,
+      doctorName,
+      department,
+    };
+
+    // Optimistically update the UI first
+    setAge(tempAge);
+    setGender(tempGender);
+    setUhid(tempUhid);
+    setPhone(tempPhone);
+    setSecondaryPhone(tempSecondaryPhone);
+    setDoctorName(tempDoctorName);
+    setDepartment(tempDepartment);
+    setIsDrawerOpen(false);
+
     try {
-      // Build update object with only changed fields
-      const updates: {
-        name?: string;
-        age?: string;
-        phone?: string;
-        gender?: string;
-        uhid?: string;
-        secondary_phone?: string;
-        doctor_name?: string;
-        department?: string;
-      } = {};
-
-      // Check what actually changed
-      if (tempAge !== age) {
-        updates.age = tempAge;
-      }
-      if (tempGender !== gender) {
-        updates.gender = tempGender;
-      }
-      if (tempUhid !== uhid) {
-        updates.uhid = tempUhid;
-      }
-      if (tempPhone !== phone) {
-        updates.phone = tempPhone;
-      }
-      if (tempSecondaryPhone !== secondaryPhone) {
-        updates.secondary_phone = tempSecondaryPhone;
-      }
-      if (tempDoctorName !== doctorName) {
-        updates.doctor_name = tempDoctorName;
-      }
-      if (tempDepartment !== department) {
-        updates.department = tempDepartment;
-      }
-
-      // If nothing changed, just close the drawer
-      if (Object.keys(updates).length === 0) {
-        setIsDrawerOpen(false);
-        toast.info("No changes to save");
-        return;
-      }
-
       const { updatePatientProfile } = await import("@/lib/services/patient.service");
 
       // Call API with only changed fields
       const response = await updatePatientProfile(patient.patient_id, updates);
 
-      // Only update local state and refresh after successful API response
       if (response.success) {
-        setAge(tempAge);
-        setGender(tempGender);
-        setUhid(tempUhid);
-        setPhone(tempPhone);
-        setSecondaryPhone(tempSecondaryPhone);
-        setDoctorName(tempDoctorName);
-        setDepartment(tempDepartment);
-        setIsDrawerOpen(false);
-
         toast.success("Patient details updated successfully");
 
-        // Refresh the page to show updated data from backend
-        window.location.reload();
+        // Refetch patient data from server to sync with backend
+        if (onPatientUpdate) {
+          await onPatientUpdate();
+        }
+      } else {
+        // Revert on unsuccessful response
+        setAge(previousValues.age);
+        setGender(previousValues.gender);
+        setUhid(previousValues.uhid);
+        setPhone(previousValues.phone);
+        setSecondaryPhone(previousValues.secondaryPhone);
+        setDoctorName(previousValues.doctorName);
+        setDepartment(previousValues.department);
+        toast.error("Failed to update patient details. Please try again.");
       }
     } catch (error) {
+      // Revert the optimistic update on error
+      setAge(previousValues.age);
+      setGender(previousValues.gender);
+      setUhid(previousValues.uhid);
+      setPhone(previousValues.phone);
+      setSecondaryPhone(previousValues.secondaryPhone);
+      setDoctorName(previousValues.doctorName);
+      setDepartment(previousValues.department);
       console.error("Failed to update patient profile:", error);
       toast.error("Failed to update patient details. Please try again.");
     }

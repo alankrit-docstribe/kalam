@@ -25,12 +25,14 @@ export interface PrescriptionImageFile {
   url: string;
   expires_in: number;
   error: string | null;
+  file_type?: string; // MIME type (e.g., "application/pdf", "image/jpeg")
 }
 
 export interface PrescriptionImage {
   prescription_id: string;
   image_urls: string[];
   uploaded_by?: string;
+  file_types?: string[]; // MIME types corresponding to image_urls
 }
 
 export interface Visit {
@@ -46,6 +48,7 @@ export interface TaskAction {
   urgency: string;
   department: string;
   action_type: string;
+  action_text?: string;
   due_date: string;
   associated_appointment_id: string;
   status: string;
@@ -55,6 +58,7 @@ export interface TaskAction {
   description: string;
   evidence: string;
   title: string;
+  follow_up_date?: string; // Follow-up date for task scheduling
 }
 
 export interface ClinicalMeta {
@@ -201,7 +205,8 @@ export interface CallHistoryMetaData {
   agent_name?: string;
   call_type?: string;
   appointment_data?: AppointmentData;
-  [key: string]: unknown; // Allow additional metadata fields
+
+  [key: string]: string | number | boolean | undefined; // Allow additional metadata fields
 }
 
 export interface CallHistory {
@@ -319,4 +324,95 @@ export interface PatientProfileApiResponse {
     patient: Patient;
   };
   error?: string;
+}
+
+// Schedule API Types
+export interface ScheduleOccurrence {
+  id: string;
+  schedule_id: string;
+  session_number: number;
+  scheduled_date: string;
+  scheduled_time: string;
+  original_date: string;
+  status: string;
+  appointment_id: string;
+  appointment?: {
+    id: string;
+    patient_id: string;
+    doctor_id: string;
+    status: string;
+    appointment_date: string;
+    appointment_code: string;
+    notes: string;
+    rescheduled_from_appointment_id: string;
+    reschedule_count: number;
+    completed_at: string;
+    completed_by_id: string;
+    cancelled_at: string;
+    cancelled_by_id: string;
+    cancellation_reason: string;
+    no_show_at: string;
+    marked_by_id: string;
+    created_at: string;
+    updated_at: string;
+  };
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Schedule {
+  id: string;
+  schedule_code: string;
+  schedule_name: string;
+  patient_id: string;
+  task_type_id: string;
+  workflow_id: string;
+  visit_action_id: string;
+  start_date: string;
+  start_time: string;
+  expected_end_date: string;
+  actual_end_date: string;
+  scheduling_type: "SIMPLE" | "WEEKLY" | "CUSTOM";
+  total_sessions: number;
+  completed_sessions: number;
+  cancelled_sessions: number;
+  skipped_sessions: number;
+  gap_days: number;
+  skip_days: string[];
+  weekly_pattern: string[];
+  number_of_weeks?: number;
+  status: "ACTIVE" | "COMPLETED" | "CANCELLED";
+  duration_minutes: number;
+  location: string;
+  notes: string;
+  created_by_id: string;
+  created_at: string;
+  updated_at: string;
+  occurrences: ScheduleOccurrence[];
+}
+
+export interface CreateScheduleRequest {
+  patient_id: string;
+  task_type_id: string;
+  visit_action_id: string;
+  workflow_id?: string;
+  schedule_name: string;
+  start_date: string;
+  start_time: string;
+  scheduling_type: "SIMPLE" | "WEEKLY" | "CUSTOM";
+  total_sessions: number;
+  gap_days: number;
+  skip_days?: string[];
+  weekly_pattern?: string[];
+  number_of_weeks?: number;
+  duration_minutes: number;
+  location?: string;
+  notes?: string;
+}
+
+export interface CreateScheduleResponse {
+  success: boolean;
+  message: string;
+  data: Schedule;
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Check, ZoomIn, ZoomOut, RotateCw, Save, Edit3, ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
 // import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { toast } from "sonner";
@@ -61,6 +61,22 @@ export function VerificationScreen({
       editingField
     });
   }, []);
+
+  const prevInitialDataRef = useRef(initialPatientData);
+
+  useEffect(() => {
+    if (prevInitialDataRef.current !== initialPatientData) {
+      console.log('[VerificationScreen] Initial patient data changed, syncing state', initialPatientData);
+      prevInitialDataRef.current = initialPatientData;
+      setPatientData(initialPatientData);
+
+      if (!hasEdits) {
+        setTempData(initialPatientData);
+      } else {
+        console.log('[VerificationScreen] Keeping user edits despite prop change');
+      }
+    }
+  }, [initialPatientData, hasEdits]);
 
   const handleVerify = async () => {
     console.log('[VerificationScreen] handleVerify called - START', {
@@ -367,6 +383,13 @@ export function VerificationScreen({
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
 
+  // Helper function to check if a file is a PDF
+  const isPDF = (url: string): boolean => {
+    return url.toLowerCase().includes('.pdf') || url.toLowerCase().includes('application/pdf');
+  };
+
+  const currentImageIsPDF = isPDF(prescriptionImages[currentImageIndex]);
+
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart(e.targetTouches[0].clientX);
   };
@@ -601,24 +624,27 @@ export function VerificationScreen({
               <div className="flex items-center gap-0.5 md:gap-1 flex-shrink-0">
                 <button
                   onClick={handleZoomOut}
-                  className="p-1.5 md:p-2 hover:bg-gray-200 rounded transition-colors"
+                  disabled={currentImageIsPDF}
+                  className="p-1.5 md:p-2 hover:bg-gray-200 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                   title="Zoom Out"
                 >
                   <ZoomOut className="w-3.5 h-3.5 md:w-4 md:h-4 text-gray-600" />
                 </button>
                 <span className="text-[10px] md:text-xs text-gray-600 min-w-[2.5rem] md:min-w-[3rem] text-center">
-                  {Math.round(zoom * 100)}%
+                  {currentImageIsPDF ? 'PDF' : `${Math.round(zoom * 100)}%`}
                 </span>
                 <button
                   onClick={handleZoomIn}
-                  className="p-1.5 md:p-2 hover:bg-gray-200 rounded transition-colors"
+                  disabled={currentImageIsPDF}
+                  className="p-1.5 md:p-2 hover:bg-gray-200 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                   title="Zoom In"
                 >
                   <ZoomIn className="w-3.5 h-3.5 md:w-4 md:h-4 text-gray-600" />
                 </button>
                 <button
                   onClick={handleRotate}
-                  className="p-1.5 md:p-2 hover:bg-gray-200 rounded transition-colors ml-0.5 md:ml-1"
+                  disabled={currentImageIsPDF}
+                  className="p-1.5 md:p-2 hover:bg-gray-200 rounded transition-colors ml-0.5 md:ml-1 disabled:opacity-30 disabled:cursor-not-allowed"
                   title="Rotate"
                 >
                   <RotateCw className="w-3.5 h-3.5 md:w-4 md:h-4 text-gray-600" />
@@ -637,37 +663,50 @@ export function VerificationScreen({
                   <motion.div
                     key={currentImageIndex}
                     custom={imageDirection}
-                    initial={{ 
+                    initial={{
                       opacity: 0,
-                      x: imageDirection > 0 ? 300 : -300 
+                      x: imageDirection > 0 ? 300 : -300
                     }}
-                    animate={{ 
+                    animate={{
                       opacity: 1,
                       x: 0
                     }}
-                    exit={{ 
+                    exit={{
                       opacity: 0,
-                      x: imageDirection > 0 ? -300 : 300 
+                      x: imageDirection > 0 ? -300 : 300
                     }}
                     transition={{ duration: 0.3 }}
                     className="w-full h-full flex items-center justify-center"
                   >
-                    <img
-                      src={prescriptionImages[currentImageIndex]}
-                      alt={`Prescription ${currentImageIndex + 1}`}
-                      className="max-w-full max-h-[300px] md:max-h-[400px] object-contain"
-                      style={{
-                        transform: `scale(${zoom}) rotate(${rotation}deg)`,
-                        transition: 'transform 0.2s ease-out'
-                      }}
-                      onLoad={() => {
-                        console.log('[VerificationScreen] Image loaded successfully:', prescriptionImages[currentImageIndex]);
-                      }}
-                      onError={(e) => {
-                        console.error('[VerificationScreen] Image failed to load:', prescriptionImages[currentImageIndex]);
-                        e.currentTarget.src = 'https://via.placeholder.com/400x600?text=Image+Not+Available';
-                      }}
-                    />
+                    {currentImageIsPDF ? (
+                      // PDF Viewer using iframe
+                      <iframe
+                        src={prescriptionImages[currentImageIndex]}
+                        className="w-full min-h-[300px] md:min-h-[500px] border-0 rounded"
+                        title={`Prescription ${currentImageIndex + 1}`}
+                        onLoad={() => {
+                          console.log('[VerificationScreen] PDF loaded successfully:', prescriptionImages[currentImageIndex]);
+                        }}
+                      />
+                    ) : (
+                      // Image Viewer with zoom and rotation
+                      <img
+                        src={prescriptionImages[currentImageIndex]}
+                        alt={`Prescription ${currentImageIndex + 1}`}
+                        className="max-w-full max-h-[300px] md:max-h-[400px] object-contain"
+                        style={{
+                          transform: `scale(${zoom}) rotate(${rotation}deg)`,
+                          transition: 'transform 0.2s ease-out'
+                        }}
+                        onLoad={() => {
+                          console.log('[VerificationScreen] Image loaded successfully:', prescriptionImages[currentImageIndex]);
+                        }}
+                        onError={(e) => {
+                          console.error('[VerificationScreen] Image failed to load:', prescriptionImages[currentImageIndex]);
+                          e.currentTarget.src = 'https://via.placeholder.com/400x600?text=Image+Not+Available';
+                        }}
+                      />
+                    )}
                   </motion.div>
                 </AnimatePresence>
 

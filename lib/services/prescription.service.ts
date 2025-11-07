@@ -45,7 +45,7 @@ export interface UploadPrescriptionResponse {
 export interface ConfirmUploadRequest {
   prescriptions: Array<{
     files: string[]; // array of file_id from upload-url step
-    form: Record<string, unknown>; // arbitrary form data (e.g., mobile, name)
+    form: Record<string, string | number>; // arbitrary form data (e.g., mobile, name)
   }>;
   workflow_code?: string;
 }
@@ -125,8 +125,7 @@ const uploader = getUploader(storageProvider);
  * Uses Next.js API route to avoid CORS issues
  */
 export async function uploadPrescription(
-  files: File[],
-  formValues: Record<string, unknown>,
+  files: File[],  formValues: Record<string, string | number>,
   workflowCode?: string
 ): Promise<UploadPrescriptionResponse> {
   try {

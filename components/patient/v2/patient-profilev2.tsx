@@ -5,6 +5,7 @@ import type { Patient } from "@/lib/types/patient.types";
 
 interface PatientProfileV2Props {
   patient: Patient;
+  onPatientUpdate?: () => Promise<void>;
 }
 
 /**
@@ -15,6 +16,6 @@ interface PatientProfileV2Props {
  *
  * The workflow is determined by the patient.workflow_type field from the API response.
  */
-export function PatientProfileV2({ patient }: PatientProfileV2Props) {
-  return <WorkflowResolver patient={patient} />;
+export function PatientProfileV2({ patient, onPatientUpdate }: PatientProfileV2Props) {
+  return <WorkflowResolver patient={patient} onPatientUpdate={onPatientUpdate} />;
 }

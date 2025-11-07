@@ -6,13 +6,14 @@ import { PrescriptionViewer } from "@/components/patient/v2/PrescriptionViewer";
 import { TasksView } from "./TasksView"; // Cancer-specific TasksView
 import { CalendarView } from "@/components/patient/v2/CalendarView";
 import type { Patient } from "@/lib/types/patient.types";
-import { CallHistory } from "@/components/patient/workflows/cancer_workflow/CallHistory";
+import { CallHistoryWrapper } from "@/components/patient/workflows/cancer_workflow/CallHistoryWrapper";
 
 interface RightPanelProps {
   patient: Patient;
+  onPatientUpdate?: () => Promise<void>;
 }
 
-export function RightPanel({ patient }: RightPanelProps) {
+export function RightPanel({ patient, onPatientUpdate }: RightPanelProps) {
   const [activeTab, setActiveTab] = useState("tasks");
   const [calendarOpen, setCalendarOpen] = useState(false);
 
@@ -68,9 +69,9 @@ export function RightPanel({ patient }: RightPanelProps) {
       <div className="flex-1 flex flex-col overflow-hidden">
         {activeTab === "prescription" && <PrescriptionViewer patient={patient} />}
 
-        {activeTab === "tasks" && <TasksView patient={patient} />}
+        {activeTab === "tasks" && <TasksView patient={patient} onPatientUpdate={onPatientUpdate} />}
 
-        {activeTab === "call-history" && <CallHistory patient={patient} />}
+        {activeTab === "call-history" && <CallHistoryWrapper patient={patient} />}
       </div>
 
       {/* Calendar View */}

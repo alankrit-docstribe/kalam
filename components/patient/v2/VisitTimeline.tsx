@@ -14,6 +14,7 @@ interface TimelineTask {
   id: number;
   name: string;
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+-profile
   iconColor: string;
   iconBgColor: string;
   status: "Pending" | "Booked" | "Completed";

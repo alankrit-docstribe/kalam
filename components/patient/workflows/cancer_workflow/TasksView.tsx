@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react";
-import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil, CheckSquare, Square } from "lucide-react";
+import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
@@ -10,7 +10,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ScheduleDrawer } from "@/components/patient/v2/ScheduleDrawer";
 import { BillDrawer } from "@/components/patient/v2/BillDrawer";
 import { DeclinedDrawer } from "@/components/patient/v2/DeclinedDrawer";
@@ -18,10 +17,13 @@ import { NegativeFeedbackDrawer } from "@/components/patient/v2/NegativeFeedback
 import { TaskActionDrawer } from "@/components/patient/v2/TaskActionDrawer";
 import { FollowUpDrawer } from "@/components/patient/v2/FollowUpDrawer";
 import { DeleteDrawer } from "@/components/patient/v2/DeleteDrawer";
+import { RescheduleDrawer } from "@/components/patient/v2/RescheduleDrawer";
+import { CancelDrawer } from "@/components/patient/v2/CancelDrawer";
 import type { Patient, TaskAction } from "@/lib/types/patient.types";
 
 interface TasksViewProps {
   patient: Patient;
+  onPatientUpdate?: () => Promise<void>;
 }
 
 interface Task {
@@ -40,9 +42,37 @@ interface TaskCategory {
   count: number;
   frequency: string;
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  icon: LucideIcon;
+
   iconBgColor: string;
   borderColor: string;
   tasks: Task[];
+}
+
+interface TaskWithDate extends Task {
+  followUpDate?: Date;
+  categoryId: string;
+  categoryName: string;
+  icon: any;
+  iconBgColor: string;
+  borderColor: string;
+}
+
+interface TimeBasedCategory {
+  id: string;
+  name: string;
+  count: number;
+  tasks: TaskWithDate[];
+  defaultOpen: boolean;
+}
+
+interface ActionTypeGroup {
+  id: string;
+  name: string;
+  icon: any;
+  iconBgColor: string;
+  borderColor: string;
+  tasks: TaskWithDate[];
 }
 
 /**
@@ -52,6 +82,7 @@ function mapActionTypeToCategory(actionType: string): {
   categoryId: string;
   categoryName: string;
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  icon: LucideIcon;
   iconBgColor: string;
   borderColor: string;
 } {
@@ -106,26 +137,41 @@ function mapActionTypeToCategory(actionType: string): {
   };
 }
 
-export function TasksView({ patient }: TasksViewProps) {
+export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
   const [billDrawerOpen, setBillDrawerOpen] = useState(false);
   const [declinedDrawerOpen, setDeclinedDrawerOpen] = useState(false);
   const [negativeFeedbackDrawerOpen, setNegativeFeedbackDrawerOpen] = useState(false);
   const [followUpDrawerOpen, setFollowUpDrawerOpen] = useState(false);
   const [deleteDrawerOpen, setDeleteDrawerOpen] = useState(false);
+  const [rescheduleDrawerOpen, setRescheduleDrawerOpen] = useState(false);
+  const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<{ title: string; id?: string; actionId?: string } | null>(null);
+  const [selectedTask, setSelectedTask] = useState<{
+    title: string;
+    id?: string;
+    actionId?: string;
+    taskTypeId?: string;
+    workflowId?: string;
+    actionType?: string;
+    appointmentId?: string;
+  } | null>(null);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  // Track optimistic updates: taskId -> newTitle
+  const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, string>>(new Map());
   const [editingTaskTitle, setEditingTaskTitle] = useState("");
-  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
-  const [selectionMode, setSelectionMode] = useState<string | null>(null); // category id when in selection mode
+
+  // Transform patient task_actions into time-based categories
+  const timeBasedCategories = useMemo((): TimeBasedCategory[] => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Start of today
 
   // Transform patient task_actions into 4 cancer workflow categories
   const taskCategories = useMemo((): TaskCategory[] => {
     const categories = new Map<string, TaskCategory>();
 
     // Initialize the 4 main categories
-    const mainCategories = [
+    const mainCategories: Array<Omit<TaskCategory, "count" | "tasks">> = [
       {
         id: "radiation",
         name: "Radiation",
@@ -160,46 +206,118 @@ export function TasksView({ patient }: TasksViewProps) {
       },
     ];
 
-    mainCategories.forEach((cat) => {
-      categories.set(cat.id, {
-        ...cat,
-        count: 0,
-        tasks: [],
-      });
-    });
+    const todayAndOverdue: TaskWithDate[] = [];
+    const pending: TaskWithDate[] = [];
+    const upcoming: TaskWithDate[] = [];
 
-    // Map tasks from patient.task_actions to categories
+    // Process each task action
     patient.task_actions?.forEach((action: TaskAction) => {
       const categoryMapping = mapActionTypeToCategory(action.action_type);
-      const category = categories.get(categoryMapping.categoryId);
+      const optimisticTitle = optimisticUpdates.get(action.action_id);
 
-      if (category) {
-        category.count++;
-        category.tasks.push({
-          id: action.action_id,
-          title: action.title || action.description || "Untitled Task",
-          status: action.status || "pending",
-          actionText: "Click to schedule",
-          description: action.description || "",
-          urgency: action.urgency || "medium",
-          evidence: action.evidence || "",
-        });
+      const task: TaskWithDate = {
+        id: action.action_id,
+        title: optimisticTitle || action.title || action.description || "Untitled Task",
+        status: action.status || "pending",
+        actionText: "Click to perform action",
+        description: action.description || "",
+        urgency: action.urgency || "medium",
+        evidence: action.evidence || "",
+        categoryId: categoryMapping.categoryId,
+        categoryName: categoryMapping.categoryName,
+        icon: categoryMapping.icon,
+        iconBgColor: categoryMapping.iconBgColor,
+        borderColor: categoryMapping.borderColor,
+      };
+
+      // Parse follow_up_date, fallback to due_date when follow up not set
+      const schedulingDate = action.follow_up_date || action.due_date;
+      if (schedulingDate) {
+        const followUpDate = new Date(schedulingDate);
+        followUpDate.setHours(0, 0, 0, 0); // Start of follow-up day
+        task.followUpDate = followUpDate;
+
+        if (followUpDate < today) {
+          // Overdue tasks
+          todayAndOverdue.push(task);
+        } else if (followUpDate.getTime() === today.getTime()) {
+          // Today's tasks
+          todayAndOverdue.push(task);
+        } else {
+          // Future tasks
+          upcoming.push(task);
+        }
+      } else {
+        // Tasks without follow-up date go to pending
+        pending.push(task);
       }
     });
 
-    // Return only categories that have tasks
-    return Array.from(categories.values()).filter((cat) => cat.count > 0);
-  }, [patient.task_actions]);
+    // Sort todayAndOverdue: Today's tasks first, then overdue tasks
+    todayAndOverdue.sort((a, b) => {
+      const aIsToday = a.followUpDate?.getTime() === today.getTime();
+      const bIsToday = b.followUpDate?.getTime() === today.getTime();
+
+      if (aIsToday && !bIsToday) return -1;
+      if (!aIsToday && bIsToday) return 1;
+
+      // Within same day category (both today or both overdue), sort by urgency
+      const urgencyOrder = { high: 0, medium: 1, low: 2 };
+      return (urgencyOrder[a.urgency.toLowerCase() as keyof typeof urgencyOrder] || 1) -
+             (urgencyOrder[b.urgency.toLowerCase() as keyof typeof urgencyOrder] || 1);
+    });
+
+    // Sort upcoming by follow-up date (earliest first)
+    upcoming.sort((a, b) => {
+      if (!a.followUpDate || !b.followUpDate) return 0;
+      return a.followUpDate.getTime() - b.followUpDate.getTime();
+    });
+
+    // Sort pending by urgency
+    pending.sort((a, b) => {
+      const urgencyOrder = { high: 0, medium: 1, low: 2 };
+      return (urgencyOrder[a.urgency.toLowerCase() as keyof typeof urgencyOrder] || 1) -
+             (urgencyOrder[b.urgency.toLowerCase() as keyof typeof urgencyOrder] || 1);
+    });
+
+    return [
+      {
+        id: "today-overdue",
+        name: "Today & Overdue",
+        count: todayAndOverdue.length,
+        tasks: todayAndOverdue,
+        defaultOpen: true,
+      },
+      {
+        id: "pending",
+        name: "Pending",
+        count: pending.length,
+        tasks: pending,
+        defaultOpen: false,
+      },
+      {
+        id: "upcoming",
+        name: "Upcoming",
+        count: upcoming.length,
+        tasks: upcoming,
+        defaultOpen: false,
+      },
+    ].filter((cat) => cat.count > 0);
+  }, [patient.task_actions, optimisticUpdates]);
 
   const handleTaskClick = (task: Task) => {
-    setSelectedTask({ title: task.title, id: task.id, actionId: task.id });
+    const taskAction = patient.task_actions?.find(
+      (action) => action.action_id === task.id
+    );
+    setSelectedTask({
+      title: task.title,
+      id: task.id,
+      actionId: task.id,
+      workflowId: taskAction?.workflow_type || undefined,
+      actionType: taskAction?.action_type || undefined,
+      appointmentId: taskAction?.associated_appointment_id || undefined,
+    });
     setTaskActionDrawerOpen(true);
-  };
-
-  const handleScheduleClick = (e: React.MouseEvent, task: Task) => {
-    e.stopPropagation();
-    setSelectedTask({ title: task.title, id: task.id, actionId: task.id });
-    setScheduleDrawerOpen(true);
   };
 
   const handleDelete = (e: React.MouseEvent, task: Task) => {
@@ -225,78 +343,41 @@ export function TasksView({ patient }: TasksViewProps) {
   };
 
   const handleSaveEdit = async (taskId: string) => {
+    // Store the new title before clearing state
+    const newTitle = editingTaskTitle;
+
+    // Exit edit mode immediately
+    setEditingTaskId(null);
+    setEditingTaskTitle("");
+
+    // Apply optimistic update - this will show the new title immediately
+    setOptimisticUpdates(prev => new Map(prev).set(taskId, newTitle));
+
     try {
       const { updateVisitAction } = await import("@/lib/services/patient.service");
       await updateVisitAction(taskId, {
-        title: editingTaskTitle,
+        title: newTitle,
       });
 
-      // Refresh the page to show updated data
-      window.location.reload();
+      // Success! Keep the optimistic update - no need to refetch
+      // The data is now correct both locally and on the server
     } catch (error) {
       console.error("Failed to update task:", error);
+      // On error, remove optimistic update and re-enter edit mode
+      setOptimisticUpdates(prev => {
+        const next = new Map(prev);
+        next.delete(taskId);
+        return next;
+      });
+      setEditingTaskId(taskId);
+      setEditingTaskTitle(newTitle);
+      // Import toast dynamically
+      const { toast } = await import("sonner");
+      toast.error("Failed to update task. Please try again.");
     }
   };
 
-  const handleToggleTaskSelection = (taskId: string) => {
-    setSelectedTaskIds(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(taskId)) {
-        newSet.delete(taskId);
-      } else {
-        newSet.add(taskId);
-      }
-      return newSet;
-    });
-  };
-
-  const handleSelectAllInCategory = (categoryId: string) => {
-    const category = taskCategories.find(cat => cat.id === categoryId);
-    if (!category) return;
-
-    setSelectedTaskIds(prev => {
-      const newSet = new Set(prev);
-      category.tasks.forEach(task => newSet.add(task.id));
-      return newSet;
-    });
-  };
-
-  const handleDeselectAllInCategory = (categoryId: string) => {
-    const category = taskCategories.find(cat => cat.id === categoryId);
-    if (!category) return;
-
-    setSelectedTaskIds(prev => {
-      const newSet = new Set(prev);
-      category.tasks.forEach(task => newSet.delete(task.id));
-      return newSet;
-    });
-  };
-
-  const handleToggleSelectionMode = (categoryId: string) => {
-    if (selectionMode === categoryId) {
-      // Exit selection mode
-      setSelectionMode(null);
-      setSelectedTaskIds(new Set());
-    } else {
-      // Enter selection mode for this category
-      setSelectionMode(categoryId);
-      setSelectedTaskIds(new Set());
-    }
-  };
-
-  const handleBulkDelete = () => {
-    // Handle bulk delete
-    console.log("Bulk delete tasks:", Array.from(selectedTaskIds));
-    // You can open delete drawer with multiple task IDs
-  };
-
-  const handleBulkSchedule = () => {
-    // Handle bulk schedule
-    console.log("Bulk schedule tasks:", Array.from(selectedTaskIds));
-    // You can open schedule drawer with multiple task IDs
-  };
-
-  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up') => {
+  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel') => {
     setTaskActionDrawerOpen(false);
     if (action === 'schedule') {
       setScheduleDrawerOpen(true);
@@ -308,6 +389,10 @@ export function TasksView({ patient }: TasksViewProps) {
       setNegativeFeedbackDrawerOpen(true);
     } else if (action === 'follow-up') {
       setFollowUpDrawerOpen(true);
+    } else if (action === 'reschedule') {
+      setRescheduleDrawerOpen(true);
+    } else if (action === 'cancel') {
+      setCancelDrawerOpen(true);
     }
   };
 
@@ -318,22 +403,46 @@ export function TasksView({ patient }: TasksViewProps) {
     setDeclinedDrawerOpen(false);
     setNegativeFeedbackDrawerOpen(false);
     setFollowUpDrawerOpen(false);
+    setRescheduleDrawerOpen(false);
+    setCancelDrawerOpen(false);
     // Reopen action selection drawer
     setTaskActionDrawerOpen(true);
   };
 
+  const formatStatusText = (status: string) => {
+    if (!status) return "Unknown";
+    return status
+      .replace(/[^a-zA-Z0-9\s]/g, " ")
+      .split(" ")
+      .filter(Boolean)
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  };
+
   const getStatusBadge = (status: string) => {
-    const statusLower = status.toLowerCase();
-    if (statusLower === "completed") {
-      return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 text-xs">Completed</Badge>;
-    }
-    if (statusLower === "pending") {
-      return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100 text-xs">Pending</Badge>;
-    }
-    if (statusLower === "scheduled") {
-      return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 text-xs">Scheduled</Badge>;
-    }
-    return <Badge variant="outline" className="text-xs">{status}</Badge>;
+    const statusLower = status?.toLowerCase?.() || "";
+    const statusStyles: Record<string, string> = {
+      completed: "bg-blue-100 text-blue-700",
+      pending: "bg-yellow-100 text-yellow-700",
+      scheduled: "bg-cyan-100 text-cyan-700",
+      "in progress": "bg-purple-100 text-purple-700",
+      inprogress: "bg-purple-100 text-purple-700",
+      declined: "bg-orange-100 text-orange-700",
+      cancelled: "bg-red-100 text-red-700",
+      canceled: "bg-red-100 text-red-700",
+      rescheduled: "bg-amber-100 text-amber-700",
+    };
+
+    const className =
+      statusStyles[statusLower] ||
+      statusStyles[formatStatusText(status).toLowerCase()] ||
+      "bg-slate-100 text-slate-700";
+
+    return (
+      <Badge className={`${className} hover:bg-opacity-90 text-[10px]`}>
+        {formatStatusText(status)}
+      </Badge>
+    );
   };
 
   const getUrgencyColor = (urgency: string) => {
@@ -345,231 +454,243 @@ export function TasksView({ patient }: TasksViewProps) {
 
   return (
     <>
-      <div className="p-3 md:p-6 space-y-3">
-        {taskCategories.length === 0 ? (
+      <div className="p-2.5 md:p-5 space-y-2.5">
+        {timeBasedCategories.length === 0 ? (
           <div className="flex items-center justify-center h-96 text-slate-500">
             No tasks available for this patient
           </div>
         ) : (
-          taskCategories.map((category) => {
-            const Icon = category.icon;
+          timeBasedCategories.map((category) => {
+            // Determine border color based on category type
+            const getBorderColor = () => {
+              if (category.id === "today-overdue") return "border-l-red-500";
+              if (category.id === "pending") return "border-l-yellow-500";
+              return "border-l-blue-500";
+            };
+
+            const groupedTasks = Array.from(
+              category.tasks.reduce((map, task) => {
+                if (!map.has(task.categoryId)) {
+                  map.set(task.categoryId, {
+                    id: task.categoryId,
+                    name: task.categoryName,
+                    icon: task.icon,
+                    iconBgColor: task.iconBgColor,
+                    borderColor: task.borderColor,
+                    tasks: [],
+                  });
+                }
+                map.get(task.categoryId)?.tasks.push(task);
+                return map;
+              }, new Map<string, ActionTypeGroup>()).values()
+            );
 
             return (
               <div
                 key={category.id}
-                className={`border-l-4 ${category.borderColor} rounded-md border bg-white shadow-sm overflow-hidden`}
+                className={`border-l-4 ${getBorderColor()} rounded-md border bg-white shadow-sm overflow-hidden`}
               >
-                <Accordion type="multiple" defaultValue={[category.id]} className="w-full">
+                <Accordion
+                  type="multiple"
+                  defaultValue={[category.id]}
+                  className="w-full"
+                >
                   <AccordionItem value={category.id} className="border-b-0">
-                    <AccordionTrigger className="px-3 md:px-4 py-3 hover:no-underline hover:bg-slate-50">
-                      <div className="flex items-center gap-2 md:gap-3 flex-1">
-                        <div className={`w-7 h-7 md:w-8 md:h-8 ${category.iconBgColor} rounded flex items-center justify-center flex-shrink-0`}>
-                          <Icon className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-700" />
-                        </div>
+                    <AccordionTrigger className="px-3 md:px-4 py-2 hover:no-underline hover:bg-slate-50">
+                      <div className="flex items-center gap-1.5 md:gap-2.5 flex-1">
                         <div className="text-left min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs md:text-sm text-slate-900 truncate">{category.name}</span>
-                            <Badge variant="outline" className="text-xs h-5 px-1.5 flex-shrink-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] md:text-xs font-semibold text-slate-900 truncate">
+                              {category.name}
+                            </span>
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] h-4 px-2 flex-shrink-0 font-semibold ${
+                                category.id === "today-overdue"
+                                  ? "bg-red-100 text-red-700 border-red-200"
+                                  : category.id === "pending"
+                                  ? "bg-yellow-100 text-yellow-800 border-yellow-200"
+                                  : "bg-blue-100 text-blue-700 border-blue-200"
+                              }`}
+                            >
                               {category.count}
                             </Badge>
                           </div>
-                          <div className="text-xs text-slate-500 truncate">{category.frequency}</div>
                         </div>
-                        {category.count > 1 && (
-                          <Button
-                            size="sm"
-                            variant={selectionMode === category.id ? "default" : "outline"}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleSelectionMode(category.id);
-                            }}
-                            className={`h-7 px-2 md:px-3 text-xs flex-shrink-0 ${
-                              selectionMode === category.id
-                                ? "bg-[#13538a] hover:bg-[#0f4470] text-white"
-                                : "border-slate-300 hover:border-[#13538a]"
-                            }`}
-                          >
-                            {selectionMode === category.id ? (
-                              <>
-                                <CheckSquare className="w-3 h-3 sm:mr-1" />
-                                <span className="hidden sm:inline">Cancel</span>
-                              </>
-                            ) : (
-                              <>
-                                <Square className="w-3 h-3 sm:mr-1" />
-                                <span className="hidden sm:inline">Select</span>
-                              </>
-                            )}
-                          </Button>
-                        )}
                       </div>
                     </AccordionTrigger>
 
-                    <AccordionContent className="px-3 md:px-4 pb-3">
-                      {/* Bulk Actions Bar */}
-                      {selectionMode === category.id && (
-                        <div className="mb-3 p-2 bg-blue-50 border border-blue-200 rounded-md flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleSelectAllInCategory(category.id)}
-                              className="h-7 px-2 text-xs"
-                            >
-                              Select All
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleDeselectAllInCategory(category.id)}
-                              className="h-7 px-2 text-xs"
-                            >
-                              Deselect All
-                            </Button>
-                            <span className="text-xs text-slate-600">
-                              {selectedTaskIds.size} selected
-                            </span>
-                          </div>
-                          {selectedTaskIds.size > 0 && (
-                            <div className="flex items-center gap-2">
-                              <Button
-                                size="sm"
-                                onClick={handleBulkSchedule}
-                                className="h-7 px-2 text-xs bg-[#13538a] hover:bg-[#0f4470]"
+                    <AccordionContent className="px-3 md:px-4 pb-2.5">
+                      {groupedTasks.length === 0 ? (
+                        <div className="text-[11px] text-slate-500">No tasks available.</div>
+                      ) : (
+                        <Accordion
+                          type="multiple"
+                          defaultValue={groupedTasks.map((group) => `${category.id}-${group.id}`)}
+                          className="space-y-3"
+                        >
+                          {groupedTasks.map((group) => {
+                            const GroupIcon = group.icon;
+                            const shouldSpanFullWidth = group.tasks.length === 1;
+                            return (
+                              <AccordionItem
+                                key={`${category.id}-${group.id}`}
+                                value={`${category.id}-${group.id}`}
+                                className="border border-slate-200 rounded-lg overflow-hidden hover:border-slate-300 transition-all bg-white relative"
                               >
-                                Schedule Selected
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={handleBulkDelete}
-                                className="h-7 px-2 text-xs border-red-500 text-red-500 hover:bg-red-50"
-                              >
-                                Delete Selected
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                      <div className="space-y-2">
-                        {category.tasks.map((task) => {
-                          const isSelected = selectedTaskIds.has(task.id);
-                          const isInSelectionMode = selectionMode === category.id;
+                                {/* Colored Strip for entire accordion */}
+                                <div className={`absolute left-0 top-0 bottom-0 w-1 ${group.borderColor.replace('border-l-', 'bg-')} z-10`}></div>
 
-                          return (
-                            <div
-                              key={task.id}
-                              onClick={() => {
-                                if (isInSelectionMode) {
-                                  handleToggleTaskSelection(task.id);
-                                } else if (editingTaskId !== task.id) {
-                                  handleTaskClick(task);
-                                }
-                              }}
-                              className={`p-2 md:p-3 bg-slate-50 rounded-md border transition-all cursor-pointer ${
-                                isSelected
-                                  ? "bg-blue-50 border-blue-300 shadow-sm"
-                                  : "hover:bg-white hover:border-[#13538a] hover:shadow-sm"
-                              }`}
-                            >
-                              {editingTaskId === task.id ? (
-                                <div className="mb-2">
-                                  <input
-                                    type="text"
-                                    value={editingTaskTitle}
-                                    onChange={(e) => setEditingTaskTitle(e.target.value)}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="w-full text-xs md:text-sm text-slate-900 px-2 py-1 border rounded mb-2"
-                                    autoFocus
-                                  />
-                                  <div className="flex gap-2">
-                                    <Button
-                                      size="sm"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleSaveEdit(task.id);
-                                      }}
-                                      className="h-6 px-2 text-xs bg-[#13538a] hover:bg-[#0f4470]"
-                                    >
-                                      Save
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleCancelEdit();
-                                      }}
-                                      className="h-6 px-2 text-xs"
-                                    >
-                                      Cancel
-                                    </Button>
-                                  </div>
-                                </div>
-                              ) : (
-                                <div className="flex items-start justify-between gap-2 mb-2">
-                                  <div className="flex-1 min-w-0 group">
-                                    <div className="flex items-center gap-2">
-                                      {isInSelectionMode && (
-                                        <Checkbox
-                                          checked={isSelected}
-                                          onCheckedChange={() => handleToggleTaskSelection(task.id)}
-                                          onClick={(e) => e.stopPropagation()}
-                                          className="flex-shrink-0"
-                                        />
-                                      )}
-                                      <div className="text-xs md:text-sm text-slate-900 mb-1 font-medium">{task.title}</div>
-                                      {!isInSelectionMode && (
-                                        <Button
-                                          size="sm"
-                                          variant="ghost"
-                                          onClick={(e) => handleEditTask(e, task)}
-                                          className="h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-slate-200 mb-1"
-                                        >
-                                          <Pencil className="w-3 h-3 text-slate-600" />
-                                        </Button>
-                                      )}
+                                <AccordionTrigger className="px-3 md:px-4 py-2 hover:no-underline hover:bg-slate-50/50 transition-all">
+                                  <div className="flex items-center gap-2 text-left w-full pl-2">
+                                    <div className={`w-8 h-8 ${group.iconBgColor} rounded-lg flex items-center justify-center shadow-sm`}>
+                                      <GroupIcon className="w-4 h-4 text-slate-700" />
                                     </div>
-                                    {task.description && task.description !== task.title && (
-                                      <div className="text-xs text-slate-600 mb-1">{task.description}</div>
-                                    )}
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="text-[11px] md:text-xs font-semibold text-slate-900">{group.name}</span>
+                                        <span className={`inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-md text-[11px] font-semibold text-white ${group.borderColor.replace('border-l-', 'bg-')} shadow-sm`}>
+                                          {group.tasks.length}
+                                        </span>
+                                      </div>
+                                      <span className="text-[10px] text-slate-500">Click to expand/collapse</span>
+                                    </div>
                                   </div>
-                                  <div className="flex items-center gap-2">
-                                    {getStatusBadge(task.status)}
+                                </AccordionTrigger>
+
+                                <AccordionContent className="px-3 md:px-4 py-2.5 bg-slate-50/30 border-t border-slate-100">
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-2.5">
+                                    {group.tasks.map((task) => {
+                                      const TaskIcon = task.icon;
+                                      const spanClass = shouldSpanFullWidth ? "md:col-span-2" : "";
+
+                                      return (
+                                        <div
+                                          key={task.id}
+                                          onClick={() => {
+                                            if (editingTaskId !== task.id) {
+                                              handleTaskClick(task);
+                                            }
+                                          }}
+                                          className={`p-2.5 rounded-lg border transition-all cursor-pointer ${spanClass} bg-white border-slate-200 hover:border-[#13538a] hover:shadow-md flex flex-col justify-between h-full`}
+                                        >
+                                          {editingTaskId === task.id ? (
+                                            <div className="mb-2">
+                                              <input
+                                                type="text"
+                                                value={editingTaskTitle}
+                                                onChange={(e) => setEditingTaskTitle(e.target.value)}
+                                                onClick={(e) => e.stopPropagation()}
+                                                className="w-full text-[11px] md:text-xs text-slate-900 px-2 py-1 border rounded mb-2"
+                                                autoFocus
+                                              />
+                                              <div className="flex gap-2">
+                                                <Button
+                                                  size="sm"
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleSaveEdit(task.id);
+                                                  }}
+                                                  className="h-6 px-2 text-[11px] bg-[#13538a] hover:bg-[#0f4470]"
+                                                >
+                                                  Save
+                                                </Button>
+                                                <Button
+                                                  size="sm"
+                                                  variant="outline"
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleCancelEdit();
+                                                  }}
+                                                  className="h-6 px-2 text-[11px]"
+                                                >
+                                                  Cancel
+                                                </Button>
+                                              </div>
+                                            </div>
+                                          ) : (
+                                            <>
+                                              <div className="flex items-start justify-between gap-2 mb-1.5">
+                                                <div className="flex-1 min-w-0 group">
+                                                  <div className="flex items-center gap-1.5">
+                                                    <div className={`w-6 h-6 ${task.iconBgColor} rounded-md flex items-center justify-center flex-shrink-0 shadow-sm`}>
+                                                      <TaskIcon className="w-3 h-3 text-slate-700" />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                      <div className="flex items-center gap-1.5">
+                                                        <div className="text-[11px] md:text-xs text-slate-900 font-medium">{task.title}</div>
+                                                        <Button
+                                                          size="sm"
+                                                          variant="ghost"
+                                                          onClick={(e) => handleEditTask(e, task)}
+                                                          className="h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-slate-200 flex-shrink-0"
+                                                        >
+                                                          <Pencil className="w-3 h-3 text-slate-600" />
+                                                        </Button>
+                                                      </div>
+                                                      <div className="text-[10px] text-slate-500">{task.categoryName}</div>
+                                                    </div>
+                                                  </div>
+                                                  {task.description && task.description !== task.title && (
+                                                    <div className="text-[11px] text-slate-600 mt-1 ml-8">{task.description}</div>
+                                                  )}
+                                                  {task.followUpDate && (
+                                                    <div className="text-[11px] text-slate-500 mt-1 ml-8 flex items-center gap-1">
+                                                      <span className="font-medium">Follow-up:</span>
+                                                      <span>{task.followUpDate.toLocaleDateString()}</span>
+                                                    </div>
+                                                  )}
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                  {getStatusBadge(task.status)}
+                                                </div>
+                                              </div>
+                                              <div className="flex items-center justify-between gap-2.5 pt-1.5 border-t border-slate-100 mt-auto">
+                                                <div className="flex items-center gap-1.5 ml-8">
+                                                  <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded-md ${
+                                                    task.urgency.toLowerCase() === 'high'
+                                                      ? 'bg-red-50 text-red-700'
+                                                      : task.urgency.toLowerCase() === 'medium'
+                                                      ? 'bg-orange-50 text-orange-700'
+                                                      : 'bg-slate-100 text-slate-700'
+                                                  }`}>
+                                                    {task.urgency.charAt(0).toUpperCase() + task.urgency.slice(1)} Priority
+                                                  </span>
+                                                  <Button
+                                                    size="sm"
+                                                    onClick={(e) => {
+                                                      e.stopPropagation();
+                                                      handleTaskClick(task);
+                                                    }}
+                                                    className="h-6 px-2.5 text-[11px] bg-[#13538a] hover:bg-[#0f4470] text-white shadow-sm"
+                                                  >
+                                                    {task.actionText}
+                                                  </Button>
+                                                </div>
+                                                <div className="flex items-center gap-1.5">
+                                                  <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={(e) => handleDelete(e, task)}
+                                                    className="h-6 px-2 text-[11px] border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700"
+                                                  >
+                                                    <Trash2 className="w-3 h-3 mr-1" />
+                                                    Delete
+                                                  </Button>
+                                                </div>
+                                              </div>
+                                            </>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
                                   </div>
-                                </div>
-                              )}
-                              {!isInSelectionMode && (
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="text-xs text-slate-500 flex items-center gap-2">
-                                    <span className={getUrgencyColor(task.urgency)}>
-                                      {task.urgency.charAt(0).toUpperCase() + task.urgency.slice(1)} Priority
-                                    </span>
-                                    •
-                                    <button
-                                      onClick={(e) => handleScheduleClick(e, task)}
-                                      className="text-[#13538a] hover:underline"
-                                    >
-                                      {task.actionText}
-                                    </button>
-                                  </div>
-                                  <div className="flex items-center gap-1.5">
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={(e) => handleDelete(e, task)}
-                                      className="h-7 px-2 text-xs border-red-500 text-red-500 hover:bg-red-50 hover:text-red-600"
-                                    >
-                                      <Trash2 className="w-3 h-3 mr-1" />
-                                      Delete
-                                    </Button>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
+                                </AccordionContent>
+                              </AccordionItem>
+                            );
+                          })}
+                        </Accordion>
+                      )}
                     </AccordionContent>
                   </AccordionItem>
                 </Accordion>
@@ -593,6 +714,13 @@ export function TasksView({ patient }: TasksViewProps) {
         onClose={() => setScheduleDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onBack={handleBackToActionSelect}
+        patientId={patient.patient_id}
+        visitActionId={selectedTask?.actionId || ""}
+        taskTypeId={selectedTask?.taskTypeId}
+        workflowId={selectedTask?.workflowId}
+        actionType={selectedTask?.actionType}
+        onScheduleCreated={onPatientUpdate}
+        taskActions={patient.task_actions || []}
       />
 
       {/* Bill Drawer */}
@@ -604,6 +732,7 @@ export function TasksView({ patient }: TasksViewProps) {
         patientId={patient.patient_id}
         taskId={selectedTask?.actionId}
         taskName={selectedTask?.title}
+        taskActions={patient.task_actions || []}
       />
 
       {/* Declined Drawer */}
@@ -611,6 +740,10 @@ export function TasksView({ patient }: TasksViewProps) {
         open={declinedDrawerOpen}
         onClose={() => setDeclinedDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
+        taskActions={patient.task_actions || []}
         onBack={handleBackToActionSelect}
       />
 
@@ -644,6 +777,26 @@ export function TasksView({ patient }: TasksViewProps) {
         patientId={patient.patient_id}
         taskId={selectedTask?.actionId}
         taskName={selectedTask?.title}
+      />
+
+      {/* Reschedule Drawer */}
+      <RescheduleDrawer
+        open={rescheduleDrawerOpen}
+        onClose={() => setRescheduleDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        appointments={patient.appointments || []}
+        onRescheduled={onPatientUpdate}
+      />
+
+      {/* Cancel Drawer */}
+      <CancelDrawer
+        open={cancelDrawerOpen}
+        onClose={() => setCancelDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        appointments={patient.appointments || []}
+        onCancelled={onPatientUpdate}
       />
     </>
   );

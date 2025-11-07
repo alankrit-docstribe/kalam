@@ -68,6 +68,11 @@ export default function Page() {
     const [currentPage, setCurrentPage] = useState<number>(1)
     const [pageSize, setPageSize] = useState<number>(20)
 
+
+    const [departmentType, setDepartmentType] = useState<"op" | "ip">("op")
+    // Pagination
+    const [currentPage, setCurrentPage] = useState<number>(1)
+    const [pageSize, setPageSize] = useState<number>(20)
     // Dynamic selections (ids/strings from API, not hardcoded)
     const [activeStatusTab, setActiveStatusTab] = useState<string>(() => {
         if (typeof window !== "undefined") {
@@ -240,7 +245,7 @@ export default function Page() {
 
                 // Build the API URL with dynamic parameters
                 const url = `/api/patients?workflow=${workflowParam}&bucket=${bucketParam}&view_mode=${viewMode}&page=${currentPage}&page_size=${pageSize}`
-
+                const url = `/api/patients?page=${currentPage}&page_size=${pageSize}`
                 console.log("Fetching patients with params:", { workflow: workflowParam, bucket: bucketParam, view_mode: viewMode })
 
                 const resp: unknown = await apiClient.get(url, {
@@ -8668,6 +8673,11 @@ export default function Page() {
 
         console.log("🟦 [CURRENT WORKFLOW] Computing for:", workflowKey)
         console.log("🟦 [CURRENT WORKFLOW] Available workflows:", workflows?.map(w => w.workflow_code))
+
+    // Derived UI lists
+    const opStatusItems = useMemo(() => {
+        return opBuckets.map(b => ({ label: b.name, value: b.id }))
+    }, [opBuckets])
 
         // Map workflow keys to workflow_code patterns
         const codeMap: Record<string, string[]> = {

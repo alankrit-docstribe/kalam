@@ -33,6 +33,38 @@ interface CallHistoryProps {
 }
 
 export function CallHistory({ patient }: CallHistoryProps) {
+  type PatientCallHistory = Patient["call_history"][number];
+  type ExtendedCallHistory = PatientCallHistory & {
+    id?: string;
+    call_meta?: Partial<CallMeta>;
+    workflow_type?: string;
+    sub_reason?: string;
+    patient_relation?: string | null;
+    updated_by?: string | null;
+  };
+
+  const toOptionalString = (value: unknown): string | undefined => {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+    return typeof value === "string" ? value : String(value);
+  };
+
+  const toStringOrDefault = (value: unknown, fallback: string): string => toOptionalString(value) ?? fallback;
+
+  const buildCallMeta = (source: Partial<CallMeta> | undefined): CallMeta => {
+    return {
+      action: toStringOrDefault(source?.action, "unknown"),
+      task_id: toStringOrDefault(source?.task_id, ""),
+      call_type: toStringOrDefault(source?.call_type, ""),
+      task_name: toStringOrDefault(source?.task_name, ""),
+      agent_name: toStringOrDefault(source?.agent_name, ""),
+      call_duration: toStringOrDefault(source?.call_duration, ""),
+      entity_type: toOptionalString(source?.entity_type),
+      booking_date: toOptionalString(source?.booking_date),
+    };
+  };
+
   // Extract call history from patient data
   // Map the API response structure to our component's expected structure
   const callHistoryData: CallHistoryItem[] = (patient.call_history || []).map((call: unknown) => {
@@ -50,7 +82,9 @@ export function CallHistory({ patient }: CallHistoryProps) {
       updated_by: (callData.updated_by || null) as string | null,
       workflow_type: (callData.workflow_type || "") as string,
       sub_reason: (callData.sub_reason || callData.call_sub_reason || "") as string
-    };
+  const callHistoryData: CallHistoryItem[] = (patient.call_history ?? []).map((record) => {
+    const call = record as ExtendedCallHistory;
+    const rawMeta = (call.call_meta ?? call.meta_data) as Partial<CallMeta> | undefined;
   });
 
   const formatDate = (dateString: string) => {

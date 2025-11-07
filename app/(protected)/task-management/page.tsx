@@ -67,7 +67,10 @@ export default function Page() {
     // Pagination
     const [currentPage, setCurrentPage] = useState<number>(1)
     const [pageSize, setPageSize] = useState<number>(20)
+<<<<<<< HEAD
     // Pagination
+=======
+>>>>>>> f9981558b7f49a0646581d503d50813a6e4969e3
     // Dynamic selections (ids/strings from API, not hardcoded)
     const [activeStatusTab, setActiveStatusTab] = useState<string>(() => {
         if (typeof window !== "undefined") {

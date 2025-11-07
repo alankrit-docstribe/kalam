@@ -138,7 +138,7 @@ export function DealHeader({ patient, onMobileMenuToggle, onPatientUpdate }: Dea
 
         {/* Diagnosis */}
         <span className="text-slate-700 whitespace-nowrap">
-          Dx: <span className="text-slate-900">{patient.clinical_summary?.patient_profile?.primary_diagnosis || "Ca cervix III C1"}</span>
+          Disease: <span className="text-slate-900">{patient.clinical_summary?.patient_profile?.primary_diagnosis || "Ca cervix III C1"}</span>
         </span>
 
         {/* Stage Badge */}

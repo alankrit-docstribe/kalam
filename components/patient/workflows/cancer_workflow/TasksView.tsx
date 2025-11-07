@@ -449,7 +449,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
               >
                 <Accordion
                   type="multiple"
-                  defaultValue={category.defaultOpen ? [category.id] : []}
+                  defaultValue={[category.id]}
                   className="w-full"
                 >
                   <AccordionItem value={category.id} className="border-b-0">

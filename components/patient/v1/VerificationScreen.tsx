@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Check, ZoomIn, ZoomOut, RotateCw, Save, Edit3, ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
 // import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { toast } from "sonner";
@@ -61,6 +61,22 @@ export function VerificationScreen({
       editingField
     });
   }, []);
+
+  const prevInitialDataRef = useRef(initialPatientData);
+
+  useEffect(() => {
+    if (prevInitialDataRef.current !== initialPatientData) {
+      console.log('[VerificationScreen] Initial patient data changed, syncing state', initialPatientData);
+      prevInitialDataRef.current = initialPatientData;
+      setPatientData(initialPatientData);
+
+      if (!hasEdits) {
+        setTempData(initialPatientData);
+      } else {
+        console.log('[VerificationScreen] Keeping user edits despite prop change');
+      }
+    }
+  }, [initialPatientData, hasEdits]);
 
   const handleVerify = async () => {
     console.log('[VerificationScreen] handleVerify called - START', {

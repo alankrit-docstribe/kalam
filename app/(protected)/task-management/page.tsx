@@ -221,7 +221,7 @@ export default function Page() {
                 }
 
                 // Build the API URL with dynamic parameters
-                const url = `/api/patients?page=${currentPage}&page_size=${pageSize}&workflow=${workflowParam}&bucket=${bucketParam}&view_mode=${viewMode}`
+                const url = `/api/patients?page=${currentPage}&page_size=${pageSize}`
 
                 console.log("Fetching patients with params:", { workflow: workflowParam, bucket: bucketParam, view_mode: viewMode })
 

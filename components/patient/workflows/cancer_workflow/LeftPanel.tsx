@@ -62,9 +62,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       : "N/A"
   );
   const uploadedBy = "N/A";
-  const [assignedTo, setAssignedTo] = useState(
-    patient.last_visit?.doctor_name || "N/A"
-  );
+  const [assignedTo, setAssignedTo] = useState("Unassigned");
   const [aboutPatient, setAboutPatient] = useState(
     patient.clinical_summary?.patient_profile?.summary_note ||
       "No summary available"
@@ -100,7 +98,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
           })
         : "N/A"
     );
-    setAssignedTo(patient.last_visit?.doctor_name || "N/A");
+    setAssignedTo("Unassigned");
     setAboutPatient(
       patient.clinical_summary?.patient_profile?.summary_note ||
         "No summary available"

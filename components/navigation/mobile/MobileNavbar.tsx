@@ -2,11 +2,21 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
+import { useAuth } from "@/lib/context/auth-context"
 
 export default function MobileNavbar() {
     const [open, setOpen] = useState(false)
     const pathname = usePathname()
+    const router = useRouter()
+    const { user, logout } = useAuth()
+
+    // Get user display info
+    const userInfo = user?.user
+    const firstName = userInfo?.first_name || ""
+    const lastName = userInfo?.last_name || ""
+    const email = userInfo?.email || ""
+    const initials = (firstName.charAt(0) + lastName.charAt(0)).toUpperCase() || "U"
 
     const navItems = [
         {
@@ -114,14 +124,13 @@ export default function MobileNavbar() {
                         <h1 className="text-base font-bold">Kalaam</h1>
                     </div>
                     <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium">Gauri</span>
+                        <span className="text-sm font-medium">{firstName || email}</span>
                         <button
                             className="p-1"
                             aria-label="Logout"
-                            onClick={() => {
-                                // TODO: replace with your app's logout logic (e.g. next-auth's signOut(), API call, or redirect)
-                                // Example: redirect to a logout route
-                                window.location.href = '/api/auth/signout'
+                            onClick={async () => {
+                                await logout()
+                                router.push("/login")
                             }}
                         >
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -227,11 +236,11 @@ export default function MobileNavbar() {
                         <div className="p-4 border-t border-primary-foreground/10">
                             <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-primary-foreground/10">
                                 <div className="h-10 w-10 rounded-full bg-primary-foreground/20 flex items-center justify-center">
-                                    <span className="text-sm font-semibold text-primary-foreground">G</span>
+                                    <span className="text-sm font-semibold text-primary-foreground">{initials}</span>
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium truncate text-primary-foreground">Gauri</p>
-                                    <p className="text-xs text-primary-foreground/70 truncate">gauri@kalaam.com</p>
+                                    <p className="text-sm font-medium truncate text-primary-foreground">{firstName} {lastName}</p>
+                                    <p className="text-xs text-primary-foreground/70 truncate">{email}</p>
                                 </div>
                             </div>
                         </div>

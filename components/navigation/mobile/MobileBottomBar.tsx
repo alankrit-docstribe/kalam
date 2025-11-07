@@ -51,8 +51,8 @@ export default function MobileBottomBar() {
       role="navigation"
       aria-label="Primary"
     >
-      {/* safe-area padding with increased size */}
-      <div className="px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-1">
+      {/* safe-area padding - reduced by 20% */}
+      <div className="px-1.5 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-0.5">
         {visibleItems.map((item) => {
           const active = pathname === item.href
           const Icon = item.icon
@@ -64,16 +64,14 @@ export default function MobileBottomBar() {
               <Sheet key={item.title} open={moreMenuOpen} onOpenChange={setMoreMenuOpen}>
                 <SheetTrigger asChild>
                   <button
-                    className={`group flex flex-col items-center justify-center gap-1 rounded-lg px-3 py-2 text-[10px] leading-tight flex-1 ${
-                      moreMenuOpen ? "bg-primary/30" : "hover:bg-primary/20"
-                    }`}
+                    className={`group flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1.5 text-[8px] leading-tight flex-1 ${moreMenuOpen ? "bg-primary/30" : "hover:bg-primary/20"
+                      }`}
                   >
                     <Icon
-                      className={`h-6 w-6 ${
-                        moreMenuOpen ? "text-primary-foreground" : "text-primary-foreground/80"
-                      }`}
+                      className={`h-5 w-5 ${moreMenuOpen ? "text-primary-foreground" : "text-primary-foreground/80"
+                        }`}
                     />
-                    <span className="text-[10px] font-medium">{item.title}</span>
+                    <span className="text-[8px] font-medium">{item.title}</span>
                   </button>
                 </SheetTrigger>
                 <SheetContent side="bottom" className="h-auto rounded-t-2xl">
@@ -128,16 +126,14 @@ export default function MobileBottomBar() {
             <Link
               key={item.title}
               href={item.href}
-              className={`group flex flex-col items-center justify-center gap-1 rounded-lg px-3 py-2 text-[10px] leading-tight flex-1 ${
-                active ? "bg-primary/30" : "hover:bg-primary/20"
-              }`}
+              className={`group flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1.5 text-[8px] leading-tight flex-1 ${active ? "bg-primary/30" : "hover:bg-primary/20"
+                }`}
             >
               <Icon
-                className={`h-6 w-6 ${
-                  active ? "text-primary-foreground" : "text-primary-foreground/80"
-                }`}
+                className={`h-5 w-5 ${active ? "text-primary-foreground" : "text-primary-foreground/80"
+                  }`}
               />
-              <span className="text-[10px] font-medium">{item.title}</span>
+              <span className="text-[8px] font-medium">{item.title}</span>
             </Link>
           )
         })}

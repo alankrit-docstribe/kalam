@@ -26,7 +26,10 @@ export function LoginForm() {
 
     try {
       await login(email, password)
-      router.push("/upload-prescription") // Redirect to upload prescription page after successful login
+      console.log('Login form - Login successful, redirecting...')
+
+      // Use window.location for full page reload to ensure auth context reinitializes with cookies
+      window.location.href = "/upload-prescription"
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed. Please try again.")
     }
@@ -74,7 +77,7 @@ export function LoginForm() {
             <Input
               id="email"
               type="email"
-              placeholder="kartikey@example.com"
+              placeholder="your.email@example.com"
               className="w-full h-10 sm:h-12 pl-10 border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3f51b5] focus:border-transparent"
               value={email}
               onChange={(e) => setEmail(e.target.value)}

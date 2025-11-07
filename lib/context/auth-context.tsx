@@ -35,10 +35,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await fetch("/api/auth/me");
       console.log('Auth Context - Response status:', response.status, response.ok);
 
+      if (!response.ok) {
+        console.log('Auth Context - Not authenticated, response not ok');
+        setIsLoading(false);
+        return;
+      }
+
       if (response.ok) {
         const result = await response.json();
 
         console.log('Auth Context - checkAuth response:', result);
+        console.log('Auth Context - result.success:', result.success);
+        console.log('Auth Context - result.data:', result.data);
+        console.log('Auth Context - result.data?.user:', result.data?.user);
 
         // New structure: data contains user, permissions, config_data, workflows directly
         if (result.success && result.data?.user) {
@@ -167,6 +176,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         verification_fields: verificationFields,
         upload_form_fields: uploadFormFields,
       };
+
+      console.log('Auth Context - Setting user session after login:', userSession);
+      console.log('Auth Context - User data:', userSession.user);
 
       setUser(userSession);
 

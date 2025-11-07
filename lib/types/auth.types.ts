@@ -66,6 +66,27 @@ export interface BucketConfig {
   is_enabled: boolean;
 }
 
+export interface WorkflowStatus {
+  id: string;
+  status_code: string;
+  status_name: string;
+  status_type: string;
+  is_active: boolean;
+  is_initial_state: boolean;
+  is_terminal: boolean;
+  config?: {
+    label?: string;
+    description?: string;
+  };
+}
+
+export interface WorkflowTaskType {
+  id: string;
+  name: string;
+  code: string;
+  is_active: boolean;
+}
+
 export interface Workflow {
   id?: string;
   workflow_code?: string;
@@ -80,6 +101,8 @@ export interface Workflow {
   category?: string;
   bucket_config?: BucketConfig[];
   status_config?: StatusConfig[];
+  statuses?: WorkflowStatus[];
+  task_types?: WorkflowTaskType[];
   created_at?: string;
   updated_at?: string;
 }

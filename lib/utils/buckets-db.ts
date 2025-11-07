@@ -3,8 +3,10 @@
 
 export type WorkflowBucket = {
   id: string;
-  workflow_type: "OPD" | "IPD";
+  workflow_type: "OPD" | "IPD" | "CANCER" | "opd" | "ipd" | "cancer_workflow";
   name: string;
+  bucket_code?: string;
+  bucket_name?: string;
   display_order?: number;
   config?: any;
   is_visible?: boolean;

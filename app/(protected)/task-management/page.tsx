@@ -16,9 +16,10 @@ import type { TaskData } from "@/components/task management/advanced-task-table"
 import { apiClient } from "@/lib/utils/api-client"
 import { getBucketsFromDB, saveBucketsToDB } from "@/lib/utils/buckets-db"
 import { useAvailableWorkflows } from "@/lib/hooks/use-available-workflows"
+import { useAuth } from "@/lib/context/auth-context"
 
 // Buckets API types (partial, only what we need)
-type WorkflowType = "OPD" | "IPD" | "CANCER"
+type WorkflowType = "OPD" | "IPD" | "CANCER" | "opd" | "ipd" | "cancer_workflow"
 type SubBucket = {
     sub_bucket_name: string
     return_fields?: string[]
@@ -27,6 +28,8 @@ type Bucket = {
     id: string
     workflow_type: WorkflowType
     name: string
+    bucket_code?: string
+    bucket_name?: string
     display_order?: number
     config?: {
         sub_buckets?: SubBucket[]
@@ -37,19 +40,49 @@ type Bucket = {
 
 export default function Page() {
     const { logout } = useAuthStore()
+    const { user } = useAuth()
     const availableWorkflows = useAvailableWorkflows()
-    const [tab, setTab] = useState<"patient" | "task">("patient")
+
+    // Initialize state from localStorage if available
+    const [tab, setTab] = useState<"patient" | "task">(() => {
+        if (typeof window !== "undefined") {
+            const saved = localStorage.getItem("taskManagement.tab")
+            return (saved === "patient" || saved === "task") ? saved : "patient"
+        }
+        return "patient"
+    })
     const [searchOpen, setSearchOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
+
     // Use the first available workflow as default, or "OPD" as fallback
     const defaultWorkflow = availableWorkflows[0]?.code.toLowerCase() || "opd"
-    const [departmentType, setDepartmentType] = useState<string>(defaultWorkflow)
+    const [departmentType, setDepartmentType] = useState<string>(() => {
+        if (typeof window !== "undefined") {
+            const saved = localStorage.getItem("taskManagement.departmentType")
+            return saved || defaultWorkflow
+        }
+        return defaultWorkflow
+    })
+
     // Pagination
     const [currentPage, setCurrentPage] = useState<number>(1)
     const [pageSize, setPageSize] = useState<number>(20)
+
     // Dynamic selections (ids/strings from API, not hardcoded)
-    const [activeStatusTab, setActiveStatusTab] = useState<string>("")
-    const [activeTaskCategory, setActiveTaskCategory] = useState<string>("")
+    const [activeStatusTab, setActiveStatusTab] = useState<string>(() => {
+        if (typeof window !== "undefined") {
+            const saved = localStorage.getItem("taskManagement.activeStatusTab")
+            return saved || ""
+        }
+        return ""
+    })
+    const [activeTaskCategory, setActiveTaskCategory] = useState<string>(() => {
+        if (typeof window !== "undefined") {
+            const saved = localStorage.getItem("taskManagement.activeTaskCategory")
+            return saved || ""
+        }
+        return ""
+    })
 
     // Buckets (cached in IndexedDB) - now stored per workflow type
     const [workflowBuckets, setWorkflowBuckets] = useState<Record<string, Bucket[]>>({
@@ -145,7 +178,52 @@ export default function Page() {
             try {
                 setLoading(true)
                 setError("")
-                const url = `/api/patients?page=1&page_size=50`
+
+                // Determine the workflow type to send to API
+                const workflowKey = departmentType.toLowerCase()
+                let workflowParam = ""
+
+                // Map frontend workflow key to backend workflow parameter
+                if (workflowKey === "opd") {
+                    workflowParam = "opd"
+                } else if (workflowKey === "ipd") {
+                    workflowParam = "ipd"
+                } else if (workflowKey === "cancer") {
+                    workflowParam = "cancer_workflow"
+                }
+
+                // Determine the bucket parameter based on workflow and active selections
+                let bucketParam = ""
+
+                if (workflowKey === "opd") {
+                    // For OPD: activeStatusTab is a bucket ID, look up the bucket
+                    const currentBuckets = workflowBuckets[workflowKey] || []
+                    const bucket = currentBuckets.find(b => b.id === activeStatusTab)
+                    bucketParam = bucket?.bucket_code || bucket?.name || ""
+                } else {
+                    // For CANCER/IPD: activeStatusTab is already a status_code (e.g., "FOLLOWUP_TODAY")
+                    bucketParam = activeStatusTab || ""
+                }
+
+                console.log("📡 [API] Bucket param:", bucketParam, "from activeStatusTab:", activeStatusTab)
+
+                // Determine view mode based on the tab
+                const viewMode = tab === "patient" ? "patient" : "task"
+
+                // Only make API call if we have both workflow and bucket
+                if (!workflowParam || !bucketParam) {
+                    console.log("Skipping API call - missing workflow or bucket", { workflowParam, bucketParam })
+                    if (!ignore) {
+                        setPatients([])
+                        setLoading(false)
+                    }
+                    return
+                }
+
+                // Build the API URL with dynamic parameters
+                const url = `/api/patients?page=${currentPage}&page_size=${pageSize}&workflow=${workflowParam}&bucket=${bucketParam}&view_mode=${viewMode}`
+
+                console.log("Fetching patients with params:", { workflow: workflowParam, bucket: bucketParam, view_mode: viewMode })
 
                 const resp: unknown = await apiClient.get(url, {
                     headers: {
@@ -187,7 +265,7 @@ export default function Page() {
         }
         load()
         return () => { ignore = true }
-    }, [])
+    }, [departmentType, activeStatusTab, activeTaskCategory, tab, currentPage, pageSize, workflowBuckets])
 
     // Load workflow buckets from IndexedDB (or API if empty) once on mount
     // Note: Buckets are automatically refreshed from API on every login via auth context,
@@ -217,31 +295,21 @@ export default function Page() {
                 const byOrder = (arr: Bucket[]) => arr.slice().sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
 
                 const bucketsByWorkflow: Record<string, Bucket[]> = {
-                    opd: byOrder(visible.filter(b => b.workflow_type === "OPD")),
-                    ipd: byOrder(visible.filter(b => b.workflow_type === "IPD")),
-                    cancer: byOrder(visible.filter(b => b.workflow_type === "CANCER")),
+                    opd: byOrder(visible.filter(b => b.workflow_type === "OPD" || b.workflow_type === "opd")),
+                    ipd: byOrder(visible.filter(b => b.workflow_type === "IPD" || b.workflow_type === "ipd")),
+                    cancer: byOrder(visible.filter(b => b.workflow_type === "CANCER" || b.workflow_type === "cancer_workflow")),
                 }
 
                 setWorkflowBuckets(bucketsByWorkflow)
 
-                // Set sensible defaults if none chosen yet
+                // Note: We don't set defaults here for Cancer/IPD workflows that use task_types
+                // Those will be set after workflow data loads in a separate useEffect
                 const currentWorkflowKey = departmentType.toLowerCase()
                 const currentBuckets = bucketsByWorkflow[currentWorkflowKey] || []
 
-                if (!activeStatusTab && currentBuckets.length > 0) {
-                    if (currentWorkflowKey === "opd") {
-                        setActiveStatusTab(currentBuckets[0].id)
-                    } else {
-                        // For IPD and CANCER workflows
-                        const firstCat = currentBuckets[0]
-                        setActiveTaskCategory(firstCat.id)
-                        const firstStatus = firstCat.config?.sub_buckets?.[0]?.sub_bucket_name
-                        if (firstStatus) setActiveStatusTab(firstStatus)
-                    }
-                }
-
-                if (currentWorkflowKey !== "opd" && !activeTaskCategory && currentBuckets.length > 0) {
-                    setActiveTaskCategory(currentBuckets[0].id)
+                // Only set defaults for OPD workflow (which uses buckets as statuses)
+                if (currentWorkflowKey === "opd" && !activeStatusTab && currentBuckets.length > 0) {
+                    setActiveStatusTab(currentBuckets[0].id)
                 }
             } catch (e) {
                 console.error("Failed to initialize workflow buckets:", e)
@@ -253,46 +321,99 @@ export default function Page() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
-    // When active category changes for non-OPD workflows, ensure a status is selected
+    // Set defaults for CANCER/IPD workflows based on workflow task_types and buckets
     useEffect(() => {
         const workflowKey = departmentType.toLowerCase()
-        if (workflowKey === "opd") return
+        console.log("🔷 [SET DEFAULTS] Workflow key:", workflowKey)
 
+        if (workflowKey === "opd") return // OPD handled by bucket loading
+
+        const workflows = user?.workflows || []
+        console.log("🔷 [SET DEFAULTS] All workflows:", workflows)
+
+        const codeMap: Record<string, string[]> = {
+            ipd: ["ipd", "IPD"],
+            cancer: ["cancer_workflow", "CANCER_WORKFLOW", "cancer", "CANCER"],
+        }
+        const codes = codeMap[workflowKey] || []
+        const workflow = workflows.find(w =>
+            codes.some(code => w.workflow_code?.toLowerCase() === code.toLowerCase())
+        )
+
+        console.log("🔷 [SET DEFAULTS] Found workflow:", workflow)
+        console.log("🔷 [SET DEFAULTS] Workflow task_types:", workflow?.task_types)
+
+        if (!workflow) {
+            console.warn("🔷 [SET DEFAULTS] No workflow found for", workflowKey)
+            return
+        }
+
+        // Set default task category (task type) if none selected
+        if (!activeTaskCategory && workflow.task_types && workflow.task_types.length > 0) {
+            const firstTaskType = workflow.task_types.find(tt => tt.is_active)
+            console.log("🔷 [SET DEFAULTS] Setting activeTaskCategory to:", firstTaskType?.id)
+            if (firstTaskType) {
+                setActiveTaskCategory(firstTaskType.id)
+            }
+        } else {
+            console.log("🔷 [SET DEFAULTS] activeTaskCategory already set or no task_types:", activeTaskCategory)
+        }
+
+        // Set default status (bucket) if none selected
         const currentBuckets = workflowBuckets[workflowKey] || []
-        const cat = currentBuckets.find(c => c.id === activeTaskCategory)
-        const first = cat?.config?.sub_buckets?.[0]?.sub_bucket_name
-        if (cat && first) {
-            setActiveStatusTab(prev => prev || first)
+        console.log("🔷 [SET DEFAULTS] Current buckets for", workflowKey, ":", currentBuckets)
+        if (!activeStatusTab && currentBuckets.length > 0) {
+            const firstBucket = currentBuckets[0]
+            const bucketValue = firstBucket.bucket_code || firstBucket.name
+            console.log("🔷 [SET DEFAULTS] Setting activeStatusTab to:", bucketValue)
+            setActiveStatusTab(bucketValue)
+        } else {
+            console.log("🔷 [SET DEFAULTS] activeStatusTab already set or no buckets:", activeStatusTab)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeTaskCategory, departmentType, workflowBuckets])
+    }, [departmentType, user?.workflows, workflowBuckets])
 
     // Ensure sensible selections when switching workflows
     useEffect(() => {
         const workflowKey = departmentType.toLowerCase()
-        const currentBuckets = workflowBuckets[workflowKey] || []
 
-        if (workflowKey !== "opd") {
-            // For IPD and CANCER workflows
-            if (!activeTaskCategory && currentBuckets.length > 0) {
-                const firstCat = currentBuckets[0]
-                setActiveTaskCategory(firstCat.id)
-                const firstStatus = firstCat.config?.sub_buckets?.[0]?.sub_bucket_name
-                if (firstStatus) setActiveStatusTab(firstStatus)
-            } else if (activeTaskCategory) {
-                const cat = currentBuckets.find(c => c.id === activeTaskCategory)
-                const first = cat?.config?.sub_buckets?.[0]?.sub_bucket_name
-                if (first && !activeStatusTab) setActiveStatusTab(first)
-            }
-        } else {
-            // OPD default to first available status
+        if (workflowKey === "opd") {
+            // OPD uses buckets as statuses
+            const currentBuckets = workflowBuckets[workflowKey] || []
             if (currentBuckets.length > 0) {
                 const currentValid = currentBuckets.some(b => b.id === activeStatusTab)
                 if (!currentValid) setActiveStatusTab(currentBuckets[0].id)
             }
         }
+        // Cancer and IPD are handled by the workflow data effect above
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [departmentType])
+
+    // Persist state to localStorage whenever it changes
+    useEffect(() => {
+        if (typeof window !== "undefined" && tab) {
+            localStorage.setItem("taskManagement.tab", tab)
+        }
+    }, [tab])
+
+    useEffect(() => {
+        if (typeof window !== "undefined" && departmentType) {
+            localStorage.setItem("taskManagement.departmentType", departmentType)
+        }
+    }, [departmentType])
+
+    useEffect(() => {
+        if (typeof window !== "undefined" && activeStatusTab) {
+            localStorage.setItem("taskManagement.activeStatusTab", activeStatusTab)
+        }
+    }, [activeStatusTab])
+
+    useEffect(() => {
+        if (typeof window !== "undefined" && activeTaskCategory) {
+            localStorage.setItem("taskManagement.activeTaskCategory", activeTaskCategory)
+        }
+    }, [activeTaskCategory])
+
     /*
             id: "22",
             riskLevel: "Rising Risk" as const,
@@ -8479,23 +8600,78 @@ export default function Page() {
         return []
     }, [departmentType, currentWorkflowBuckets])
 
-    const currentWorkflowCategoryItems = useMemo(() => {
-        // For non-OPD workflows, buckets represent categories
+    // Get current workflow object with task_types
+    const currentWorkflow = useMemo(() => {
         const workflowKey = departmentType.toLowerCase()
-        if (workflowKey !== "opd") {
-            return currentWorkflowBuckets.map(b => ({ label: b.name, value: b.id }))
+        const workflows = user?.workflows || []
+
+        console.log("🟦 [CURRENT WORKFLOW] Computing for:", workflowKey)
+        console.log("🟦 [CURRENT WORKFLOW] Available workflows:", workflows?.map(w => w.workflow_code))
+
+        // Map workflow keys to workflow_code patterns
+        const codeMap: Record<string, string[]> = {
+            opd: ["opd", "OPD"],
+            ipd: ["ipd", "IPD"],
+            cancer: ["cancer_workflow", "CANCER_WORKFLOW", "cancer", "CANCER"],
         }
+
+        const codes = codeMap[workflowKey] || []
+        const workflow = workflows.find(w =>
+            codes.some(code => w.workflow_code?.toLowerCase() === code.toLowerCase())
+        )
+
+        console.log("🟦 [CURRENT WORKFLOW] Found:", workflow?.workflow_code)
+        console.log("🟦 [CURRENT WORKFLOW] task_types count:", workflow?.task_types?.length)
+        console.log("🟦 [CURRENT WORKFLOW] statuses count:", workflow?.statuses?.length)
+
+        return workflow
+    }, [departmentType, user?.workflows])
+
+    const currentWorkflowCategoryItems = useMemo(() => {
+        const workflowKey = departmentType.toLowerCase()
+
+        console.log("🟩 [CATEGORY ITEMS] Computing for:", workflowKey)
+        console.log("🟩 [CATEGORY ITEMS] currentWorkflow:", currentWorkflow?.workflow_code)
+        console.log("🟩 [CATEGORY ITEMS] task_types:", currentWorkflow?.task_types)
+
+        if (workflowKey !== "opd") {
+            // For CANCER and IPD workflows, use task_types from workflow if available
+            if (currentWorkflow?.task_types && currentWorkflow.task_types.length > 0) {
+                const items = currentWorkflow.task_types
+                    .filter(tt => tt.is_active)
+                    .map(tt => ({ label: tt.name, value: tt.id }))
+                console.log("🟩 [CATEGORY ITEMS] Returning task_types:", items)
+                return items
+            }
+            // Fallback to buckets if no task_types
+            const items = currentWorkflowBuckets.map(b => ({ label: b.name, value: b.id }))
+            console.log("🟩 [CATEGORY ITEMS] Fallback to buckets:", items)
+            return items
+        }
+        console.log("🟩 [CATEGORY ITEMS] OPD - returning empty")
         return []
-    }, [departmentType, currentWorkflowBuckets])
+    }, [departmentType, currentWorkflowBuckets, currentWorkflow])
 
     const currentWorkflowStatusesForCategory = useMemo(() => {
         const workflowKey = departmentType.toLowerCase()
-        if (workflowKey === "opd") return []
+        console.log("🟨 [STATUS ITEMS] Computing for:", workflowKey)
+        console.log("🟨 [STATUS ITEMS] currentWorkflowBuckets:", currentWorkflowBuckets)
 
-        const cat = currentWorkflowBuckets.find(c => c.id === activeTaskCategory)
-        const subs = cat?.config?.sub_buckets ?? []
-        return subs.map(s => ({ label: s.sub_bucket_name, value: s.sub_bucket_name }))
-    }, [departmentType, currentWorkflowBuckets, activeTaskCategory])
+        if (workflowKey === "opd") {
+            // For OPD, return empty as it uses a different pattern
+            return []
+        }
+
+        // For CANCER and IPD workflows, use buckets from IndexedDB
+        // Each bucket represents a status (NEW, TODAYS, PENDING, BOOKING, etc.)
+        const items = currentWorkflowBuckets.map(b => ({
+            label: b.name,
+            value: b.bucket_code || b.name
+        }))
+        console.log("🟨 [STATUS ITEMS] Returning workflow buckets as statuses:", items)
+        console.log("🟨 [STATUS ITEMS] Bucket codes:", currentWorkflowBuckets.map(b => b.bucket_code))
+        return items
+    }, [departmentType, currentWorkflowBuckets])
 
     return (
         < div className="min-h-screen flex bg-gray-50 overflow-hidden" >
@@ -8626,12 +8802,36 @@ export default function Page() {
                             />
                         </div>
                     ) : tab === "patient" && departmentType !== "opd" ? (
-                        <div className="sticky top-0 z-10 bg-background text-foreground overflow-hidden">
-                            <ChipRow
-                                title="Task Type"
-                                items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
-                                onSelect={(v) => setActiveTaskCategory(v)}
-                            />
+                        <div className="sticky top-0 z-10 bg-white text-foreground py-2">
+                            {(() => {
+                                console.log("🎨 [RENDER NON-OPD] Rendering non-OPD patient view")
+                                console.log("🎨 [RENDER NON-OPD] tab:", tab, "departmentType:", departmentType)
+                                console.log("🎨 [RENDER NON-OPD] currentWorkflowCategoryItems length:", currentWorkflowCategoryItems.length)
+                                console.log("🎨 [RENDER NON-OPD] currentWorkflowStatusesForCategory length:", currentWorkflowStatusesForCategory.length)
+                                return null
+                            })()}
+                            <div className="space-y-2">
+                                {/* Task Type row - only for CANCER workflow */}
+                                {departmentType.toLowerCase() === "cancer" && currentWorkflowCategoryItems.length > 0 && (
+                                    <ChipRow
+                                        title="Task Type"
+                                        items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                        onSelect={(v) => {
+                                            console.log("🔵 [UI] Task Type selected:", v)
+                                            setActiveTaskCategory(v)
+                                        }}
+                                    />
+                                )}
+                                {/* Status/Buckets row - for all non-OPD workflows */}
+                                <ChipRow
+                                    title="Status"
+                                    items={currentWorkflowStatusesForCategory.map(s => ({ label: s.label, value: s.value, count: 0, active: activeStatusTab === s.value }))}
+                                    onSelect={(v) => {
+                                        console.log("🔵 [UI] Status selected:", v)
+                                        setActiveStatusTab(v)
+                                    }}
+                                />
+                            </div>
                         </div>
                     ) : departmentType === "opd" && tab === "task" ? (
                         <div className="sticky top-0 z-10 bg-background text-foreground overflow-hidden">
@@ -8645,12 +8845,23 @@ export default function Page() {
                             />
                         </div>
                     ) : departmentType !== "opd" && tab === "task" ? (
-                        <div className="sticky top-0 z-10 bg-background text-foreground overflow-hidden">
-                            <ChipRow
-                                title="Task Type"
-                                items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
-                                onSelect={(v) => setActiveTaskCategory(v)}
-                            />
+                        <div className="sticky top-0 z-10 bg-white text-foreground py-2">
+                            <div className="space-y-2">
+                                {/* Task Type row - only for CANCER workflow */}
+                                {departmentType.toLowerCase() === "cancer" && currentWorkflowCategoryItems.length > 0 && (
+                                    <ChipRow
+                                        title="Task Type"
+                                        items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                        onSelect={(v) => setActiveTaskCategory(v)}
+                                    />
+                                )}
+                                {/* Status row - for all non-OPD workflows */}
+                                <ChipRow
+                                    title="Status"
+                                    items={currentWorkflowStatusesForCategory.map(s => ({ label: s.label, value: s.value, count: 0, active: activeStatusTab === s.value }))}
+                                    onSelect={(v) => setActiveStatusTab(v)}
+                                />
+                            </div>
                         </div>
                     ) : ""
                     }
@@ -8709,11 +8920,22 @@ export default function Page() {
                                 secondaryRow={
                                     departmentType !== "opd"
                                         ? (
-                                            <ChipRow
-                                                title="Task Type"
-                                                items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
-                                                onSelect={(v) => setActiveTaskCategory(v)}
-                                            />
+                                            <div className="flex flex-col gap-2">
+                                                {/* Task Type row - only for CANCER workflow */}
+                                                {departmentType.toLowerCase() === "cancer" && currentWorkflowCategoryItems.length > 0 && (
+                                                    <ChipRow
+                                                        title="Task Type"
+                                                        items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                                        onSelect={(v) => setActiveTaskCategory(v)}
+                                                    />
+                                                )}
+                                                {/* Status row - for all non-OPD workflows */}
+                                                <ChipRow
+                                                    title="Status"
+                                                    items={currentWorkflowStatusesForCategory.map(s => ({ label: s.label, value: s.value, count: 0, active: activeStatusTab === s.value }))}
+                                                    onSelect={(v) => setActiveStatusTab(v)}
+                                                />
+                                            </div>
                                         )
                                         : (
                                             <div className="flex flex-col gap-2">

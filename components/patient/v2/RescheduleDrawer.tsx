@@ -1,0 +1,352 @@
+"use client"
+
+import { useState } from "react";
+import { Calendar as CalendarIcon, Clock, ArrowLeft } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { rescheduleAppointment } from "@/lib/services/appointment.service";
+import { toast } from "sonner";
+import type { Appointment } from "@/lib/types/patient.types";
+
+interface RescheduleDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  taskTitle: string;
+  onBack?: () => void;
+  appointments: Appointment[];
+  onRescheduled?: () => void;
+}
+
+export function RescheduleDrawer({
+  open,
+  onClose,
+  taskTitle,
+  onBack,
+  appointments,
+  onRescheduled,
+}: RescheduleDrawerProps) {
+  const [selectedAppointmentId, setSelectedAppointmentId] = useState<string>("");
+  const [selectedDateTime, setSelectedDateTime] = useState<Date>();
+  const [dateTimeOpen, setDateTimeOpen] = useState(false);
+  const [remarks, setRemarks] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Filter only scheduled appointments
+  const scheduledAppointments = appointments.filter(
+    (apt) => apt.status === "scheduled"
+  );
+
+  // Generate time slots for every 30 minutes in 24-hour format
+  const generateTimeSlots = () => {
+    const slots = [];
+    for (let hour = 0; hour < 24; hour++) {
+      for (let minute = 0; minute < 60; minute += 30) {
+        const hourStr = hour.toString().padStart(2, "0");
+        const minuteStr = minute.toString().padStart(2, "0");
+        const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+        const ampm = hour >= 12 ? "PM" : "AM";
+        slots.push({
+          value: `${hourStr}:${minuteStr}`,
+          label: `${hour12}:${minuteStr} ${ampm}`
+        });
+      }
+    }
+    return slots;
+  };
+
+  const timeSlots = generateTimeSlots();
+
+  const handleReschedule = async () => {
+    // Validation
+    if (!selectedAppointmentId) {
+      toast.error("Please select an appointment to reschedule");
+      return;
+    }
+
+    if (!selectedDateTime) {
+      toast.error("Please select a new date and time");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+
+      // Format as ISO 8601 datetime string
+      const rescheduleAt = selectedDateTime.toISOString();
+
+      console.log("[RescheduleDrawer] Rescheduling appointment:", {
+        appointmentId: selectedAppointmentId,
+        rescheduleAt,
+        remarks,
+      });
+
+      const response = await rescheduleAppointment(selectedAppointmentId, {
+        reschedule_at: rescheduleAt,
+        remarks: remarks.trim() || undefined,
+      });
+
+      console.log("[RescheduleDrawer] Appointment rescheduled successfully:", response);
+
+      toast.success("Appointment rescheduled successfully", {
+        description: `Rescheduled to ${selectedDateTime.toLocaleString()}`,
+      });
+
+      // Call onRescheduled callback if provided
+      if (onRescheduled) {
+        await onRescheduled();
+      }
+
+      // Reset form
+      setSelectedAppointmentId("");
+      setSelectedDateTime(undefined);
+      setRemarks("");
+      onClose();
+    } catch (error) {
+      console.error("[RescheduleDrawer] Error rescheduling appointment:", error);
+      toast.error("Failed to reschedule appointment", {
+        description: error instanceof Error ? error.message : "An unexpected error occurred",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={onClose}>
+      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full">
+        <div className="h-full flex flex-col">
+          {/* Header */}
+          <div className="bg-blue-600 text-white px-4 md:px-6 py-4 md:py-5">
+            <div className="flex items-start gap-3">
+              {onBack && (
+                <button
+                  onClick={onBack}
+                  className="mt-0.5 p-1 hover:bg-white/10 rounded transition-colors"
+                  aria-label="Go back"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+              )}
+              <div>
+                <h2 className="text-base md:text-lg">Reschedule Appointment</h2>
+                <p className="text-xs md:text-sm text-white/80 mt-1">{taskTitle}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Form Content */}
+          <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 md:py-6 space-y-4 md:space-y-5">
+            {/* Appointment Selection */}
+            <div className="space-y-2">
+              <Label className="text-sm text-slate-700">
+                Select Appointment to Reschedule <span className="text-red-500">*</span>
+              </Label>
+              {scheduledAppointments.length === 0 ? (
+                <div className="text-center py-8 text-slate-500 text-sm">
+                  No scheduled appointments found
+                </div>
+              ) : (
+                <RadioGroup value={selectedAppointmentId} onValueChange={setSelectedAppointmentId}>
+                  <div className="space-y-2">
+                    {scheduledAppointments.map((appointment) => (
+                      <div
+                        key={appointment.appointment_id}
+                        className={`border-2 rounded-lg p-3 cursor-pointer transition-all ${
+                          selectedAppointmentId === appointment.appointment_id
+                            ? "border-blue-600 bg-blue-50"
+                            : "border-slate-200 hover:border-blue-300"
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <RadioGroupItem
+                            value={appointment.appointment_id || ""}
+                            id={`reschedule-${appointment.appointment_id}`}
+                            className="mt-1"
+                          />
+                          <label
+                            htmlFor={`reschedule-${appointment.appointment_id}`}
+                            className="flex-1 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2 mb-1">
+                              <CalendarIcon className="w-4 h-4 text-slate-600" />
+                              <span className="text-sm font-medium text-slate-900">
+                                {new Date(appointment.appointment_date || "").toLocaleString('en-US', {
+                                  dateStyle: 'medium',
+                                  timeStyle: 'short'
+                                })}
+                              </span>
+                            </div>
+                            {appointment.appointment_code && (
+                              <p className="text-xs text-slate-500">
+                                Code: {appointment.appointment_code}
+                              </p>
+                            )}
+                            {appointment.doctor_name && (
+                              <p className="text-xs text-slate-600 mt-1">
+                                Doctor: {appointment.doctor_name}
+                              </p>
+                            )}
+                            {appointment.department && (
+                              <p className="text-xs text-slate-600">
+                                Department: {appointment.department}
+                              </p>
+                            )}
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </RadioGroup>
+              )}
+            </div>
+
+            {/* Date and Time Picker */}
+            <div className="space-y-2">
+              <Label className="text-sm text-slate-700">
+                New Date & Time <span className="text-red-500">*</span>
+              </Label>
+              <Dialog open={dateTimeOpen} onOpenChange={setDateTimeOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left h-10 border-slate-300"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4 text-slate-500" />
+                    <span className="text-sm">
+                      {selectedDateTime
+                        ? `${selectedDateTime.toLocaleDateString()} at ${selectedDateTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                        : "Select date and time"}
+                    </span>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>Select Date & Time</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    {/* Calendar */}
+                    <div className="flex justify-center">
+                      <Calendar
+                        mode="single"
+                        selected={selectedDateTime}
+                        onSelect={(date) => {
+                          if (date) {
+                            const newDateTime = new Date(date);
+                            if (selectedDateTime) {
+                              newDateTime.setHours(selectedDateTime.getHours());
+                              newDateTime.setMinutes(selectedDateTime.getMinutes());
+                            } else {
+                              newDateTime.setHours(9);
+                              newDateTime.setMinutes(0);
+                            }
+                            setSelectedDateTime(newDateTime);
+                          }
+                        }}
+                        disabled={(date) => date < new Date()}
+                        initialFocus
+                      />
+                    </div>
+
+                    {/* Time Selector */}
+                    <div className="space-y-2 px-4">
+                      <Label className="text-sm text-slate-700">Select Time</Label>
+                      <Select
+                        value={selectedDateTime ? `${selectedDateTime.getHours().toString().padStart(2, '0')}:${selectedDateTime.getMinutes().toString().padStart(2, '0')}` : undefined}
+                        onValueChange={(time) => {
+                          const [hours, minutes] = time.split(':').map(Number);
+                          const newDateTime = selectedDateTime ? new Date(selectedDateTime) : new Date();
+                          newDateTime.setHours(hours);
+                          newDateTime.setMinutes(minutes);
+                          newDateTime.setSeconds(0);
+                          setSelectedDateTime(newDateTime);
+                        }}
+                      >
+                        <SelectTrigger className="w-full h-10 border-slate-300">
+                          <Clock className="mr-2 h-4 w-4 text-slate-500" />
+                          <SelectValue placeholder="Select time" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-[300px]">
+                          {timeSlots.map((slot) => (
+                            <SelectItem key={slot.value} value={slot.value}>
+                              {slot.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Confirm Button */}
+                    <div className="flex justify-end px-4">
+                      <Button
+                        onClick={() => setDateTimeOpen(false)}
+                        disabled={!selectedDateTime}
+                        className="bg-blue-600 hover:bg-blue-700"
+                      >
+                        Confirm
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            {/* Remarks */}
+            <div className="space-y-2">
+              <Label className="text-sm text-slate-700">Remarks (Optional)</Label>
+              <Textarea
+                value={remarks}
+                onChange={(e) => setRemarks(e.target.value)}
+                className="min-h-[100px] border-slate-300 resize-none"
+                placeholder="Add any notes about the reschedule..."
+              />
+            </div>
+          </div>
+
+          {/* Footer Actions */}
+          <div className="border-t bg-slate-50 px-6 py-4">
+            <div className="flex justify-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="px-6 h-10 border-slate-300"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={handleReschedule}
+                disabled={isSubmitting}
+                className="px-6 h-10 bg-blue-600 hover:bg-blue-700"
+              >
+                {isSubmitting ? "Rescheduling..." : "Reschedule"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

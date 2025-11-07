@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { createCallHistory } from "@/lib/services/call-history.service";
 import { toast } from "sonner";
+import type { TaskAction } from "@/lib/types/patient.types";
 
 interface BillDrawerProps {
   open: boolean;
@@ -28,17 +29,54 @@ interface BillDrawerProps {
   patientId: string;
   taskId?: string;
   taskName?: string;
+  taskActions?: TaskAction[];
 }
 
-export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId, taskName }: BillDrawerProps) {
+export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId, taskName, taskActions = [] }: BillDrawerProps) {
   const [date, setDate] = useState<Date>();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [remarks, setRemarks] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
+
+  // Handle task action selection (for billing)
+  const handleActionSelection = (actionId: string) => {
+    setSelectedTaskIds(prev => {
+      if (prev.includes(actionId)) {
+        return prev.filter(id => id !== actionId);
+      } else {
+        return [...prev, actionId];
+      }
+    });
+  };
 
   const handleSubmit = async () => {
     try {
       setIsSubmitting(true);
+
+      // Prepare meta_data
+      const metaData: any = {
+        call_duration: "7m 42s",
+        agent_name: "Nurse Asha",
+        call_type: "outbound",
+        task_id: taskId || "",
+        task_name: taskName || taskTitle,
+        action: "bill",
+        entity_type: "task_item",
+        booking_date: date?.toISOString()
+      };
+
+      // Add billing_data if tasks are selected
+      if (selectedTaskIds.length > 0) {
+        console.log("[BillDrawer] Adding billing_data:", {
+          visit_action_id: selectedTaskIds,
+          billing_date: date?.toISOString()
+        });
+        metaData.billing_data = {
+          visit_action_id: selectedTaskIds,
+          billing_date: date?.toISOString()
+        };
+      }
 
       // Prepare API payload for call_history
       const payload = {
@@ -47,18 +85,10 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
         call_reason: "billed",
         call_sub_reason: "",
         remarks: remarks || "",
-        meta_data: {
-          call_duration: "7m 42s",
-          agent_name: "Nurse Asha",
-          call_type: "outbound",
-          task_id: taskId || "",
-          task_name: taskName || taskTitle,
-          action: "bill",
-          entity_type: "task_item",
-          booking_date: date?.toISOString()
-        }
+        meta_data: metaData
       };
 
+      console.log("[BillDrawer] Submitting call history:", payload);
       await createCallHistory(payload);
 
       toast.success("Bill submitted successfully.");
@@ -66,6 +96,7 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
       // Reset form
       setDate(undefined);
       setRemarks("");
+      setSelectedTaskIds([]);
       onClose();
 
       // Refresh the page
@@ -82,6 +113,7 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
     // Reset form
     setDate(undefined);
     setRemarks("");
+    setSelectedTaskIds([]);
     onClose();
   };
 
@@ -109,9 +141,45 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
 
         {/* Form Content */}
         <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 md:py-6 space-y-4 md:space-y-5">
+          {/* Task Actions Selection */}
+          {taskActions.length > 0 && (
+            <div className="space-y-2">
+              <Label className="text-sm text-slate-700">
+                Select Tasks to Bill
+              </Label>
+              <div className="border border-slate-300 rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                {taskActions.map((action) => (
+                  <div
+                    key={action.action_id}
+                    className="flex items-start gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer"
+                    onClick={() => handleActionSelection(action.action_id)}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedTaskIds.includes(action.action_id)}
+                      onChange={() => handleActionSelection(action.action_id)}
+                      className="mt-1 rounded border-slate-300"
+                    />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-slate-900">{action.title}</p>
+                      {action.description && (
+                        <p className="text-xs text-slate-500 mt-0.5">{action.description}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {selectedTaskIds.length > 0 && (
+                <p className="text-xs text-slate-600">
+                  {selectedTaskIds.length} task{selectedTaskIds.length > 1 ? 's' : ''} selected
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Booking Date */}
           <div className="space-y-2">
-            <Label className="text-sm text-slate-700">Booking Date</Label>
+            <Label className="text-sm text-slate-700">Billing Date</Label>
             <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
               <DialogTrigger asChild>
                 <Button
@@ -124,7 +192,7 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
               </DialogTrigger>
               <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
-                  <DialogTitle>Select Date</DialogTitle>
+                  <DialogTitle>Select Billing Date</DialogTitle>
                 </DialogHeader>
                 <div className="flex justify-center py-4">
                   <Calendar

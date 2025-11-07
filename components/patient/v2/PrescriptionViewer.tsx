@@ -11,7 +11,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Grid3x3,
-  RotateCcw as ResetIcon
+  RotateCcw as ResetIcon,
+  FileText
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
@@ -54,11 +55,13 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
       url: string;
       name: string;
       date: string;
+      fileType?: string;
     }> = [];
 
     patient.visits?.forEach((visit, visitIndex) => {
       visit.prescription_images?.forEach((prescImage, imgIndex) => {
         prescImage.image_urls?.forEach((url, urlIndex) => {
+          const fileType = prescImage.file_types?.[urlIndex];
           prescriptions.push({
             id: `${visit.visit_id}-${prescImage.prescription_id}-${urlIndex}`,
             visitIndex,
@@ -71,6 +74,7 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
                   year: "numeric",
                 })
               : "N/A",
+            fileType,
           });
         });
       });
@@ -94,6 +98,20 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
   const prescriptions = allPrescriptions.filter(p => p.visitIndex === selectedVisit);
   const currentPrescription = prescriptions[currentIndex];
   const currentVisit = visits[selectedVisit];
+
+  // Helper function to check if a file is a PDF
+  const isPDF = (fileType?: string, url?: string): boolean => {
+    if (fileType) {
+      return fileType === 'application/pdf' || fileType.includes('pdf');
+    }
+    // Fallback: check URL extension if file type is not available
+    if (url) {
+      return url.toLowerCase().includes('.pdf');
+    }
+    return false;
+  };
+
+  const currentIsPDF = currentPrescription ? isPDF(currentPrescription.fileType, currentPrescription.url) : false;
 
   // Handle empty state
   if (!visits.length || !allPrescriptions.length) {
@@ -259,20 +277,20 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
             size="sm"
             variant="outline"
             onClick={handleZoomOut}
-            disabled={zoom <= 0.5}
-            className="h-7 w-7 md:h-8 md:w-8 p-0 border-[#13538a]/30 hover:bg-[#13538a]/5 hover:border-[#13538a] transition-all flex-shrink-0"
+            disabled={zoom <= 0.5 || currentIsPDF}
+            className="h-7 w-7 md:h-8 md:w-8 p-0 border-[#13538a]/30 hover:bg-[#13538a]/5 hover:border-[#13538a] transition-all flex-shrink-0 disabled:opacity-30"
           >
             <ZoomOut className="w-3 h-3 md:w-4 md:h-4 text-[#13538a]" />
           </Button>
           <span className="text-xs md:text-sm text-slate-600 min-w-[35px] md:min-w-[60px] text-center flex-shrink-0">
-            {Math.round(zoom * 100)}%
+            {currentIsPDF ? 'PDF' : `${Math.round(zoom * 100)}%`}
           </span>
           <Button
             size="sm"
             variant="outline"
             onClick={handleZoomIn}
-            disabled={zoom >= 3}
-            className="h-7 w-7 md:h-8 md:w-8 p-0 border-[#13538a]/30 hover:bg-[#13538a]/5 hover:border-[#13538a] transition-all flex-shrink-0"
+            disabled={zoom >= 3 || currentIsPDF}
+            className="h-7 w-7 md:h-8 md:w-8 p-0 border-[#13538a]/30 hover:bg-[#13538a]/5 hover:border-[#13538a] transition-all flex-shrink-0 disabled:opacity-30"
           >
             <ZoomIn className="w-3 h-3 md:w-4 md:h-4 text-[#13538a]" />
           </Button>
@@ -283,7 +301,8 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
             size="sm"
             variant="outline"
             onClick={handleRotateLeft}
-            className="h-7 w-7 md:h-8 md:w-8 p-0 border-[#13538a]/30 hover:bg-[#13538a]/5 hover:border-[#13538a] transition-all flex-shrink-0"
+            disabled={currentIsPDF}
+            className="h-7 w-7 md:h-8 md:w-8 p-0 border-[#13538a]/30 hover:bg-[#13538a]/5 hover:border-[#13538a] transition-all flex-shrink-0 disabled:opacity-30"
           >
             <RotateCcw className="w-3 h-3 md:w-4 md:h-4 text-[#13538a]" />
           </Button>
@@ -291,17 +310,18 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
             size="sm"
             variant="outline"
             onClick={handleRotateRight}
-            className="h-7 w-7 md:h-8 md:w-8 p-0 border-[#13538a]/30 hover:bg-[#13538a]/5 hover:border-[#13538a] transition-all flex-shrink-0"
+            disabled={currentIsPDF}
+            className="h-7 w-7 md:h-8 md:w-8 p-0 border-[#13538a]/30 hover:bg-[#13538a]/5 hover:border-[#13538a] transition-all flex-shrink-0 disabled:opacity-30"
           >
             <RotateCw className="w-3 h-3 md:w-4 md:h-4 text-[#13538a]" />
           </Button>
-          
+
           <Button
             size="sm"
             variant="outline"
             onClick={handleResetView}
-            disabled={zoom === 1 && rotation === 0 && panPosition.x === 0 && panPosition.y === 0}
-            className="h-7 md:h-8 px-2 md:px-3 border-[#13538a]/30 hover:bg-[#13538a]/5 hover:border-[#13538a] transition-all text-xs md:text-sm hidden lg:flex items-center gap-1 flex-shrink-0"
+            disabled={currentIsPDF || (zoom === 1 && rotation === 0 && panPosition.x === 0 && panPosition.y === 0)}
+            className="h-7 md:h-8 px-2 md:px-3 border-[#13538a]/30 hover:bg-[#13538a]/5 hover:border-[#13538a] transition-all text-xs md:text-sm hidden lg:flex items-center gap-1 flex-shrink-0 disabled:opacity-30"
           >
             <ResetIcon className="w-3 h-3 md:w-4 md:h-4 text-[#13538a]" />
             <span className="text-[#13538a]">Reset</span>
@@ -360,11 +380,18 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
                 `}
               >
                 <div className="w-20 h-20 md:w-32 md:h-32 relative">
-                  <ImageWithFallback
-                    src={prescription.url}
-                    alt={prescription.name}
-                    className="w-full h-full object-cover"
-                  />
+                  {isPDF(prescription.fileType, prescription.url) ? (
+                    <div className="w-full h-full bg-slate-100 flex flex-col items-center justify-center">
+                      <FileText className="w-8 h-8 md:w-12 md:h-12 text-[#13538a]" />
+                      <span className="text-[10px] md:text-xs text-slate-600 mt-1">PDF</span>
+                    </div>
+                  ) : (
+                    <ImageWithFallback
+                      src={prescription.url}
+                      alt={prescription.name}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                   <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1 md:p-2">
                     <p className="text-white text-[10px] md:text-xs truncate">{prescription.date}</p>
                   </div>
@@ -423,36 +450,48 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
         </button>
 
         {/* Image Container */}
-        <div 
+        <div
           ref={containerRef}
           className="w-full h-full flex items-center justify-center p-3 md:p-8 overflow-hidden"
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseLeave}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
+          onMouseDown={currentIsPDF ? undefined : handleMouseDown}
+          onMouseMove={currentIsPDF ? undefined : handleMouseMove}
+          onMouseUp={currentIsPDF ? undefined : handleMouseUp}
+          onMouseLeave={currentIsPDF ? undefined : handleMouseLeave}
+          onTouchStart={currentIsPDF ? undefined : handleTouchStart}
+          onTouchMove={currentIsPDF ? undefined : handleTouchMove}
+          onTouchEnd={currentIsPDF ? undefined : handleTouchEnd}
           style={{
-            cursor: zoom > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default',
+            cursor: currentIsPDF ? 'default' : (zoom > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default'),
           }}
         >
-          <div
-            ref={imageRef}
-            className="transition-transform duration-150 ease-out shadow-lg md:shadow-2xl rounded-md md:rounded-lg overflow-hidden bg-white select-none"
-            style={{
-              transform: `translate(${panPosition.x}px, ${panPosition.y}px) scale(${zoom}) rotate(${rotation}deg)`,
-              maxWidth: "100%",
-              maxHeight: "100%",
-              transitionProperty: isDragging ? 'none' : 'transform',
-            }}
-          >
-            <ImageWithFallback
-              src={currentPrescription.url}
-              alt={currentPrescription.name}
-              className="w-auto h-auto max-w-full max-h-[calc(100vh-140px)] md:max-h-[calc(100vh-300px)] object-contain pointer-events-none"
-            />
-          </div>
+          {currentIsPDF ? (
+            // PDF Viewer using iframe
+            <div className="w-full h-full min-h-[500px] md:min-h-[600px] shadow-lg md:shadow-2xl rounded-md md:rounded-lg overflow-hidden bg-white">
+              <iframe
+                src={currentPrescription.url}
+                className="w-full h-full min-h-[500px] md:min-h-[600px] border-0"
+                title={currentPrescription.name}
+              />
+            </div>
+          ) : (
+            // Image Viewer with zoom and pan
+            <div
+              ref={imageRef}
+              className="transition-transform duration-150 ease-out shadow-lg md:shadow-2xl rounded-md md:rounded-lg overflow-hidden bg-white select-none"
+              style={{
+                transform: `translate(${panPosition.x}px, ${panPosition.y}px) scale(${zoom}) rotate(${rotation}deg)`,
+                maxWidth: "100%",
+                maxHeight: "100%",
+                transitionProperty: isDragging ? 'none' : 'transform',
+              }}
+            >
+              <ImageWithFallback
+                src={currentPrescription.url}
+                alt={currentPrescription.name}
+                className="w-auto h-auto max-w-full max-h-[calc(100vh-140px)] md:max-h-[calc(100vh-300px)] object-contain pointer-events-none"
+              />
+            </div>
+          )}
         </div>
 
         {/* Counter and Pan Hint */}

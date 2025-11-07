@@ -7,6 +7,7 @@ import { detectWorkflowType } from "@/lib/utils/workflow-detector";
 
 interface WorkflowResolverProps {
   patient: Patient;
+  onPatientUpdate?: () => Promise<void>;
 }
 
 // Dynamically import workflow components
@@ -45,7 +46,7 @@ const DefaultWorkflowProfile = dynamic(
  * <WorkflowResolver patient={patientData} />
  * ```
  */
-export function WorkflowResolver({ patient }: WorkflowResolverProps) {
+export function WorkflowResolver({ patient, onPatientUpdate }: WorkflowResolverProps) {
   const ProfileComponent = useMemo(() => {
     // Smart detection: checks workflow_type, clinical data, diagnosis, department
     const detectedWorkflow = detectWorkflowType(patient);
@@ -65,5 +66,5 @@ export function WorkflowResolver({ patient }: WorkflowResolverProps) {
     }
   }, [patient]);
 
-  return <ProfileComponent patient={patient} />;
+  return <ProfileComponent patient={patient} onPatientUpdate={onPatientUpdate} />;
 }

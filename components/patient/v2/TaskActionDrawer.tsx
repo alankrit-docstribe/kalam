@@ -1,33 +1,155 @@
-import { Calendar, DollarSign, XCircle, MessageSquareWarning, ClipboardList } from "lucide-react";
+import { Calendar, IndianRupee, XCircle, MessageSquareWarning, ClipboardList, CalendarX, CalendarClock, Search } from "lucide-react";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useState, useMemo } from "react";
 
 interface TaskActionDrawerProps {
   open: boolean;
   onClose: () => void;
   taskTitle: string;
-  onActionSelect: (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up') => void;
+  onActionSelect: (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel') => void;
 }
 
-export function TaskActionDrawer({ 
-  open, 
-  onClose, 
+export function TaskActionDrawer({
+  open,
+  onClose,
   taskTitle,
-  onActionSelect 
+  onActionSelect
 }: TaskActionDrawerProps) {
-  
-  const handleActionClick = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up') => {
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleActionClick = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel') => {
     onActionSelect(action);
-    onClose();
+    // Don't close here - let parent handle closing after opening the specific action drawer
   };
+
+  // Define all actions with metadata
+  const actions = useMemo(() => [
+    {
+      id: 'schedule' as const,
+      title: 'Schedule Appointment',
+      description: 'Set date and time for this task',
+      icon: Calendar,
+      borderColor: 'border-[#13538a]/20',
+      hoverBorderColor: 'hover:border-[#13538a]',
+      hoverBgColor: 'hover:bg-[#13538a]/5',
+      iconBgColor: 'bg-[#13538a]/10',
+      iconColor: 'text-[#13538a]',
+      hoverIconBgColor: 'group-hover:bg-[#13538a]',
+      hoverTitleColor: 'group-hover:text-[#13538a]',
+      searchTerms: 'schedule task appointment set time date'
+    },
+    {
+      id: 'reschedule' as const,
+      title: 'Reschedule Appointment',
+      description: 'Change the scheduled date and time',
+      icon: CalendarClock,
+      borderColor: 'border-blue-600/20',
+      hoverBorderColor: 'hover:border-blue-600',
+      hoverBgColor: 'hover:bg-blue-50/50',
+      iconBgColor: 'bg-blue-100',
+      iconColor: 'text-blue-600',
+      hoverIconBgColor: 'group-hover:bg-blue-600',
+      hoverTitleColor: 'group-hover:text-blue-600',
+      searchTerms: 'reschedule change modify update time date'
+    },
+    {
+      id: 'cancel' as const,
+      title: 'Cancel Appointment',
+      description: 'Cancel this scheduled Appointment',
+      icon: CalendarX,
+      borderColor: 'border-orange-600/20',
+      hoverBorderColor: 'hover:border-orange-600',
+      hoverBgColor: 'hover:bg-orange-50/50',
+      iconBgColor: 'bg-orange-100',
+      iconColor: 'text-orange-600',
+      hoverIconBgColor: 'group-hover:bg-orange-600',
+      hoverTitleColor: 'group-hover:text-orange-600',
+      searchTerms: 'cancel remove delete abort task'
+    },
+    {
+      id: 'bill' as const,
+      title: 'Bill Task',
+      description: 'Create billing for this task',
+      icon: IndianRupee,
+      borderColor: 'border-emerald-600/20',
+      hoverBorderColor: 'hover:border-emerald-600',
+      hoverBgColor: 'hover:bg-emerald-50/50',
+      iconBgColor: 'bg-emerald-100',
+      iconColor: 'text-emerald-600',
+      hoverIconBgColor: 'group-hover:bg-emerald-600',
+      hoverTitleColor: 'group-hover:text-emerald-600',
+      searchTerms: 'bill billing payment invoice charge money'
+    },
+    {
+      id: 'declined' as const,
+      title: 'Mark as Declined',
+      description: 'Patient declined this task',
+      icon: XCircle,
+      borderColor: 'border-red-500/20',
+      hoverBorderColor: 'hover:border-red-500',
+      hoverBgColor: 'hover:bg-red-50/50',
+      iconBgColor: 'bg-red-100',
+      iconColor: 'text-red-500',
+      hoverIconBgColor: 'group-hover:bg-red-500',
+      hoverTitleColor: 'group-hover:text-red-500',
+      searchTerms: 'declined reject refused deny patient'
+    },
+    {
+      id: 'follow-up' as const,
+      title: 'Follow Up',
+      description: 'Schedule follow-up for this patient',
+      icon: ClipboardList,
+      borderColor: 'border-purple-600/20',
+      hoverBorderColor: 'hover:border-purple-600',
+      hoverBgColor: 'hover:bg-purple-50/50',
+      iconBgColor: 'bg-purple-100',
+      iconColor: 'text-purple-600',
+      hoverIconBgColor: 'group-hover:bg-purple-600',
+      hoverTitleColor: 'group-hover:text-purple-600',
+      searchTerms: 'follow up followup check patient reminder'
+    },
+    {
+      id: 'negative-feedback' as const,
+      title: 'Negative Feedback',
+      description: 'Report concerns or issues',
+      icon: MessageSquareWarning,
+      borderColor: 'border-amber-600/20',
+      hoverBorderColor: 'hover:border-amber-600',
+      hoverBgColor: 'hover:bg-amber-50/50',
+      iconBgColor: 'bg-amber-100',
+      iconColor: 'text-amber-600',
+      hoverIconBgColor: 'group-hover:bg-amber-600',
+      hoverTitleColor: 'group-hover:text-amber-600',
+      searchTerms: 'negative feedback complaint issue problem concern report'
+    }
+  ], []);
+
+  // Filter actions based on search query
+  const filteredActions = useMemo(() => {
+    if (!searchQuery.trim()) return actions;
+
+    const query = searchQuery.toLowerCase();
+    return actions.filter(action =>
+      action.searchTerms.toLowerCase().includes(query) ||
+      action.title.toLowerCase().includes(query) ||
+      action.description.toLowerCase().includes(query)
+    );
+  }, [searchQuery, actions]);
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col max-w-full">
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-md p-0 flex flex-col max-w-full"
+        closeClassName="text-white hover:text-white"
+        closeIconClassName="text-white"
+      >
         {/* Header */}
         <div className="px-4 md:px-6 py-4 md:py-5 bg-[#13538a]">
           <h2 className="text-base md:text-lg text-white">Select Action</h2>
@@ -36,109 +158,50 @@ export function TaskActionDrawer({
           </p>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex-1 overflow-y-auto px-4 md:px-6 py-6 md:py-8">
-          <div className="space-y-3 md:space-y-4">
-            {/* Schedule Action */}
-            <button
-              onClick={() => handleActionClick('schedule')}
-              className="w-full p-4 md:p-5 bg-white border-2 border-[#13538a]/20 rounded-xl hover:border-[#13538a] hover:bg-[#13538a]/5 transition-all group"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 md:w-14 md:h-14 bg-[#13538a]/10 rounded-xl flex items-center justify-center group-hover:bg-[#13538a] transition-colors">
-                  <Calendar className="w-6 h-6 md:w-7 md:h-7 text-[#13538a] group-hover:text-white transition-colors" />
-                </div>
-                <div className="flex-1 text-left">
-                  <h3 className="text-sm md:text-base text-slate-900 group-hover:text-[#13538a] transition-colors">
-                    Schedule Task
-                  </h3>
-                  <p className="text-xs md:text-sm text-slate-500 mt-0.5">
-                    Set date and time for this task
-                  </p>
-                </div>
-              </div>
-            </button>
-
-            {/* Bill Action */}
-            <button
-              onClick={() => handleActionClick('bill')}
-              className="w-full p-4 md:p-5 bg-white border-2 border-emerald-600/20 rounded-xl hover:border-emerald-600 hover:bg-emerald-50/50 transition-all group"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 md:w-14 md:h-14 bg-emerald-100 rounded-xl flex items-center justify-center group-hover:bg-emerald-600 transition-colors">
-                  <DollarSign className="w-6 h-6 md:w-7 md:h-7 text-emerald-600 group-hover:text-white transition-colors" />
-                </div>
-                <div className="flex-1 text-left">
-                  <h3 className="text-sm md:text-base text-slate-900 group-hover:text-emerald-600 transition-colors">
-                    Bill Task
-                  </h3>
-                  <p className="text-xs md:text-sm text-slate-500 mt-0.5">
-                    Create billing for this task
-                  </p>
-                </div>
-              </div>
-            </button>
-
-            {/* Declined Action */}
-            <button
-              onClick={() => handleActionClick('declined')}
-              className="w-full p-4 md:p-5 bg-white border-2 border-red-500/20 rounded-xl hover:border-red-500 hover:bg-red-50/50 transition-all group"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 md:w-14 md:h-14 bg-red-100 rounded-xl flex items-center justify-center group-hover:bg-red-500 transition-colors">
-                  <XCircle className="w-6 h-6 md:w-7 md:h-7 text-red-500 group-hover:text-white transition-colors" />
-                </div>
-                <div className="flex-1 text-left">
-                  <h3 className="text-sm md:text-base text-slate-900 group-hover:text-red-500 transition-colors">
-                    Mark as Declined
-                  </h3>
-                  <p className="text-xs md:text-sm text-slate-500 mt-0.5">
-                    Patient declined this task
-                  </p>
-                </div>
-              </div>
-            </button>
-
-            {/* Follow Up Action */}
-            <button
-              onClick={() => handleActionClick('follow-up')}
-              className="w-full p-4 md:p-5 bg-white border-2 border-purple-600/20 rounded-xl hover:border-purple-600 hover:bg-purple-50/50 transition-all group"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 md:w-14 md:h-14 bg-purple-100 rounded-xl flex items-center justify-center group-hover:bg-purple-600 transition-colors">
-                  <ClipboardList className="w-6 h-6 md:w-7 md:h-7 text-purple-600 group-hover:text-white transition-colors" />
-                </div>
-                <div className="flex-1 text-left">
-                  <h3 className="text-sm md:text-base text-slate-900 group-hover:text-purple-600 transition-colors">
-                    Follow Up
-                  </h3>
-                  <p className="text-xs md:text-sm text-slate-500 mt-0.5">
-                    Schedule follow-up for this patient
-                  </p>
-                </div>
-              </div>
-            </button>
-
-            {/* Negative Feedback Action */}
-            <button
-              onClick={() => handleActionClick('negative-feedback')}
-              className="w-full p-4 md:p-5 bg-white border-2 border-amber-600/20 rounded-xl hover:border-amber-600 hover:bg-amber-50/50 transition-all group"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 md:w-14 md:h-14 bg-amber-100 rounded-xl flex items-center justify-center group-hover:bg-amber-600 transition-colors">
-                  <MessageSquareWarning className="w-6 h-6 md:w-7 md:h-7 text-amber-600 group-hover:text-white transition-colors" />
-                </div>
-                <div className="flex-1 text-left">
-                  <h3 className="text-sm md:text-base text-slate-900 group-hover:text-amber-600 transition-colors">
-                    Negative Feedback
-                  </h3>
-                  <p className="text-xs md:text-sm text-slate-500 mt-0.5">
-                    Report concerns or issues
-                  </p>
-                </div>
-              </div>
-            </button>
+        {/* Search Bar */}
+        <div className="px-4 md:px-6 pt-4 md:pt-5 pb-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Input
+              type="text"
+              placeholder="Search actions..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 pr-4 py-2 w-full"
+            />
           </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 md:py-6">
+          {filteredActions.length === 0 ? (
+            <div className="text-center py-8">
+              <p className="text-slate-500 text-sm">No actions found</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 md:gap-3">
+              {filteredActions.map((action) => {
+                const Icon = action.icon;
+                return (
+                  <button
+                    key={action.id}
+                    onClick={() => handleActionClick(action.id)}
+                    className={`p-3 md:p-4 bg-white border-2 ${action.borderColor} rounded-lg ${action.hoverBorderColor} ${action.hoverBgColor} transition-all group flex flex-col items-center text-center h-full`}
+                  >
+                    <div className={`w-10 h-10 md:w-12 md:h-12 ${action.iconBgColor} rounded-lg flex items-center justify-center ${action.hoverIconBgColor} transition-colors mb-2 md:mb-3`}>
+                      <Icon className={`w-5 h-5 md:w-6 md:h-6 ${action.iconColor} group-hover:text-white transition-colors`} />
+                    </div>
+                    <h3 className={`text-xs md:text-sm font-medium text-slate-900 ${action.hoverTitleColor} transition-colors mb-1`}>
+                      {action.title}
+                    </h3>
+                    <p className="text-[10px] md:text-xs text-slate-500 line-clamp-2 leading-tight">
+                      {action.description}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Footer */}

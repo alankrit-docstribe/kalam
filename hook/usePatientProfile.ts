@@ -58,7 +58,8 @@ export function usePatientProfile(patientId: string): UsePatientProfileReturn {
           .map(file => ({
             prescription_id: file.prescription_id, // Changed from file.file_id to file.prescription_id
             image_urls: [file.url],
-            uploaded_by: undefined // Backend doesn't provide this in the current response
+            uploaded_by: undefined, // Backend doesn't provide this in the current response
+            file_types: file.file_type ? [file.file_type] : undefined // Preserve file type information
           }));
 
         console.log('[usePatientProfile] Fetched prescription images:', prescriptionImages);

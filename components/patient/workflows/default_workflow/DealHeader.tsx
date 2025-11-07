@@ -11,9 +11,10 @@ import type { Patient } from "@/lib/types/patient.types";
 interface DealHeaderProps {
   patient: Patient;
   onMobileMenuToggle?: () => void;
+  onPatientUpdate?: () => Promise<void>;
 }
 
-export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
+export function DealHeader({ patient, onMobileMenuToggle, onPatientUpdate }: DealHeaderProps) {
   // Initialize patient data from API
   const [patientData, setPatientData] = React.useState({
     name: patient.phi.name || "Unknown",
@@ -31,9 +32,18 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
   }, [patient]);
 
   const handleFieldUpdate = async (field: string, value: string) => {
-    try {
-      // Only allow name to be updated via API
-      if (field === "name") {
+    // Only allow name to be updated via API
+    if (field === "name") {
+      // Store the previous value for rollback
+      const previousValue = patientData.name;
+
+      // Optimistically update the UI first
+      setPatientData((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
+
+      try {
         const { updatePatientProfile } = await import("@/lib/services/patient.service");
 
         const response = await updatePatientProfile(patient.patient_id, {
@@ -41,26 +51,36 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
         });
 
         if (response.success) {
-          setPatientData((prev) => ({
-            ...prev,
-            [field]: value,
-          }));
           toast.success(`Name updated successfully`);
 
-          // Refresh to show updated data from backend
-          window.location.reload();
+          // Refetch patient data from server to sync with backend
+          if (onPatientUpdate) {
+            await onPatientUpdate();
+          }
+        } else {
+          // If API returns unsuccessful, revert the change
+          setPatientData((prev) => ({
+            ...prev,
+            [field]: previousValue,
+          }));
+          toast.error("Failed to update name. Please try again.");
         }
-      } else {
-        // For other fields, just update local state (not sent to API)
+      } catch (error) {
+        // Revert the optimistic update on error
         setPatientData((prev) => ({
           ...prev,
-          [field]: value,
+          [field]: previousValue,
         }));
-        toast.success(`Updated successfully`);
+        console.error("Failed to update field:", error);
+        toast.error("Failed to update name. Please try again.");
       }
-    } catch (error) {
-      console.error("Failed to update field:", error);
-      toast.error("Failed to update. Please try again.");
+    } else {
+      // For other fields, just update local state (not sent to API)
+      setPatientData((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
+      toast.success(`Updated successfully`);
     }
   };
 

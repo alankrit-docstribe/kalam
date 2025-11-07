@@ -21,6 +21,7 @@ import type { Patient } from "@/lib/types/patient.types";
 interface LeftPanelProps {
   patient: Patient;
   isMobile?: boolean;
+  onPatientUpdate?: () => Promise<void>;
 }
 
 export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
@@ -232,6 +233,16 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                       gender.slice(1).toLowerCase()
                     : "N/A"}
                 </p>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>DocstribeId</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[#13538a] font-bold">{uhid}</span>
+                  <Copy
+                    className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
+                    onClick={() => copyToClipboard(uhid, "UHID")}
+                  />
+                </div>
               </div>
               <div className="flex justify-between items-center">
                 <span>UHID</span>

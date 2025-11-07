@@ -173,7 +173,12 @@ export function FollowUpDrawer({
       };
 
       // Add appointment_data for booking call reason
-      if (callReason === "booking" && followUpDateTime) {
+      const isBookingReason = callReason.toLowerCase().includes("booking");
+      if (isBookingReason && followUpDateTime) {
+        console.log("[FollowUpDrawer] Adding appointment_data:", {
+          visit_action_id: selectedTaskIds,
+          appointment_date: followUpDateTime
+        });
         metaData.appointment_data = {
           visit_action_id: selectedTaskIds,
           appointment_date: followUpDateTime
@@ -191,6 +196,7 @@ export function FollowUpDrawer({
         meta_data: metaData
       };
 
+      console.log("[FollowUpDrawer] Submitting call history:", payload);
       await createCallHistory(payload);
 
       toast.success("Follow-up has been saved successfully.");
@@ -286,8 +292,8 @@ export function FollowUpDrawer({
               </div>
             )}
 
-            {/* Task Actions Selection - Only show if call_reason is "booking" */}
-            {callReason === "booking" && taskActions.length > 0 && (
+            {/* Task Actions Selection - Only show if call_reason is "booking" or "BOOKINGS" */}
+            {callReason.toLowerCase().includes("booking") && taskActions.length > 0 && (
               <div className="space-y-2">
                 <Label className="text-sm text-slate-700">
                   Select Task Actions (Optional)

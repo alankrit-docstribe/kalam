@@ -136,5 +136,5 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
   }
 
   // Render the v2 profile with patient data
-  return <PatientProfileV2 patient={patient} />;
+  return <PatientProfileV2 patient={patient} onPatientUpdate={refetch} />;
 }

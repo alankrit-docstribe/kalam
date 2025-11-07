@@ -53,7 +53,7 @@ export default function PrescriptionsPage() {
     <div className="min-h-screen bg-gray-50">
       <div className="mx-auto">
         {/* Page Header */}
-        <header className="bg-white border-b border-gray-200 px-4 lg:px-8 py-4 lg:py-6">
+        <header className="bg-white border-b border-gray-200 px-4 lg:px-8 py-4 lg:py-6 sticky top-0 z-30 shadow-sm">
           <div>
             <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Prescriptions</h1>
             <p className="text-sm text-gray-500 mt-1">Manage and track prescription uploads</p>
@@ -63,8 +63,8 @@ export default function PrescriptionsPage() {
         {/* Main Content */}
         <main className="px-4 lg:px-8 py-6">
           {/* Status Cards */}
-          <div className="mb-6">
-            <div className="grid grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-6">
+          <div className="sticky top-[73px] lg:top-[89px] z-20 bg-gray-50 pb-4 pt-2 -mt-2">
+            <div className="grid grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-6 mb-6">
               <div className="bg-white border border-gray-200 rounded-lg p-4 lg:p-6 text-center shadow-sm">
                 <div className="text-2xl lg:text-4xl font-bold text-[#2563eb]">{counts.uploaded}</div>
                 <div className="text-xs lg:text-sm text-gray-600 mt-1 lg:mt-2">Uploaded</div>

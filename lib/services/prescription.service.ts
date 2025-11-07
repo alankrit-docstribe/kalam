@@ -66,6 +66,7 @@ export interface PatientVisit {
   is_escalated: boolean;
   escalation_level: string;
   mobile: string;
+  file_ids?: string[];
 }
 
 export interface Prescription {
@@ -396,6 +397,7 @@ export async function getPrescriptions(filters?: {
         name: v.name,
         uhid: v.uhid,
         mobile: v.mobile,
+        file_ids: v.file_ids,
       }));
       total = data.data.counts?.total || prescriptions.length;
     } else if (data.prescriptions) {
@@ -418,6 +420,7 @@ export async function getPrescriptions(filters?: {
         name: v.name,
         uhid: v.uhid,
         mobile: v.mobile,
+        file_ids: v.file_ids,
       }));
       total = data.count || data.total || prescriptions.length;
     } else {
@@ -448,6 +451,80 @@ export async function getPrescriptions(filters?: {
   } catch (error) {
     console.error(
       "[Prescription Service] Error fetching prescriptions:",
+      error
+    );
+    throw error;
+  }
+}
+
+/**
+ * Get prescription image URLs by file IDs
+ * Fetches signed URLs for prescription images
+ */
+export interface PrescriptionImageFile {
+  file_id: string;
+  prescription_id: string;
+  url: string;
+  expires_in: number;
+  error: string | null;
+}
+
+export interface GetPrescriptionImageUrlsResponse {
+  success: boolean;
+  data?: {
+    files: PrescriptionImageFile[];
+    total_count: number;
+    cached_count: number;
+    generated_count: number;
+  };
+  message?: string;
+}
+
+export async function getPrescriptionImageUrls(
+  patientId: string,
+  fileIds: string[]
+): Promise<GetPrescriptionImageUrlsResponse> {
+  try {
+    console.log("[Prescription Service] Fetching prescription image URLs", {
+      patientId,
+      fileIds,
+    });
+
+    const response = await fetchWithAuth(`/api/patients/${patientId}/prescriptions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        file_ids: fileIds,
+        use_cache: true,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error("[Prescription Service] Failed to fetch image URLs:", {
+        status: response.status,
+        errorData,
+      });
+      throw new Error(
+        errorData.message ||
+          errorData.error ||
+          `Failed to fetch prescription images with status: ${response.status}`
+      );
+    }
+
+    const data: GetPrescriptionImageUrlsResponse = await response.json();
+
+    console.log("[Prescription Service] Image URLs fetched successfully:", {
+      fileCount: data.data?.files?.length,
+    });
+
+    return data;
+  } catch (error) {
+    console.error(
+      "[Prescription Service] Error fetching prescription image URLs:",
       error
     );
     throw error;

@@ -6,10 +6,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
-import { FileText, AlertCircle, CalendarIcon } from "lucide-react"
+import { FileText, AlertCircle, CalendarIcon, Eye } from "lucide-react"
 import { format, formatDistanceToNow, differenceInHours } from "date-fns"
 import { getPrescriptions, type Prescription as APIPrescription } from "@/lib/services/prescription.service"
 import { cn } from "@/lib/utils"
+import { PrescriptionViewerModal } from "./prescription-viewer-modal"
+import { toast } from "sonner"
 
 interface Prescription {
   id: string
@@ -21,25 +23,37 @@ interface Prescription {
   uploadedAt: string
   uploadedDate: Date
   thumbnailUrl: string
+  fileIds: string[]
+}
+
+// Helper function to convert UTC to IST
+function convertToIST(utcDate: Date): Date {
+  // IST is UTC + 5:30
+  const istDate = new Date(utcDate.getTime() + (5.5 * 60 * 60 * 1000))
+  return istDate
 }
 
 // Helper function to format upload date
-function formatUploadDate(date: Date): string {
-  const now = new Date()
-  const hoursDiff = differenceInHours(now, date)
+function formatUploadDate(utcDate: Date): string {
+  // Convert UTC to IST
+  const istDate = convertToIST(utcDate)
+  const now = convertToIST(new Date()) // Current time in IST
+  const hoursDiff = differenceInHours(now, istDate)
 
-  // If more than 48 hours (2 days), show the actual date
-  if (hoursDiff >= 48) {
-    return format(date, "MMM dd, yyyy • hh:mm a")
+  // If more than 24 hours, show the actual date in IST
+  if (hoursDiff >= 24) {
+    return format(istDate, "MMM dd, yyyy • hh:mm a")
   }
 
-  // Otherwise show relative time (e.g., "2 hours ago", "1 day ago")
-  return formatDistanceToNow(date, { addSuffix: true })
+  // Otherwise show relative time (e.g., "2 hours ago", "23 hours ago")
+  return formatDistanceToNow(istDate, { addSuffix: true })
 }
 
 // Helper function to transform API prescription data to component format
 function transformPrescription(apiPrescription: APIPrescription): Prescription {
-  const createdDate = new Date(apiPrescription.created_at)
+  // API returns UTC time, convert to IST
+  const createdDateUTC = new Date(apiPrescription.created_at)
+  const createdDateIST = convertToIST(createdDateUTC)
 
   // Map API status to UI status
   const mapStatus = (apiStatus: string): "uploaded" | "processing" | "completed" => {
@@ -64,9 +78,10 @@ function transformPrescription(apiPrescription: APIPrescription): Prescription {
     mobileNumber: apiPrescription.mobile || "",
     status: uiStatus,
     admissionAdvised: apiPrescription.admission_advised || false,
-    uploadedAt: formatUploadDate(createdDate),
-    uploadedDate: createdDate,
+    uploadedAt: formatUploadDate(createdDateUTC),
+    uploadedDate: createdDateIST,
     thumbnailUrl: apiPrescription.files?.[0]?.file_url || "",
+    fileIds: "file_ids" in apiPrescription ? (apiPrescription as APIPrescription & { file_ids?: string[] }).file_ids || [] : [],
   }
 }
 
@@ -86,6 +101,8 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isViewerOpen, setIsViewerOpen] = useState(false)
+  const [selectedPrescription, setSelectedPrescription] = useState<Prescription | null>(null)
 
   // Fetch prescriptions from API
   useEffect(() => {
@@ -166,52 +183,76 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
     )
   }
 
+  const handleViewPrescription = (prescription: Prescription) => {
+    console.log("[PrescriptionList] View prescription clicked:", {
+      id: prescription.id,
+      patientName: prescription.patientName,
+      fileIds: prescription.fileIds,
+      fileIdsLength: prescription.fileIds.length,
+    })
+
+    if (prescription.fileIds.length === 0) {
+      toast.error("No prescription images available")
+      return
+    }
+    setSelectedPrescription(prescription)
+    setIsViewerOpen(true)
+  }
+
+  const handleCloseViewer = () => {
+    setIsViewerOpen(false)
+    setSelectedPrescription(null)
+  }
+
   return (
     <div className="px-4 lg:px-8 pb-4">
       <div className="flex items-center justify-between mb-3 lg:mb-6">
-        <h2 className="text-lg lg:text-xl font-semibold text-gray-800">Recent Prescriptions</h2>
-        <div className="flex items-center gap-2">
-          <Popover>
-            <PopoverTrigger asChild>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className={`h-8 text-xs ${dateFilter ? "bg-[#103a6d] text-white hover:bg-[#3B82F6] hover:text-white" : ""}`}
-                >
-                  <CalendarIcon className="w-3 h-3 mr-1.5" />
-                  {dateFilter ? format(dateFilter, "MMM dd") : "Select Upload Date"}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 w-8 p-0"
-                  title="Please select the date when prescription was uploaded"
-                >
-                  <AlertCircle className="h-4 w-4 text-muted-foreground" />
-                </Button>
-              </div>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="end">
-              <Calendar mode="single" selected={dateFilter} onSelect={setDateFilter} />
-              {dateFilter && (
-                <div className="p-2 border-t">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setDateFilter(undefined)}
-                    className="w-full text-xs"
-                  >
-                    Clear Filter
-                  </Button>
-                </div>
-              )}
-            </PopoverContent>
-          </Popover>
-          <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg lg:text-xl font-semibold text-gray-800">Recent Prescriptions</h2>
+          <span className="text-sm font-medium text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
             {filteredAndSortedPrescriptions.length}
           </span>
         </div>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn(
+                "h-9 text-xs flex items-center gap-2 transition-all",
+                dateFilter
+                  ? "bg-[#103a6d] text-white hover:bg-[#0d2e54] border-[#103a6d]"
+                  : "hover:bg-gray-50"
+              )}
+            >
+              <CalendarIcon className="w-4 h-4" />
+              <span className="font-medium">
+                {dateFilter ? format(dateFilter, "MMM dd, yyyy") : "Filter by Date"}
+              </span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="end">
+            <Calendar
+              mode="single"
+              selected={dateFilter}
+              onSelect={setDateFilter}
+              disabled={(date) => date > new Date()}
+              className="rounded-md"
+            />
+            {dateFilter && (
+              <div className="p-3 border-t bg-gray-50">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDateFilter(undefined)}
+                  className="w-full text-xs hover:bg-white"
+                >
+                  Clear Filter
+                </Button>
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
       </div>
       {
         loading && (
@@ -264,7 +305,18 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
                             <p className="text-xs lg:text-sm text-gray-500">{p.patientNumber}</p>
                           </div>
                         </div>
-                        {getStatusBadge(p.status)}
+                        <div className="flex items-center gap-2">
+                          {getStatusBadge(p.status)}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleViewPrescription(p)}
+                            disabled={p.fileIds.length === 0}
+                            className="h-7 px-2"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-3 mt-2">
@@ -297,7 +349,8 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
                     <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Mobile</th>
                     <th className="w-[90px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Status</th>
                     <th className="w-[120px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Admission</th>
-                    <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider">Uploaded</th>
+                    <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Uploaded</th>
+                    <th className="w-[80px] px-2 py-3 text-center font-semibold text-xs uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -323,8 +376,22 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
                           <span className="text-xs text-muted-foreground">-</span>
                         )}
                       </td>
-                      <td className="px-2 py-3 whitespace-nowrap">
+                      <td className="px-2 py-3 whitespace-nowrap border-r border-border">
                         <span className="text-muted-foreground font-medium text-xs" title={format(p.uploadedDate, "MMM dd, yyyy • hh:mm a")}>{p.uploadedAt}</span>
+                      </td>
+                      <td className="px-2 py-3 whitespace-nowrap">
+                        <div className="flex justify-center">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleViewPrescription(p)}
+                            disabled={p.fileIds.length === 0}
+                            className="h-8 w-8 p-0"
+                            title="View Prescription"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -334,6 +401,17 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
           </>
         )
       }
+
+      {/* Prescription Viewer Modal */}
+      {selectedPrescription && (
+        <PrescriptionViewerModal
+          isOpen={isViewerOpen}
+          onClose={handleCloseViewer}
+          patientId={selectedPrescription.patientNumber}
+          fileIds={selectedPrescription.fileIds}
+          patientName={selectedPrescription.patientName}
+        />
+      )}
     </div >
   )
 }

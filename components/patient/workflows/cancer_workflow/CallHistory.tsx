@@ -33,22 +33,58 @@ interface CallHistoryProps {
 }
 
 export function CallHistory({ patient }: CallHistoryProps) {
+  type PatientCallHistory = Patient["call_history"][number];
+  type ExtendedCallHistory = PatientCallHistory & {
+    id?: string;
+    call_meta?: Partial<CallMeta>;
+    workflow_type?: string;
+    sub_reason?: string;
+    patient_relation?: string | null;
+    updated_by?: string | null;
+  };
+
+  const toOptionalString = (value: unknown): string | undefined => {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+    return typeof value === "string" ? value : String(value);
+  };
+
+  const toStringOrDefault = (value: unknown, fallback: string): string => toOptionalString(value) ?? fallback;
+
+  const buildCallMeta = (source: Partial<CallMeta> | undefined): CallMeta => {
+    return {
+      action: toStringOrDefault(source?.action, "unknown"),
+      task_id: toStringOrDefault(source?.task_id, ""),
+      call_type: toStringOrDefault(source?.call_type, ""),
+      task_name: toStringOrDefault(source?.task_name, ""),
+      agent_name: toStringOrDefault(source?.agent_name, ""),
+      call_duration: toStringOrDefault(source?.call_duration, ""),
+      entity_type: toOptionalString(source?.entity_type),
+      booking_date: toOptionalString(source?.booking_date),
+    };
+  };
+
   // Extract call history from patient data
   // Map the API response structure to our component's expected structure
-  const callHistoryData: CallHistoryItem[] = (patient.call_history || []).map((call: any) => ({
-    id: call.id || call.call_id || "",
-    call_status: call.call_status || "",
-    call_reason: call.call_reason || "",
-    remarks: call.remarks || "",
-    follow_up_date: call.follow_up_date || null,
-    created_at: call.created_at || "",
-    updated_at: call.updated_at || "",
-    call_meta: call.call_meta || call.meta_data || {},
-    patient_relation: call.patient_relation || null,
-    updated_by: call.updated_by || null,
-    workflow_type: call.workflow_type || "",
-    sub_reason: call.sub_reason || call.call_sub_reason || ""
-  }));
+  const callHistoryData: CallHistoryItem[] = (patient.call_history ?? []).map((record) => {
+    const call = record as ExtendedCallHistory;
+    const rawMeta = (call.call_meta ?? call.meta_data) as Partial<CallMeta> | undefined;
+    return {
+      id: call.id ?? call.call_id ?? "",
+      call_status: call.call_status ?? "",
+      call_reason: call.call_reason ?? "",
+      remarks: call.remarks ?? "",
+      follow_up_date: call.follow_up_date ?? null,
+      created_at: call.created_at ?? "",
+      updated_at: call.updated_at ?? "",
+      call_meta: buildCallMeta(rawMeta),
+      patient_relation: call.patient_relation ?? null,
+      updated_by: call.updated_by ?? null,
+      workflow_type: call.workflow_type ?? "",
+      sub_reason: call.sub_reason ?? call.call_sub_reason ?? ""
+    };
+  });
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

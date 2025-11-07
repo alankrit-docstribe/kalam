@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react";
-import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil } from "lucide-react";
+import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
@@ -41,7 +41,7 @@ interface TaskCategory {
   name: string;
   count: number;
   frequency: string;
-  icon: any;
+  icon: LucideIcon;
   iconBgColor: string;
   borderColor: string;
   tasks: Task[];
@@ -79,7 +79,7 @@ interface ActionTypeGroup {
 function mapActionTypeToCategory(actionType: string): {
   categoryId: string;
   categoryName: string;
-  icon: any;
+  icon: LucideIcon;
   iconBgColor: string;
   borderColor: string;
 } {
@@ -162,6 +162,46 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const timeBasedCategories = useMemo((): TimeBasedCategory[] => {
     const today = new Date();
     today.setHours(0, 0, 0, 0); // Start of today
+
+  // Transform patient task_actions into 4 cancer workflow categories
+  const taskCategories = useMemo((): TaskCategory[] => {
+    const categories = new Map<string, TaskCategory>();
+
+    // Initialize the 4 main categories
+    const mainCategories: Array<Omit<TaskCategory, "count" | "tasks">> = [
+      {
+        id: "radiation",
+        name: "Radiation",
+        icon: Zap,
+        iconBgColor: "bg-purple-100",
+        borderColor: "border-l-purple-500",
+        frequency: "Daily",
+      },
+      {
+        id: "chemotherapy",
+        name: "Chemotherapy",
+        icon: Syringe,
+        iconBgColor: "bg-blue-100",
+        borderColor: "border-l-blue-500",
+        frequency: "Cyclic",
+      },
+      {
+        id: "doctor-review",
+        name: "Doctor Review",
+        icon: Stethoscope,
+        iconBgColor: "bg-blue-100",
+        borderColor: "border-l-blue-500",
+        frequency: "Weekly",
+      },
+      {
+        id: "investigation",
+        name: "Investigations",
+        icon: ClipboardList,
+        iconBgColor: "bg-cyan-100",
+        borderColor: "border-l-cyan-500",
+        frequency: "As needed",
+      },
+    ];
 
     const todayAndOverdue: TaskWithDate[] = [];
     const pending: TaskWithDate[] = [];

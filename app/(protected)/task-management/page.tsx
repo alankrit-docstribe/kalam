@@ -68,6 +68,11 @@ export default function Page() {
     const [currentPage, setCurrentPage] = useState<number>(1)
     const [pageSize, setPageSize] = useState<number>(20)
 
+
+    const [departmentType, setDepartmentType] = useState<"op" | "ip">("op")
+    // Pagination
+    const [currentPage, setCurrentPage] = useState<number>(1)
+    const [pageSize, setPageSize] = useState<number>(20)
     // Dynamic selections (ids/strings from API, not hardcoded)
     const [activeStatusTab, setActiveStatusTab] = useState<string>(() => {
         if (typeof window !== "undefined") {
@@ -8607,6 +8612,11 @@ export default function Page() {
 
         console.log("🟦 [CURRENT WORKFLOW] Computing for:", workflowKey)
         console.log("🟦 [CURRENT WORKFLOW] Available workflows:", workflows?.map(w => w.workflow_code))
+
+    // Derived UI lists
+    const opStatusItems = useMemo(() => {
+        return opBuckets.map(b => ({ label: b.name, value: b.id }))
+    }, [opBuckets])
 
         // Map workflow keys to workflow_code patterns
         const codeMap: Record<string, string[]> = {

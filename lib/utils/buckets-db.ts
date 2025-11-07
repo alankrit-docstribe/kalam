@@ -8,7 +8,7 @@ export type WorkflowBucket = {
   bucket_code?: string;
   bucket_name?: string;
   display_order?: number;
-  config?: any;
+  config?: Record<string, unknown>;
   is_visible?: boolean;
   is_active?: boolean;
 };

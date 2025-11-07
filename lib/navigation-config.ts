@@ -34,12 +34,6 @@ export const sidebarNavigationItems: NavigationItem[] = [
     permission: "tasks_view", // ✓ Matches backend
   },
   {
-    title: "Analytics",
-    href: "/dashboard/analytics",
-    icon: BarChart,
-    permission: "analytics_view", // ✓ Matches backend
-  },
-  {
     title: "Settings",
     href: "/dashboard/settings",
     icon: Settings,
@@ -50,10 +44,10 @@ export const sidebarNavigationItems: NavigationItem[] = [
 // Mobile Bottom Bar Navigation Items (4-5 items recommended)
 export const mobileBottomNavigationItems: NavigationItem[] = [
   {
-    title: "Home",
-    href: "/dashboard",
-    icon: Home,
-    // No permission required
+    title: "Tasks",
+    href: "/task-management",
+    icon: FileText,
+    permission: "tasks_view", // ✓ Matches backend
   },
   {
     title: "Upload",
@@ -62,10 +56,10 @@ export const mobileBottomNavigationItems: NavigationItem[] = [
     permission: "upload_page", // ✓ Matches backend
   },
   {
-    title: "Tasks",
-    href: "/task-management",
-    icon: FileText,
-    permission: "tasks_view", // ✓ Matches backend
+    title: "Analytics",
+    href: "/analytics",
+    icon: BarChart,
+    permission: "upload_page", // ✓ Matches backend
   },
   {
     title: "More",

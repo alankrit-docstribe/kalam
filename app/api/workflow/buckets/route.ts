@@ -38,7 +38,10 @@ export async function GET(request: Request) {
       cache: "no-store",
     });
 
-    console.log("[Workflow Buckets API] Backend response status:", upstream.status);
+    console.log(
+      "[Workflow Buckets API] Backend response status:",
+      upstream.status
+    );
 
     const data = await upstream.json().catch(() => ({}));
 
@@ -64,7 +67,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         message: "Failed to fetch workflow buckets",
-        error: err instanceof Error ? err.message : "Unknown error"
+        error: err instanceof Error ? err.message : "Unknown error",
       },
       { status: 502 }
     );

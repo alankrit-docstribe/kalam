@@ -64,14 +64,12 @@ export default function MobileBottomBar() {
               <Sheet key={item.title} open={moreMenuOpen} onOpenChange={setMoreMenuOpen}>
                 <SheetTrigger asChild>
                   <button
-                    className={`group flex flex-col items-center justify-center gap-1 rounded-lg px-3 py-2 text-[10px] leading-tight flex-1 ${
-                      moreMenuOpen ? "bg-primary/30" : "hover:bg-primary/20"
-                    }`}
+                    className={`group flex flex-col items-center justify-center gap-1 rounded-lg px-3 py-2 text-[10px] leading-tight flex-1 ${moreMenuOpen ? "bg-primary/30" : "hover:bg-primary/20"
+                      }`}
                   >
                     <Icon
-                      className={`h-6 w-6 ${
-                        moreMenuOpen ? "text-primary-foreground" : "text-primary-foreground/80"
-                      }`}
+                      className={`h-6 w-6 ${moreMenuOpen ? "text-primary-foreground" : "text-primary-foreground/80"
+                        }`}
                     />
                     <span className="text-[10px] font-medium">{item.title}</span>
                   </button>
@@ -128,14 +126,12 @@ export default function MobileBottomBar() {
             <Link
               key={item.title}
               href={item.href}
-              className={`group flex flex-col items-center justify-center gap-1 rounded-lg px-3 py-2 text-[10px] leading-tight flex-1 ${
-                active ? "bg-primary/30" : "hover:bg-primary/20"
-              }`}
+              className={`group flex flex-col items-center justify-center gap-1 rounded-lg px-3 py-2 text-[10px] leading-tight flex-1 ${active ? "bg-primary/30" : "hover:bg-primary/20"
+                }`}
             >
               <Icon
-                className={`h-6 w-6 ${
-                  active ? "text-primary-foreground" : "text-primary-foreground/80"
-                }`}
+                className={`h-6 w-6 ${active ? "text-primary-foreground" : "text-primary-foreground/80"
+                  }`}
               />
               <span className="text-[10px] font-medium">{item.title}</span>
             </Link>

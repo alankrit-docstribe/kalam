@@ -7,9 +7,24 @@ import { useRouter } from "next/navigation";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 export default function Navbar() {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const router = useRouter();
   const { sidebarOpen, setSidebarOpen } = useUI()
+
+  // Get user display info
+  const userInfo = user?.user
+
+  // Debug logging
+  console.log('Navbar - Full user object:', user)
+  console.log('Navbar - userInfo:', userInfo)
+
+  const firstName = userInfo?.first_name || ""
+  const lastName = userInfo?.last_name || ""
+  const email = userInfo?.email || ""
+  const role = userInfo?.role || "User"
+  const initials = (firstName.charAt(0) + lastName.charAt(0)).toUpperCase() || "U"
+
+  console.log('Navbar - Extracted values:', { firstName, lastName, email, role, initials })
 
 
   return (
@@ -97,11 +112,11 @@ export default function Navbar() {
           </button>
           <div className="flex items-center gap-2 pl-3 border-l border-primary-foreground/20">
             <div className="flex items-center justify-center w-8 h-8 bg-primary-foreground/20 rounded-full">
-              <span className="text-xs font-semibold">SJ</span>
+              <span className="text-xs font-semibold">{initials}</span>
             </div>
             <div className="flex flex-col">
-              <span className="text-sm font-medium leading-tight">Sarah Johnson</span>
-              <span className="text-[10px] text-primary-foreground/70 leading-tight">Care Coordinator</span>
+              <span className="text-sm font-medium leading-tight">{firstName} {lastName}</span>
+              <span className="text-[10px] text-primary-foreground/70 leading-tight capitalize">{role}</span>
             </div>
 
             {/* Logout Button */}

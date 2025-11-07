@@ -434,7 +434,6 @@ export async function getPrescriptions(filters?: {
     });
 
     // Return normalized format
-
     return {
       success: data.success,
       data: {
@@ -442,6 +441,7 @@ export async function getPrescriptions(filters?: {
         total,
         page: data.page || data.data?.page,
         limit: data.limit || data.data?.limit,
+        counts: data.data?.counts,
       },
       message: data.message,
     };

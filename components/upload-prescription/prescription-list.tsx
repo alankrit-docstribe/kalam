@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
 import { FileText, AlertCircle, CalendarIcon } from "lucide-react"
-import { format, formatDistanceToNow } from "date-fns"
+import { format, formatDistanceToNow, differenceInHours } from "date-fns"
 import { getPrescriptions, type Prescription as APIPrescription } from "@/lib/services/prescription.service"
 import { cn } from "@/lib/utils"
 
@@ -21,6 +21,20 @@ interface Prescription {
   uploadedAt: string
   uploadedDate: Date
   thumbnailUrl: string
+}
+
+// Helper function to format upload date
+function formatUploadDate(date: Date): string {
+  const now = new Date()
+  const hoursDiff = differenceInHours(now, date)
+
+  // If more than 48 hours (2 days), show the actual date
+  if (hoursDiff >= 48) {
+    return format(date, "MMM dd, yyyy • hh:mm a")
+  }
+
+  // Otherwise show relative time (e.g., "2 hours ago", "1 day ago")
+  return formatDistanceToNow(date, { addSuffix: true })
 }
 
 // Helper function to transform API prescription data to component format
@@ -50,7 +64,7 @@ function transformPrescription(apiPrescription: APIPrescription): Prescription {
     mobileNumber: apiPrescription.mobile || "",
     status: uiStatus,
     admissionAdvised: apiPrescription.admission_advised || false,
-    uploadedAt: formatDistanceToNow(createdDate, { addSuffix: true }),
+    uploadedAt: formatUploadDate(createdDate),
     uploadedDate: createdDate,
     thumbnailUrl: apiPrescription.files?.[0]?.file_url || "",
   }
@@ -58,9 +72,16 @@ function transformPrescription(apiPrescription: APIPrescription): Prescription {
 
 interface PrescriptionListProps {
   refreshTrigger?: number
+  onCountsUpdate?: (counts: {
+    uploaded: number
+    processing: number
+    completed: number
+    total: number
+    pending_review: number
+  }) => void
 }
 
-export function PrescriptionList({ refreshTrigger }: PrescriptionListProps) {
+export function PrescriptionList({ refreshTrigger, onCountsUpdate }: PrescriptionListProps) {
   const [dateFilter, setDateFilter] = useState<Date>()
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([])
   const [loading, setLoading] = useState(true)
@@ -84,6 +105,11 @@ export function PrescriptionList({ refreshTrigger }: PrescriptionListProps) {
           const transformed = response.data.prescriptions.map(transformPrescription)
           console.log("[PrescriptionList] Transformed prescriptions:", transformed)
           setPrescriptions(transformed)
+
+          // Update counts if callback is provided
+          if (onCountsUpdate && response.data.counts) {
+            onCountsUpdate(response.data.counts)
+          }
         } else {
           console.warn("[PrescriptionList] No prescriptions in response:", {
             success: response.success,
@@ -147,14 +173,24 @@ export function PrescriptionList({ refreshTrigger }: PrescriptionListProps) {
         <div className="flex items-center gap-2">
           <Popover>
             <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className={`h-8 text-xs ${dateFilter ? "bg-[#103a6d] text-white hover:bg-[#2d4a6f] hover:text-white" : ""}`}
-              >
-                <CalendarIcon className="w-3 h-3 mr-1.5" />
-                {dateFilter ? format(dateFilter, "MMM dd") : "Filter Date"}
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={`h-8 text-xs ${dateFilter ? "bg-[#103a6d] text-white hover:bg-[#3B82F6] hover:text-white" : ""}`}
+                >
+                  <CalendarIcon className="w-3 h-3 mr-1.5" />
+                  {dateFilter ? format(dateFilter, "MMM dd") : "Select Upload Date"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0"
+                  title="Please select the date when prescription was uploaded"
+                >
+                  <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                </Button>
+              </div>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="end">
               <Calendar mode="single" selected={dateFilter} onSelect={setDateFilter} />
@@ -177,119 +213,127 @@ export function PrescriptionList({ refreshTrigger }: PrescriptionListProps) {
           </span>
         </div>
       </div>
-      {loading && (
-        <div className="flex items-center justify-center py-12">
-          <div className="flex flex-col items-center gap-2">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#103a6d]"></div>
-            <p className="text-sm text-gray-500">Loading prescriptions...</p>
+      {
+        loading && (
+          <div className="flex items-center justify-center py-12">
+            <div className="flex flex-col items-center gap-2">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#103a6d]"></div>
+              <p className="text-sm text-gray-500">Loading prescriptions...</p>
+            </div>
           </div>
-        </div>
-      )}
+        )
+      }
 
-      {error && !loading && (
-        <div className="flex items-center justify-center py-12">
-          <div className="flex flex-col items-center gap-2 text-center">
-            <AlertCircle className="w-8 h-8 text-red-500" />
-            <p className="text-sm text-red-600">{error}</p>
+      {
+        error && !loading && (
+          <div className="flex items-center justify-center py-12">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <AlertCircle className="w-8 h-8 text-red-500" />
+              <p className="text-sm text-red-600">{error}</p>
+            </div>
           </div>
-        </div>
-      )}
+        )
+      }
 
-      {!loading && !error && filteredAndSortedPrescriptions.length === 0 && (
-        <div className="flex items-center justify-center py-12">
-          <div className="flex flex-col items-center gap-2 text-center">
-            <FileText className="w-8 h-8 text-gray-400" />
-            <p className="text-sm text-gray-500">
-              {dateFilter ? "No prescriptions found for selected date" : "No prescriptions found"}
-            </p>
+      {
+        !loading && !error && filteredAndSortedPrescriptions.length === 0 && (
+          <div className="flex items-center justify-center py-12">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <FileText className="w-8 h-8 text-gray-400" />
+              <p className="text-sm text-gray-500">
+                {dateFilter ? "No prescriptions found for selected date" : "No prescriptions found"}
+              </p>
+            </div>
           </div>
-        </div>
-      )}
+        )
+      }
 
-      {!loading && !error && filteredAndSortedPrescriptions.length > 0 && (
-        <>
-          {/* Mobile: Card list */}
-          <div className="md:hidden grid grid-cols-1 gap-3 lg:gap-4">
-            {filteredAndSortedPrescriptions.map((p) => (
-              <Card key={p.id} className={`p-3 lg:p-4 hover:shadow-md transition-shadow bg-white border-gray-200 ${p.status === 'processing' ? 'animate-pulse bg-orange-50/30' : ''}`}>
-                <div className="flex gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <div className="flex-1 min-w-0">
-                        <h3 className={`font-semibold text-sm lg:text-base ${p.status === 'processing' ? 'text-gray-400' : 'text-gray-900'}`}>{p.patientName}</h3>
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs lg:text-sm text-gray-500">{p.patientNumber}</p>
+      {
+        !loading && !error && filteredAndSortedPrescriptions.length > 0 && (
+          <>
+            {/* Mobile: Card list */}
+            <div className="md:hidden grid grid-cols-1 gap-3 lg:gap-4">
+              {filteredAndSortedPrescriptions.map((p) => (
+                <Card key={p.id} className={`p-3 lg:p-4 hover:shadow-md transition-shadow bg-white border-gray-200 ${p.status === 'processing' ? 'animate-pulse bg-orange-50/30' : ''}`}>
+                  <div className="flex gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <div className="flex-1 min-w-0">
+                          <h3 className={`font-semibold text-sm lg:text-base ${p.status === 'processing' ? 'text-gray-400' : 'text-gray-900'}`}>{p.patientName}</h3>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs lg:text-sm text-gray-500">{p.patientNumber}</p>
+                          </div>
                         </div>
+                        {getStatusBadge(p.status)}
                       </div>
-                      {getStatusBadge(p.status)}
-                    </div>
 
-                    <div className="flex items-center gap-3 mt-2">
-                      {p.admissionAdvised && (
-                        <div className="flex items-center gap-1 text-xs bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full">
-                          <AlertCircle className="w-3 h-3" />
-                          <span>Admission Advised</span>
-                        </div>
-                      )}
-                      <span className="text-xs text-gray-400">
-                        {p.status === 'processing'
-                          ? `${p.uploadedAt} • ${format(p.uploadedDate, 'MMM dd, yyyy • hh:mm a')}`
-                          : p.uploadedAt}
-                      </span>
+                      <div className="flex items-center gap-3 mt-2">
+                        {p.admissionAdvised && (
+                          <div className="flex items-center gap-1 text-xs bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full">
+                            <AlertCircle className="w-3 h-3" />
+                            <span>Admission Advised</span>
+                          </div>
+                        )}
+                        <span className="text-xs text-gray-400">
+                          {p.status === 'processing'
+                            ? `${p.uploadedAt} • ${format(p.uploadedDate, 'MMM dd, yyyy • hh:mm a')}`
+                            : p.uploadedAt}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </Card>
-            ))}
-          </div>
+                </Card>
+              ))}
+            </div>
 
-          {/* Desktop: Table */}
-          <div className="hidden md:block w-full overflow-auto border border-border rounded-lg bg-background">
-            <table className="w-full text-sm table-fixed">
-              <thead className="bg-muted/50 border-b border-border sticky top-0">
-                <tr>
-                  <th className="w-[80px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">ID</th>
-                  <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Patient Name</th>
-                  <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Patient No.</th>
-                  <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Mobile</th>
-                  <th className="w-[90px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Status</th>
-                  <th className="w-[120px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Admission</th>
-                  <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider">Uploaded</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {filteredAndSortedPrescriptions.map((p, index) => (
-                  <tr key={p.id} className={cn("hover:bg-muted/30 transition-colors", index % 2 === 0 ? "bg-background" : "bg-muted/10")}>
-                    <td className="px-2 py-3 border-r border-border">
-                      <span className="inline-flex items-center px-2 py-1 rounded bg-primary/10 text-primary text-xs font-mono truncate" title={p.id}>{p.id.slice(0, 8)}</span>
-                    </td>
-                    <td className="px-2 py-3 border-r border-border">
-                      <div className="font-medium text-foreground truncate" title={p.patientName}>{p.patientName}</div>
-                    </td>
-                    <td className="px-2 py-3 border-r border-border whitespace-nowrap">
-                      <span className="text-muted-foreground text-xs">{p.patientNumber}</span>
-                    </td>
-                    <td className="px-2 py-3 border-r border-border whitespace-nowrap">
-                      <span className="text-xs font-mono text-muted-foreground">{p.mobileNumber || "N/A"}</span>
-                    </td>
-                    <td className="px-2 py-3 border-r border-border whitespace-nowrap">{getStatusBadge(p.status)}</td>
-                    <td className="px-2 py-3 border-r border-border whitespace-nowrap">
-                      {p.admissionAdvised ? (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border bg-orange-50 text-orange-600 border-orange-200">Admission Advised</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">-</span>
-                      )}
-                    </td>
-                    <td className="px-2 py-3 whitespace-nowrap">
-                      <span className="text-muted-foreground font-medium text-xs" title={format(p.uploadedDate, "MMM dd, yyyy • hh:mm a")}>{p.uploadedAt}</span>
-                    </td>
+            {/* Desktop: Table */}
+            <div className="hidden md:block w-full overflow-auto border border-border rounded-lg bg-background">
+              <table className="w-full text-sm table-fixed">
+                <thead className="bg-muted/50 border-b border-border sticky top-0">
+                  <tr>
+                    <th className="w-[80px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">ID</th>
+                    <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Patient Name</th>
+                    <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Patient No.</th>
+                    <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Mobile</th>
+                    <th className="w-[90px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Status</th>
+                    <th className="w-[120px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Admission</th>
+                    <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider">Uploaded</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </div>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredAndSortedPrescriptions.map((p, index) => (
+                    <tr key={p.id} className={cn("hover:bg-muted/30 transition-colors", index % 2 === 0 ? "bg-background" : "bg-muted/10")}>
+                      <td className="px-2 py-3 border-r border-border">
+                        <span className="inline-flex items-center px-2 py-1 rounded bg-primary/10 text-primary text-xs font-mono truncate" title={p.id}>{p.id.slice(0, 8)}</span>
+                      </td>
+                      <td className="px-2 py-3 border-r border-border">
+                        <div className="font-medium text-foreground truncate" title={p.patientName}>{p.patientName}</div>
+                      </td>
+                      <td className="px-2 py-3 border-r border-border whitespace-nowrap">
+                        <span className="text-muted-foreground text-xs">{p.patientNumber}</span>
+                      </td>
+                      <td className="px-2 py-3 border-r border-border whitespace-nowrap">
+                        <span className="text-xs font-mono text-muted-foreground">{p.mobileNumber || "N/A"}</span>
+                      </td>
+                      <td className="px-2 py-3 border-r border-border whitespace-nowrap">{getStatusBadge(p.status)}</td>
+                      <td className="px-2 py-3 border-r border-border whitespace-nowrap">
+                        {p.admissionAdvised ? (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border bg-orange-50 text-orange-600 border-orange-200">Admission Advised</span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
+                      </td>
+                      <td className="px-2 py-3 whitespace-nowrap">
+                        <span className="text-muted-foreground font-medium text-xs" title={format(p.uploadedDate, "MMM dd, yyyy • hh:mm a")}>{p.uploadedAt}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )
+      }
+    </div >
   )
 }

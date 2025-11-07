@@ -54,7 +54,7 @@ export function useWorkflows() {
     statusKey: string
   ): string[] => {
     const workflow = getWorkflow(workflowName);
-    const status = workflow?.status_config.find((s) => s.key === statusKey);
+    const status = workflow?.status_config?.find((s) => s.key === statusKey);
     return status?.allowed_transitions || [];
   };
 
@@ -75,7 +75,7 @@ export function useWorkflows() {
    */
   const getSubStatuses = (workflowName: string, statusKey: string) => {
     const workflow = getWorkflow(workflowName);
-    const status = workflow?.status_config.find((s) => s.key === statusKey);
+    const status = workflow?.status_config?.find((s) => s.key === statusKey);
     return status?.sub_statuses || [];
   };
 

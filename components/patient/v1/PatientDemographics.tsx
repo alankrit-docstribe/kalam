@@ -772,7 +772,7 @@ export function PatientDemographics({
 
 // Info Item Component - Inline Style (No Box)
 interface InfoItemProps {
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   label: string;
   value: string;
   onCopy?: () => void;

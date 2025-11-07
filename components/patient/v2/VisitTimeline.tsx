@@ -13,7 +13,7 @@ interface VisitTimelineProps {
 interface TimelineTask {
   id: number;
   name: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   iconColor: string;
   iconBgColor: string;
   status: "Pending" | "Booked" | "Completed";

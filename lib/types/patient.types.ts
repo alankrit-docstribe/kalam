@@ -48,6 +48,7 @@ export interface TaskAction {
   urgency: string;
   department: string;
   action_type: string;
+  action_text?: string;
   due_date: string;
   associated_appointment_id: string;
   status: string;
@@ -204,7 +205,7 @@ export interface CallHistoryMetaData {
   agent_name?: string;
   call_type?: string;
   appointment_data?: AppointmentData;
-  [key: string]: any; // Allow additional metadata fields
+  [key: string]: string | number | boolean | undefined; // Allow additional metadata fields
 }
 
 export interface CallHistory {

@@ -1,6 +1,6 @@
-import PatientProfile from "@/components/patient/v1/patient-profile";
-import { PatientProfileV2 } from "@/components/patient/v2/patient-profilev2";
+import { redirect } from "next/navigation";
 
 export default function PatientPage() {
-  return <PatientProfileV2 />;
+  // This is a placeholder - redirect to task management or show a patient list
+  redirect("/task-management");
 }

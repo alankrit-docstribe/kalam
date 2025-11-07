@@ -64,52 +64,52 @@ export default function PrescriptionsPage() {
         <main className="px-4 lg:px-8 py-6">
           {/* Status Cards */}
           <div className="sticky top-[73px] lg:top-[89px] z-20 bg-gray-50 pb-4 pt-2 -mt-2">
-            <div className="grid grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-6 mb-6">
-              <div className="bg-white border border-gray-200 rounded-lg p-4 lg:p-6 text-center shadow-sm">
-                <div className="text-2xl lg:text-4xl font-bold text-[#2563eb]">{counts.uploaded}</div>
-                <div className="text-xs lg:text-sm text-gray-600 mt-1 lg:mt-2">Uploaded</div>
+            <div className="grid grid-cols-5 gap-2 lg:gap-6 mb-6">
+              <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
+                <div className="text-lg lg:text-4xl font-bold text-[#2563eb]">{counts.uploaded}</div>
+                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2">Uploaded</div>
               </div>
-              <div className="bg-white border border-gray-200 rounded-lg p-4 lg:p-6 text-center shadow-sm">
-                <div className="text-2xl lg:text-4xl font-bold text-orange-500">{counts.processing}</div>
-                <div className="text-xs lg:text-sm text-gray-600 mt-1 lg:mt-2">Processing</div>
+              <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
+                <div className="text-lg lg:text-4xl font-bold text-orange-500">{counts.processing}</div>
+                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2">Processing</div>
               </div>
-              <div className="bg-white border border-gray-200 rounded-lg p-4 lg:p-6 text-center shadow-sm">
-                <div className="text-2xl lg:text-4xl font-bold text-green-600">{counts.completed}</div>
-                <div className="text-xs lg:text-sm text-gray-600 mt-1 lg:mt-2">Completed</div>
+              <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
+                <div className="text-lg lg:text-4xl font-bold text-green-600">{counts.completed}</div>
+                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2">Completed</div>
               </div>
-              <div className="hidden lg:block bg-white border border-gray-200 rounded-lg p-6 text-center shadow-sm">
-                <div className="text-4xl font-bold text-purple-600">{counts.total}</div>
-                <div className="text-sm text-gray-600 mt-2">Total Today</div>
+              <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
+                <div className="text-lg lg:text-4xl font-bold text-purple-600">{counts.total}</div>
+                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2 whitespace-nowrap">Total</div>
               </div>
-              <div className="hidden lg:block bg-white border border-gray-200 rounded-lg p-6 text-center shadow-sm">
-                <div className="text-4xl font-bold text-blue-600">{counts.pending_review}</div>
-                <div className="text-sm text-gray-600 mt-2">Pending Review</div>
+              <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
+                <div className="text-lg lg:text-4xl font-bold text-blue-600">{counts.pending_review}</div>
+                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2 whitespace-nowrap">Pending</div>
               </div>
             </div>
           </div>
 
           {/* Capture Prescription Box */}
           <div className="mb-6">
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 lg:p-8 text-center bg-white hover:border-[#103a6d] transition-colors">
-              <div className="flex justify-center mb-4">
-                <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center">
-                  <Camera className="w-8 h-8 text-[#103a6d]" />
+            <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 lg:p-8 text-center bg-white hover:border-[#103a6d] transition-colors">
+              <div className="flex justify-center mb-2 lg:mb-4">
+                <div className="w-11 h-11 lg:w-16 lg:h-16 bg-blue-50 rounded-full flex items-center justify-center">
+                  <Camera className="w-5 h-5 lg:w-8 lg:h-8 text-[#103a6d]" />
                 </div>
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Capture Prescription</h3>
-              <div className="flex items-center justify-center gap-4">
+              <h3 className="text-base lg:text-lg font-semibold text-gray-900 mb-2 lg:mb-4">Capture Prescription</h3>
+              <div className="flex items-center justify-center gap-2 lg:gap-4">
                 <Button
                   onClick={handleCameraClick}
-                  className="bg-[#103a6d] hover:bg-[#2d4a6f] text-white px-8"
+                  className="bg-[#103a6d] hover:bg-[#2d4a6f] text-white px-4 lg:px-8 text-sm lg:text-base"
                 >
-                  <Camera className="w-4 h-4 mr-2" />
+                  <Camera className="w-3.5 h-3.5 lg:w-4 lg:h-4 mr-1.5 lg:mr-2" />
                   Camera
                 </Button>
                 <Button
                   onClick={handleUploadClick}
-                  className="bg-[#103a6d] hover:bg-[#2d4a6f] text-white px-8"
+                  className="bg-[#103a6d] hover:bg-[#2d4a6f] text-white px-4 lg:px-8 text-sm lg:text-base"
                 >
-                  <Upload className="w-4 h-4 mr-2" />
+                  <Upload className="w-3.5 h-3.5 lg:w-4 lg:h-4 mr-1.5 lg:mr-2" />
                   Upload
                 </Button>
               </div>

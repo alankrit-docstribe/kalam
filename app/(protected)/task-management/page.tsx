@@ -89,6 +89,24 @@ export default function Page() {
         ipd: [],
         cancer: [],
     })
+
+    // Workflow counts from API
+    type WorkflowCounts = {
+        workflows: {
+            cancer_workflow?: {
+                bucket_counts?: Record<string, { name: string; count: number }>
+                task_type_counts?: Record<string, number>
+            }
+            opd?: {
+                bucket_counts?: Record<string, { name: string; count: number }>
+            }
+            ipd?: {
+                bucket_counts?: Record<string, { name: string; count: number }>
+            }
+        }
+    }
+    const [workflowCounts, setWorkflowCounts] = useState<WorkflowCounts | null>(null)
+
     // OP hardcoded task categories (UI-only)
     const OP_CATEGORIES = useMemo(
         () => [
@@ -220,8 +238,8 @@ export default function Page() {
                 }
 
                 // Build the API URL with dynamic parameters
+                const url = `/api/patients?workflow=${workflowParam}&bucket=${bucketParam}&view_mode=${viewMode}&page=${currentPage}&page_size=${pageSize}`
                 const url = `/api/patients?page=${currentPage}&page_size=${pageSize}`
-
                 console.log("Fetching patients with params:", { workflow: workflowParam, bucket: bucketParam, view_mode: viewMode })
 
                 const resp: unknown = await apiClient.get(url, {
@@ -319,6 +337,39 @@ export default function Page() {
         // We intentionally run only once on mount for cache initialization
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
+    // Fetch workflow counts from API
+    useEffect(() => {
+        let aborted = false
+        async function fetchWorkflowCounts() {
+            try {
+                console.log("=".repeat(80))
+                console.log("🔄 [FETCHING COUNTS] Starting fetch at", new Date().toISOString())
+                console.log("=".repeat(80))
+                const response = await apiClient.get<{ success: boolean; data: WorkflowCounts }>("/api/workflow/counts", {
+                    headers: { accept: "application/json" },
+                })
+                console.log("=".repeat(80))
+                console.log("🔄 [FETCHING COUNTS] Response received at", new Date().toISOString())
+                console.log("🔄 [FETCHING COUNTS] Full Response:", JSON.stringify(response, null, 2))
+                console.log("=".repeat(80))
+                if (aborted) {
+                    console.log("🔄 [FETCHING COUNTS] Aborted, not setting state")
+                    return
+                }
+                if (response?.success && response?.data) {
+                    console.log("✅ [FETCHING COUNTS] SUCCESS! Setting workflow counts")
+                    setWorkflowCounts(response.data)
+                } else {
+                    console.warn("⚠️ [FETCHING COUNTS] Invalid response format:", response)
+                }
+            } catch (e) {
+                console.error("❌ [FETCHING COUNTS] ERROR:", e)
+                console.error("❌ [FETCHING COUNTS] Error details:", JSON.stringify(e, Object.getOwnPropertyNames(e)))
+            }
+        }
+        fetchWorkflowCounts()
+        return () => { aborted = true }
+    }, [departmentType]) // Refetch when department changes
 
     // Set defaults for CANCER/IPD workflows based on workflow task_types and buckets
     useEffect(() => {
@@ -8593,11 +8644,21 @@ export default function Page() {
         // For OPD workflow, buckets represent statuses
         const workflowKey = departmentType.toLowerCase()
         if (workflowKey === "opd") {
-            return currentWorkflowBuckets.map(b => ({ label: b.name, value: b.id }))
+            const opdBucketCounts = workflowCounts?.workflows?.opd?.bucket_counts || {}
+            console.log("🔢 [OPD COUNTS] opdBucketCounts:", opdBucketCounts)
+            console.log("🔢 [OPD COUNTS] currentWorkflowBuckets:", currentWorkflowBuckets.map(b => ({ name: b.name, bucket_code: b.bucket_code, id: b.id })))
+
+            return currentWorkflowBuckets.map(b => {
+                // Try to find count by bucket_code first, then by name
+                const countData = opdBucketCounts[b.bucket_code || ''] || opdBucketCounts[b.name] || null
+                const count = countData?.count ?? 0
+                console.log(`🔢 [OPD COUNTS] Bucket: ${b.name}, code: ${b.bucket_code}, count: ${count}`)
+                return { label: b.name, value: b.id, count }
+            })
         }
         // For other workflows (IPD, Cancer), buckets represent categories
         return []
-    }, [departmentType, currentWorkflowBuckets])
+    }, [departmentType, currentWorkflowBuckets, workflowCounts])
 
     // Get current workflow object with task_types
     const currentWorkflow = useMemo(() => {
@@ -8636,41 +8697,81 @@ export default function Page() {
         if (workflowKey !== "opd") {
             // For CANCER and IPD workflows, use task_types from workflow if available
             if (currentWorkflow?.task_types && currentWorkflow.task_types.length > 0) {
+                const taskTypeCounts = workflowKey === "cancer"
+                    ? workflowCounts?.workflows?.cancer_workflow?.task_type_counts || {}
+                    : {}
+                console.log("🔢 [TASK TYPE COUNTS]", taskTypeCounts)
                 const items = currentWorkflow.task_types
                     .filter(tt => tt.is_active)
-                    .map(tt => ({ label: tt.name, value: tt.id }))
+                    .map(tt => {
+                        const count = taskTypeCounts[tt.name] ?? 0
+                        console.log(`🔢 [TASK TYPE] ${tt.name}: ${count}`)
+                        return {
+                            label: tt.name,
+                            value: tt.id,
+                            count
+                        }
+                    })
                 console.log("🟩 [CATEGORY ITEMS] Returning task_types:", items)
                 return items
             }
             // Fallback to buckets if no task_types
-            const items = currentWorkflowBuckets.map(b => ({ label: b.name, value: b.id }))
+            const items = currentWorkflowBuckets.map(b => ({ label: b.name, value: b.id, count: 0 }))
             console.log("🟩 [CATEGORY ITEMS] Fallback to buckets:", items)
             return items
         }
         console.log("🟩 [CATEGORY ITEMS] OPD - returning empty")
         return []
-    }, [departmentType, currentWorkflowBuckets, currentWorkflow])
+    }, [departmentType, currentWorkflowBuckets, currentWorkflow, workflowCounts])
 
     const currentWorkflowStatusesForCategory = useMemo(() => {
         const workflowKey = departmentType.toLowerCase()
         console.log("🟨 [STATUS ITEMS] Computing for:", workflowKey)
         console.log("🟨 [STATUS ITEMS] currentWorkflowBuckets:", currentWorkflowBuckets)
+        console.log("🟨 [STATUS ITEMS] workflowCounts:", workflowCounts)
+        console.log("🟨 [STATUS ITEMS] workflowCounts?.workflows:", workflowCounts?.workflows)
 
         if (workflowKey === "opd") {
             // For OPD, return empty as it uses a different pattern
+            console.log("🟨 [STATUS ITEMS] Returning empty for OPD")
             return []
         }
 
+        console.log("🟨 [STATUS ITEMS] Processing non-OPD workflow")
+        console.log("=".repeat(80))
+        console.log("CHECKING BUCKET COUNTS DATA STRUCTURE")
+        console.log("=".repeat(80))
+
         // For CANCER and IPD workflows, use buckets from IndexedDB
         // Each bucket represents a status (NEW, TODAYS, PENDING, BOOKING, etc.)
-        const items = currentWorkflowBuckets.map(b => ({
-            label: b.name,
-            value: b.bucket_code || b.name
-        }))
+        const bucketCounts = workflowKey === "cancer"
+            ? workflowCounts?.workflows?.cancer_workflow?.bucket_counts || {}
+            : workflowKey === "ipd"
+                ? workflowCounts?.workflows?.ipd?.bucket_counts || {}
+                : {}
+
+        console.log("🔢 [BUCKET COUNTS] workflowKey:", workflowKey)
+        console.log("🔢 [BUCKET COUNTS] cancer_workflow exists?:", !!workflowCounts?.workflows?.cancer_workflow)
+        console.log("🔢 [BUCKET COUNTS] bucket_counts exists?:", !!workflowCounts?.workflows?.cancer_workflow?.bucket_counts)
+        console.log("🔢 [BUCKET COUNTS] bucketCounts OBJECT:", JSON.stringify(bucketCounts, null, 2))
+        console.log("🔢 [BUCKET COUNTS] Available keys in API:", Object.keys(bucketCounts))
+        console.log("=".repeat(80))
+
+        const items = currentWorkflowBuckets.map(b => {
+            // Try to find count by bucket_code first, then by bucket name
+            const countData = bucketCounts[b.bucket_code || ''] || bucketCounts[b.name] || null
+            const count = countData?.count ?? 0
+            console.log(`🔢 [BUCKET] name: ${b.name}, bucket_code: ${b.bucket_code}, count: ${count}`)
+            return {
+                label: b.name,
+                value: b.bucket_code || b.name,
+                count
+            }
+        })
         console.log("🟨 [STATUS ITEMS] Returning workflow buckets as statuses:", items)
         console.log("🟨 [STATUS ITEMS] Bucket codes:", currentWorkflowBuckets.map(b => b.bucket_code))
         return items
-    }, [departmentType, currentWorkflowBuckets])
+    }, [departmentType, currentWorkflowBuckets, workflowCounts])
 
     return (
         < div className="min-h-screen flex bg-gray-50 overflow-hidden" >
@@ -8689,9 +8790,10 @@ export default function Page() {
                                     <button
                                         key={workflow.code}
                                         onClick={() => setDepartmentType(workflow.code.toLowerCase())}
-                                        className={`rounded-full px-3 sm:px-4 py-1.5 text-sm sm:text-base font-semibold transition-colors whitespace-nowrap ${departmentType === workflow.code.toLowerCase()
+                                        className={`rounded-full px - 3 sm: px - 4 py - 1.5 text - sm sm: text - base font - semibold transition - colors whitespace - nowrap ${departmentType === workflow.code.toLowerCase()
                                             ? "bg-primary text-white shadow"
-                                            : "text-primary hover:bg-primary/10"}`}
+                                            : "text-primary hover:bg-primary/10"
+                                            } `}
                                     >
                                         {workflow.label}
                                     </button>
@@ -8705,9 +8807,9 @@ export default function Page() {
                                     <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1.5 shadow-sm">
                                         <button
                                             onClick={() => setTab("patient")}
-                                            className={`flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-2 py-1.5 text-sm sm:text-base font-semibold transition-colors ${tab === "patient" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"}`}
+                                            className={`flex items - center gap - 1.5 sm: gap - 2 rounded - full px - 3 sm: px - 2 py - 1.5 text - sm sm: text - base font - semibold transition - colors ${tab === "patient" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"} `}
                                         >
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w-4 sm:w-5 h-4 sm:h-5 ${tab === "patient" ? "text-white" : "text-primary"}`}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w - 4 sm: w - 5 h - 4 sm: h - 5 ${tab === "patient" ? "text-white" : "text-primary"} `}>
                                                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                                                 <circle cx="12" cy="7" r="4" />
                                             </svg>
@@ -8716,9 +8818,9 @@ export default function Page() {
                                         </button>
                                         <button
                                             onClick={() => setTab("task")}
-                                            className={`flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-5 py-1.5 text-sm sm:text-base font-semibold transition-colors ${tab === "task" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"}`}
+                                            className={`flex items - center gap - 1.5 sm: gap - 2 rounded - full px - 3 sm: px - 5 py - 1.5 text - sm sm: text - base font - semibold transition - colors ${tab === "task" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"} `}
                                         >
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w-4 sm:w-5 h-4 sm:h-5 ${tab === "task" ? "text-white" : "text-primary"}`}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w - 4 sm: w - 5 h - 4 sm: h - 5 ${tab === "task" ? "text-white" : "text-primary"} `}>
                                                 <path d="M9 11l3 3L22 4" />
                                                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1-2-2h11" />
                                             </svg>
@@ -8814,7 +8916,7 @@ export default function Page() {
                                 {departmentType.toLowerCase() === "cancer" && currentWorkflowCategoryItems.length > 0 && (
                                     <ChipRow
                                         title="Task Type"
-                                        items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                        items={currentWorkflowCategoryItems.map(c => ({ ...c, active: activeTaskCategory === c.value }))}
                                         onSelect={(v) => {
                                             console.log("🔵 [UI] Task Type selected:", v)
                                             setActiveTaskCategory(v)
@@ -8824,7 +8926,7 @@ export default function Page() {
                                 {/* Status/Buckets row - for all non-OPD workflows */}
                                 <ChipRow
                                     title="Status"
-                                    items={currentWorkflowStatusesForCategory.map(s => ({ label: s.label, value: s.value, count: 0, active: activeStatusTab === s.value }))}
+                                    items={currentWorkflowStatusesForCategory.map(s => ({ ...s, active: activeStatusTab === s.value }))}
                                     onSelect={(v) => {
                                         console.log("🔵 [UI] Status selected:", v)
                                         setActiveStatusTab(v)
@@ -8850,14 +8952,14 @@ export default function Page() {
                                 {departmentType.toLowerCase() === "cancer" && currentWorkflowCategoryItems.length > 0 && (
                                     <ChipRow
                                         title="Task Type"
-                                        items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                        items={currentWorkflowCategoryItems.map(c => ({ ...c, active: activeTaskCategory === c.value }))}
                                         onSelect={(v) => setActiveTaskCategory(v)}
                                     />
                                 )}
                                 {/* Status row - for all non-OPD workflows */}
                                 <ChipRow
                                     title="Status"
-                                    items={currentWorkflowStatusesForCategory.map(s => ({ label: s.label, value: s.value, count: 0, active: activeStatusTab === s.value }))}
+                                    items={currentWorkflowStatusesForCategory.map(s => ({ ...s, active: activeStatusTab === s.value }))}
                                     onSelect={(v) => setActiveStatusTab(v)}
                                 />
                             </div>
@@ -8870,7 +8972,7 @@ export default function Page() {
                 < div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border" >
                 </div >
                 {/* Content */}
-                <section className="px-2 flex-1 bg-gray-50 min-w-0 overflow-hidden">
+                <section className="px-4 flex-1 bg-gray-50 min-w-0 overflow-hidden">
                     <Suspense
                         fallback={
                             <Card>
@@ -8924,14 +9026,14 @@ export default function Page() {
                                                 {departmentType.toLowerCase() === "cancer" && currentWorkflowCategoryItems.length > 0 && (
                                                     <ChipRow
                                                         title="Task Type"
-                                                        items={currentWorkflowCategoryItems.map(c => ({ label: c.label, value: c.value, count: 0, active: activeTaskCategory === c.value }))}
+                                                        items={currentWorkflowCategoryItems.map(c => ({ ...c, active: activeTaskCategory === c.value }))}
                                                         onSelect={(v) => setActiveTaskCategory(v)}
                                                     />
                                                 )}
                                                 {/* Status row - for all non-OPD workflows */}
                                                 <ChipRow
                                                     title="Status"
-                                                    items={currentWorkflowStatusesForCategory.map(s => ({ label: s.label, value: s.value, count: 0, active: activeStatusTab === s.value }))}
+                                                    items={currentWorkflowStatusesForCategory.map(s => ({ ...s, active: activeStatusTab === s.value }))}
                                                     onSelect={(v) => setActiveStatusTab(v)}
                                                 />
                                             </div>
@@ -8940,12 +9042,12 @@ export default function Page() {
                                             <div className="flex flex-col gap-2">
                                                 <ChipRow
                                                     title="Task Type"
-                                                    items={OP_CATEGORIES.map(c => ({ label: c.label, value: c.value, count: 0, active: activeOpCategory === c.value }))}
+                                                    items={OP_CATEGORIES.map(c => ({ ...c, active: activeOpCategory === c.value }))}
                                                     onSelect={(v) => setActiveOpCategory(v)}
                                                 />
                                                 <ChipRow
                                                     title="Status"
-                                                    items={currentWorkflowStatusItems.map(s => ({ label: s.label, value: s.value, count: 0, active: activeStatusTab === s.value }))}
+                                                    items={currentWorkflowStatusItems.map(s => ({ ...s, active: activeStatusTab === s.value }))}
                                                     onSelect={(v) => setActiveStatusTab(v)}
                                                 />
                                             </div>
@@ -8955,10 +9057,10 @@ export default function Page() {
                         </div>
 
                         {/* Pagination Controls */}
-                        <div className="mt-3 flex items-center justify-between gap-2 md:gap-4 px-1">
+                        <div className="mt-3 flex items-center justify-between mx-8 md:gap-4">
                             <div className="text-xs md:text-sm text-muted-foreground">
                                 {totalItems > 0
-                                    ? `Showing ${(currentPage - 1) * pageSize + 1}-${Math.min(currentPage * pageSize, totalItems)} of ${totalItems}`
+                                    ? `Showing ${(currentPage - 1) * pageSize + 1} -${Math.min(currentPage * pageSize, totalItems)} of ${totalItems} `
                                     : "No records"}
                             </div>
                             <div className="flex items-center gap-2">

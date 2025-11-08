@@ -10,6 +10,7 @@ import { Eye, EyeOff, User, Lock } from "lucide-react"
 import Image from "next/image"
 import { useAuth } from "@/lib/context/auth-context"
 import { getClientLogo } from "@/utils/getClientLogo";
+import { toast } from "sonner";
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
@@ -23,6 +24,17 @@ export function LoginForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
+
+    // Validate required fields
+    if (!email.trim()) {
+      toast.error("Email is required");
+      return;
+    }
+
+    if (!password.trim()) {
+      toast.error("Password is required");
+      return;
+    }
 
     try {
       await login(email, password)

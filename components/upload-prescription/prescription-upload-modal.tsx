@@ -35,6 +35,7 @@ import { uploadPrescription } from "@/lib/services/prescription.service";
 import type { WorkflowFormField } from "@/lib/types/auth.types";
 import { cn } from "@/lib/utils";
 import cfg from "@/lib/services/prescriptionconfig.json" assert { type: "json" };
+import { toast } from "sonner";
 
 const FIELD_ACRONYMS = new Set([
   "ID",
@@ -239,6 +240,7 @@ export function PrescriptionUploadModal({
     e.preventDefault();
 
     if (attachedFiles.length === 0) {
+      toast.error("Please upload at least one prescription image");
       setUploadStatus({
         type: "error",
         message: "Please upload at least one prescription image",
@@ -284,6 +286,9 @@ export function PrescriptionUploadModal({
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
+      // Show toast for the first error
+      const firstError = Object.values(errors)[0];
+      toast.error(firstError);
       setUploadStatus({
         type: "error",
         message: "Please correct the highlighted fields.",

@@ -89,6 +89,11 @@ export function RescheduleDrawer({
       return;
     }
 
+    if (!remarks.trim()) {
+      toast.error("Remarks are required");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
 
@@ -103,7 +108,7 @@ export function RescheduleDrawer({
 
       const response = await rescheduleAppointment(selectedAppointmentId, {
         reschedule_at: rescheduleAt,
-        remarks: remarks.trim() || undefined,
+        remarks: remarks.trim(),
       });
 
       console.log("[RescheduleDrawer] Appointment rescheduled successfully:", response);
@@ -313,12 +318,15 @@ export function RescheduleDrawer({
 
             {/* Remarks */}
             <div className="space-y-2">
-              <Label className="text-sm text-slate-700">Remarks (Optional)</Label>
+              <Label className="text-sm text-slate-700">
+                Remarks <span className="text-red-500">*</span>
+              </Label>
               <Textarea
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
                 className="min-h-[100px] border-slate-300 resize-none"
-                placeholder="Add any notes about the reschedule..."
+                placeholder="Add any notes about the reschedule... (required)"
+                required
               />
             </div>
           </div>
@@ -338,8 +346,8 @@ export function RescheduleDrawer({
               <Button
                 type="button"
                 onClick={handleReschedule}
-                disabled={isSubmitting}
-                className="px-6 h-10 bg-blue-600 hover:bg-blue-700"
+                disabled={isSubmitting || !remarks.trim()}
+                className="px-6 h-10 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? "Rescheduling..." : "Reschedule"}
               </Button>

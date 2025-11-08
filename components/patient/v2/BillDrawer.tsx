@@ -51,6 +51,12 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
   };
 
   const handleSubmit = async () => {
+    // Validate remarks
+    if (!remarks.trim()) {
+      toast.error("Remarks are required");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
 
@@ -210,12 +216,15 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
 
           {/* Remarks */}
           <div className="space-y-2">
-            <Label className="text-sm text-slate-700">Remarks</Label>
+            <Label className="text-sm text-slate-700">
+              Remarks <span className="text-red-500">*</span>
+            </Label>
             <Textarea
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
-              placeholder="Add any remarks or notes..."
+              placeholder="Add any remarks or notes... (required)"
               className="min-h-[120px] resize-none border-slate-300"
+              required
             />
           </div>
         </div>
@@ -232,8 +241,8 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            disabled={isSubmitting || !remarks.trim()}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? "Submitting..." : "Submit Bill"}
           </Button>

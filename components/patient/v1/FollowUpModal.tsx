@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Clock, Calendar as CalendarIcon, X } from "lucide-react";
 import { useState } from "react";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 interface FollowUpModalProps {
   isOpen: boolean;
@@ -57,6 +58,22 @@ export function FollowUpModal({ isOpen, onClose, onSubmit }: FollowUpModalProps)
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
 
   const handleSubmit = () => {
+    // Validate required fields
+    if (!status) {
+      toast.error("Status is required");
+      return;
+    }
+
+    if (status === 'couldnt-reach' && !subStatus) {
+      toast.error("Reason is required");
+      return;
+    }
+
+    if (status === 'callback' && (!followUpDate || !followUpTime)) {
+      toast.error("Follow-up date and time are required");
+      return;
+    }
+
     const data: FollowUpData = {
       status,
       subStatus: status === 'couldnt-reach' ? subStatus : undefined,
@@ -64,7 +81,7 @@ export function FollowUpModal({ isOpen, onClose, onSubmit }: FollowUpModalProps)
       followUpTime: status === 'callback' ? followUpTime : undefined,
       remarks,
     };
-    
+
     onSubmit?.(data);
     handleClose();
   };

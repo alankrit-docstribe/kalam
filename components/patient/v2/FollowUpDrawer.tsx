@@ -133,6 +133,17 @@ export function FollowUpDrawer({
   const timeSlots = generateTimeSlots();
 
   const handleSubmit = async () => {
+    // Validate required fields
+    if (!callReason) {
+      toast.error("Call reason is required");
+      return;
+    }
+
+    if (subReasons.length > 0 && !callSubReason) {
+      toast.error("Call sub reason is required");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
 

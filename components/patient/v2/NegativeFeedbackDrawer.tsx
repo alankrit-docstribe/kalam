@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { toast } from "sonner";
 
 interface NegativeFeedbackDrawerProps {
   open: boolean;
@@ -23,6 +24,10 @@ export function NegativeFeedbackDrawer({ open, onClose, taskTitle, onBack }: Neg
   const [feedback, setFeedback] = useState("");
 
   const handleSubmit = () => {
+    if (!feedback.trim()) {
+      toast.error("Feedback details are required");
+      return;
+    }
     console.log({
       taskTitle,
       feedbackType,

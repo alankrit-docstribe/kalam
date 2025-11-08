@@ -60,7 +60,7 @@ export function DeclinedDrawer({ open, onClose, taskTitle, patientId, taskId, ta
         call_type: "outbound",
         task_id: taskId || "",
         task_name: taskName || taskTitle,
-        action: "declined",
+        action: "not_advised",
         entity_type: "task_item"
       };
 
@@ -77,7 +77,7 @@ export function DeclinedDrawer({ open, onClose, taskTitle, patientId, taskId, ta
       const payload = {
         patient_id: patientId,
         call_status: "connected",
-        call_reason: "declined",
+        call_reason: "not_advised",
         call_sub_reason: "",
         remarks: remarks.trim(),
         meta_data: metaData

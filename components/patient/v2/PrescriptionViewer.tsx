@@ -341,7 +341,7 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
           >
             <Grid3x3 className={`w-3 h-3 md:w-4 md:h-4 ${showThumbnails ? "text-white" : "text-[#13538a]"}`} />
           </Button>
-          <Button
+          {/* <Button
             size="sm"
             variant="outline"
             onClick={handleDownload}
@@ -349,8 +349,8 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
           >
             <Download className="w-3 h-3 md:w-4 md:h-4 text-[#3f51b5] md:mr-1" />
             <span className="text-[#3f51b5] text-xs md:text-sm hidden md:inline">Download</span>
-          </Button>
-          <Button
+          </Button> */}
+          {/* <Button
             size="sm"
             variant="outline"
             onClick={handlePrint}
@@ -358,7 +358,7 @@ export function PrescriptionViewer({ patient }: PrescriptionViewerProps) {
           >
             <Printer className="w-3 h-3 md:w-4 md:h-4 text-[#3f51b5] md:mr-1" />
             <span className="text-[#3f51b5] text-xs md:text-sm hidden md:inline">Print</span>
-          </Button>
+          </Button> */}
         </div>
       </div>
 

@@ -27,42 +27,31 @@ export async function POST(request: Request) {
     const contentType = request.headers.get("content-type");
 
     let body;
-
-    let headers: HeadersInit;
     const baseHeaders: HeadersInit = {
       Authorization: `Bearer ${accessToken}`,
     };
-
     let headers: HeadersInit;
     if (contentType?.includes("application/json")) {
       // Handle JSON payload
-      body = await request.json();
+      const jsonBody = await request.json();
       headers = {
-        Authorization: `Bearer ${accessToken}`,
         ...baseHeaders,
         "Content-Type": "application/json",
       };
-      body = JSON.stringify(body);
+      body = JSON.stringify(jsonBody);
     } else if (contentType?.includes("multipart/form-data")) {
       // Handle FormData payload
       body = await request.formData();
       headers = baseHeaders;
       // Don't set Content-Type for FormData - fetch will set it with boundary
-      headers = {
-        Authorization: `Bearer ${accessToken}`,
-      };
     } else {
       // Try to parse as JSON by default
-      body = await request.json();
+      const jsonBody = await request.json();
       headers = {
-
-        Authorization: `Bearer ${accessToken}`,
-
         ...baseHeaders,
-
         "Content-Type": "application/json",
       };
-      body = JSON.stringify(body);
+      body = JSON.stringify(jsonBody);
     }
 
     const backendUrl = `${apiUrl}/prescriptions/upload`;

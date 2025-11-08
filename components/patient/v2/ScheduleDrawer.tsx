@@ -280,15 +280,16 @@ export function ScheduleDrawer({
       const minutes = selectedDateTime.getMinutes().toString().padStart(2, "0");
       const formattedTime = `${hours}:${minutes}:00`;
 
+      // Map scheduling types: CUSTOM -> SIMPLE, WEEKLY -> WEEKLY_PATTERN
+      const apiSchedulingType = schedulingType === "CUSTOM" ? "SIMPLE" : schedulingType === "WEEKLY" ? "WEEKLY_PATTERN" : schedulingType;
+
       const scheduleRequest: CreateScheduleRequest = {
         patient_id: patientId,
-        task_type_id: taskTypeId || visitActionId,
         visit_action_id: visitActionId,
-        workflow_id: workflowId,
         schedule_name: taskTitle,
         start_date: formattedDate,
         start_time: formattedTime,
-        scheduling_type: schedulingType,
+        scheduling_type: apiSchedulingType,
         total_sessions: totalSessions,
         gap_days: gapDays,
         skip_days: skipDaysForPayload,
@@ -375,16 +376,11 @@ export function ScheduleDrawer({
                       />
                       <Label
                         htmlFor={`book-${action.action_id}`}
-                        className="flex-1 cursor-pointer space-y-0.5"
+                        className="flex-1 cursor-pointer"
                       >
                         <p className="text-sm font-medium text-slate-900">
-                          {action.title}
+                          {action.title} {action.action_type && <span className="text-slate-500">({action.action_type})</span>}
                         </p>
-                        {action.description && (
-                          <span className="text-xs text-slate-500 block">
-                            {action.description}
-                          </span>
-                        )}
                       </Label>
                     </div>
                   ))}
@@ -487,31 +483,33 @@ export function ScheduleDrawer({
             </div>
 
             {/* Scheduling Type */}
-            <div className="space-y-2">
-              <Label className="text-sm text-slate-700">Scheduling Type</Label>
-              <RadioGroup value={schedulingType} onValueChange={(value) => setSchedulingType(value as SchedulingType)}>
-                <div className="flex flex-wrap gap-6">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="SIMPLE" id="simple" className="border-[#13538a] text-[#13538a]" />
-                    <Label htmlFor="simple" className="cursor-pointer text-sm">
-                      Simple
-                    </Label>
+            {(actionType?.toLowerCase() === "chemotherapy" || actionType?.toLowerCase() === "radiation therapy" || actionType?.toLowerCase() === "radiation_therapy") && (
+              <div className="space-y-2">
+                <Label className="text-sm text-slate-700">Scheduling Type</Label>
+                <RadioGroup value={schedulingType} onValueChange={(value) => setSchedulingType(value as SchedulingType)}>
+                  <div className="flex flex-wrap gap-6">
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="SIMPLE" id="simple" className="border-[#13538a] text-[#13538a]" />
+                      <Label htmlFor="simple" className="cursor-pointer text-sm">
+                        Simple
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="WEEKLY" id="weekly" className="border-[#13538a] text-[#13538a]" />
+                      <Label htmlFor="weekly" className="cursor-pointer text-sm">
+                        Weekly
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="CUSTOM" id="custom" className="border-[#13538a] text-[#13538a]" />
+                      <Label htmlFor="custom" className="cursor-pointer text-sm">
+                        Custom
+                      </Label>
+                    </div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="WEEKLY" id="weekly" className="border-[#13538a] text-[#13538a]" />
-                    <Label htmlFor="weekly" className="cursor-pointer text-sm">
-                      Weekly
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="CUSTOM" id="custom" className="border-[#13538a] text-[#13538a]" />
-                    <Label htmlFor="custom" className="cursor-pointer text-sm">
-                      Custom
-                    </Label>
-                  </div>
-                </div>
-              </RadioGroup>
-            </div>
+                </RadioGroup>
+              </div>
+            )}
 
             {/* Simple Scheduling */}
             {schedulingType === "SIMPLE" && (

@@ -157,10 +157,9 @@ export function DeclinedDrawer({ open, onClose, taskTitle, patientId, taskId, ta
                       className="mt-1 rounded border-slate-300"
                     />
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-slate-900">{action.title}</p>
-                      {action.description && (
-                        <p className="text-xs text-slate-500 mt-0.5">{action.description}</p>
-                      )}
+                      <p className="text-sm font-medium text-slate-900">
+                        {action.title} {action.action_type && <span className="text-slate-500">({action.action_type})</span>}
+                      </p>
                     </div>
                   </div>
                 ))}

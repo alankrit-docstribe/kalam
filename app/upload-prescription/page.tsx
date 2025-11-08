@@ -64,10 +64,14 @@ export default function PrescriptionsPage() {
         <main className="px-4 lg:px-8 py-6">
           {/* Status Cards */}
           <div className="sticky top-[73px] lg:top-[89px] z-20 bg-gray-50 pb-4 pt-2 -mt-2">
-            <div className="grid grid-cols-5 gap-2 lg:gap-6 mb-6">
-              <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
+            <div className="grid grid-cols-4 gap-2 lg:gap-6 mb-6">
+              {/* <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
                 <div className="text-lg lg:text-4xl font-bold text-[#2563eb]">{counts.uploaded}</div>
                 <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2">Uploaded</div>
+              </div> */}
+              <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
+                <div className="text-lg lg:text-4xl font-bold text-purple-600">{counts.total - counts.uploaded}</div>
+                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2 whitespace-nowrap">Uploaded</div>
               </div>
               <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
                 <div className="text-lg lg:text-4xl font-bold text-orange-500">{counts.processing}</div>
@@ -77,10 +81,7 @@ export default function PrescriptionsPage() {
                 <div className="text-lg lg:text-4xl font-bold text-green-600">{counts.completed}</div>
                 <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2">Completed</div>
               </div>
-              <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
-                <div className="text-lg lg:text-4xl font-bold text-purple-600">{counts.total}</div>
-                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2 whitespace-nowrap">Total</div>
-              </div>
+              
               <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
                 <div className="text-lg lg:text-4xl font-bold text-blue-600">{counts.pending_review}</div>
                 <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2 whitespace-nowrap">Pending</div>

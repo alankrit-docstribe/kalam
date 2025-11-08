@@ -30,11 +30,11 @@ export async function POST(request: Request) {
     const baseHeaders: HeadersInit = {
       Authorization: `Bearer ${accessToken}`,
     };
-    let headers: HeadersInit;
+    let fetchHeaders: HeadersInit;
     if (contentType?.includes("application/json")) {
       // Handle JSON payload
       const jsonBody = await request.json();
-      headers = {
+      fetchHeaders = {
         ...baseHeaders,
         "Content-Type": "application/json",
       };
@@ -42,12 +42,12 @@ export async function POST(request: Request) {
     } else if (contentType?.includes("multipart/form-data")) {
       // Handle FormData payload
       body = await request.formData();
-      headers = baseHeaders;
+      fetchHeaders = baseHeaders;
       // Don't set Content-Type for FormData - fetch will set it with boundary
     } else {
       // Try to parse as JSON by default
       const jsonBody = await request.json();
-      headers = {
+      fetchHeaders = {
         ...baseHeaders,
         "Content-Type": "application/json",
       };
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
 
     const response = await fetch(backendUrl, {
       method: "POST",
-      headers: headers,
+      headers: fetchHeaders,
       body: body,
     });
 

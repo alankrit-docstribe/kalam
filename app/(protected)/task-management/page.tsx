@@ -222,14 +222,12 @@ export default function Page() {
                     bucketParam = activeStatusTab || ""
                 }
 
-                console.log("📡 [API] Bucket param:", bucketParam, "from activeStatusTab:", activeStatusTab)
-
                 // Determine view mode based on the tab
                 const viewMode = tab === "patient" ? "patient" : "task"
 
                 // Only make API call if we have both workflow and bucket
                 if (!workflowParam || !bucketParam) {
-                    console.log("Skipping API call - missing workflow or bucket", { workflowParam, bucketParam })
+                    console.log("⚠️ [API] Skipping API call - missing workflow or bucket", { workflowParam, bucketParam })
                     if (!ignore) {
                         setPatients([])
                         setLoading(false)
@@ -237,8 +235,35 @@ export default function Page() {
                     return
                 }
 
+                // Get task type code if activeTaskCategory is set
+                let actionTypeParam = ""
+                if (activeTaskCategory) {
+                    const workflow = user?.workflows?.find(w => {
+                        const codes = workflowKey === "opd" ? ["opd", "OPD"] :
+                            workflowKey === "ipd" ? ["ipd", "IPD"] :
+                                ["cancer_workflow", "CANCER_WORKFLOW", "cancer", "CANCER"]
+                        return codes.some(code => w.workflow_code?.toLowerCase() === code.toLowerCase())
+                    })
+                    const taskType = workflow?.task_types?.find(tt => tt.id === activeTaskCategory)
+                    if (taskType?.code) {
+                        actionTypeParam = taskType.code
+                    }
+                }
+
                 // Build the API URL with dynamic parameters
-                const url = `/api/patients?workflow=${workflowParam}&bucket=${bucketParam}&view_mode=${viewMode}&page=${currentPage}&page_size=${pageSize}`
+                let url = `/api/patients?workflow=${workflowParam}&bucket=${bucketParam}&view_mode=${viewMode}&page=${currentPage}&page_size=${pageSize}`
+                if (actionTypeParam) {
+                    url += `&action_type=${actionTypeParam}`
+                }
+
+                console.log("=".repeat(80))
+                console.log("📡 [API REQUEST]")
+                console.log("  Workflow:", workflowParam)
+                console.log("  Bucket:", bucketParam)
+                console.log("  Task Type:", actionTypeParam || "(all)")
+                console.log("  View Mode:", viewMode)
+                console.log("  Full URL:", url)
+                console.log("=".repeat(80))
                 const resp: unknown = await apiClient.get(url, {
                     headers: {
                         Accept: "application/json",
@@ -266,6 +291,16 @@ export default function Page() {
                     }
                 }
 
+                console.log("📡 [API RESPONSE] Received", items.length, "patients")
+                if (items.length > 0) {
+                    console.log("  Sample patient IDs:", items.slice(0, 3).map((p) => {
+                        const patient = p as Record<string, unknown>
+                        return patient.patient_id || patient.uhid
+                    }).join(", "))
+                }
+                console.log("=".repeat(80))
+
+                // Backend already filters by action_type, so we just use the response as-is
                 if (!ignore) {
                     setPatients(items.map((it, idx) => mapPatientToTask(it as Record<string, unknown>, idx)))
                 }
@@ -279,7 +314,7 @@ export default function Page() {
         }
         load()
         return () => { ignore = true }
-    }, [departmentType, activeStatusTab, activeTaskCategory, tab, currentPage, pageSize, workflowBuckets])
+    }, [departmentType, activeStatusTab, activeTaskCategory, tab, currentPage, pageSize, workflowBuckets, user?.workflows])
 
     // Load workflow buckets from IndexedDB (or API if empty) once on mount
     // Note: Buckets are automatically refreshed from API on every login via auth context,

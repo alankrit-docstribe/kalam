@@ -20,7 +20,9 @@ import { FollowUpDrawer } from "./FollowUpDrawer";
 import { DeleteDrawer } from "./DeleteDrawer";
 import { RescheduleDrawer } from "./RescheduleDrawer";
 import { CancelDrawer } from "./CancelDrawer";
+import { CompleteAppointmentDrawer } from "./CompleteAppointmentDrawer";
 import type { Patient } from "@/lib/types/patient.types";
+import { useAuth } from "@/lib/context/auth-context";
 
 interface TasksViewProps {
   patient: Patient;
@@ -47,6 +49,7 @@ interface TaskCategory {
 }
 
 export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
+  const { user } = useAuth();
   const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
   const [billDrawerOpen, setBillDrawerOpen] = useState(false);
   const [declinedDrawerOpen, setDeclinedDrawerOpen] = useState(false);
@@ -55,6 +58,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [deleteDrawerOpen, setDeleteDrawerOpen] = useState(false);
   const [rescheduleDrawerOpen, setRescheduleDrawerOpen] = useState(false);
   const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
+  const [completeAppointmentDrawerOpen, setCompleteAppointmentDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<{
     title: string;
@@ -71,6 +75,34 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [selectionMode, setSelectionMode] = useState<string | null>(null); // category id when in selection mode
   // Track optimistic updates: taskId -> newTitle
   const [optimisticUpdates, setOptimisticUpdates] = useState<Map<number, string>>(new Map());
+
+  // Get workflow statuses from auth context based on patient's workflow_code
+  const workflowStatuses = useMemo(() => {
+    if (!patient.workflow_code || !user?.workflows) {
+      console.log('[TasksView] Missing workflow_code or user workflows:', {
+        workflow_code: patient.workflow_code,
+        hasUserWorkflows: !!user?.workflows,
+        workflowsCount: user?.workflows?.length
+      });
+      return [];
+    }
+
+    // Find the matching workflow by workflow_code and entity_type
+    const matchedWorkflow = user.workflows.find(
+      (workflow) =>
+        workflow.workflow_code === patient.workflow_code &&
+        workflow.workflow_entity_type?.toLowerCase() === "patient"
+    );
+
+    console.log('[TasksView] Workflow matching result:', {
+      patient_workflow_code: patient.workflow_code,
+      matchedWorkflow: matchedWorkflow?.workflow_name,
+      statusesCount: matchedWorkflow?.statuses?.length,
+      allWorkflows: user.workflows.map(w => ({ code: w.workflow_code, entity: w.workflow_entity_type }))
+    });
+
+    return matchedWorkflow?.statuses || [];
+  }, [patient.workflow_code, user?.workflows]);
 
   // Transform patient task_actions to taskCategories format
   const taskCategories = useMemo((): TaskCategory[] => {
@@ -273,30 +305,38 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     // You can open schedule drawer with multiple task IDs
   };
 
-  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel') => {
+  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel' | 'complete-appointment') => {
     console.log('[TasksView] Action selected:', action);
     console.log('[TasksView] Selected task:', selectedTask);
 
     // Close the action drawer first
     setTaskActionDrawerOpen(false);
 
-    if (action === 'schedule') {
-      setScheduleDrawerOpen(true);
-    } else if (action === 'bill') {
-      setBillDrawerOpen(true);
-    } else if (action === 'declined') {
-      setDeclinedDrawerOpen(true);
-    } else if (action === 'negative-feedback') {
-      setNegativeFeedbackDrawerOpen(true);
-    } else if (action === 'follow-up') {
-      setFollowUpDrawerOpen(true);
-    } else if (action === 'reschedule') {
-      console.log('[TasksView] Opening reschedule drawer');
-      setRescheduleDrawerOpen(true);
-    } else if (action === 'cancel') {
-      console.log('[TasksView] Opening cancel drawer');
-      setCancelDrawerOpen(true);
-    }
+    // Use setTimeout to ensure the action drawer closes before opening the next one
+    setTimeout(() => {
+      console.log('[TasksView] Timeout fired for action:', action);
+      if (action === 'schedule') {
+        setScheduleDrawerOpen(true);
+      } else if (action === 'bill') {
+        setBillDrawerOpen(true);
+      } else if (action === 'declined') {
+        setDeclinedDrawerOpen(true);
+      } else if (action === 'negative-feedback') {
+        setNegativeFeedbackDrawerOpen(true);
+      } else if (action === 'follow-up') {
+        setFollowUpDrawerOpen(true);
+      } else if (action === 'reschedule') {
+        console.log('[TasksView] Opening reschedule drawer');
+        setRescheduleDrawerOpen(true);
+      } else if (action === 'cancel') {
+        console.log('[TasksView] Opening cancel drawer');
+        setCancelDrawerOpen(true);
+      } else if (action === 'complete-appointment') {
+        console.log('[TasksView] Setting completeAppointmentDrawerOpen to TRUE');
+        setCompleteAppointmentDrawerOpen(true);
+        console.log('[TasksView] Called setCompleteAppointmentDrawerOpen(true)');
+      }
+    }, 150);
   };
 
   const handleBackToActionSelect = () => {
@@ -308,6 +348,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     setFollowUpDrawerOpen(false);
     setRescheduleDrawerOpen(false);
     setCancelDrawerOpen(false);
+    setCompleteAppointmentDrawerOpen(false);
     // Reopen action selection drawer
     setTaskActionDrawerOpen(true);
   };
@@ -592,7 +633,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         onClose={() => setFollowUpDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onBack={handleBackToActionSelect}
-        workflowStatuses={patient.workflows?.[0]?.statuses || []}
+        workflowStatuses={workflowStatuses}
         patientId={patient.patient_id}
         taskId={selectedTask?.actionId}
         taskName={selectedTask?.title}
@@ -628,6 +669,17 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         onBack={handleBackToActionSelect}
         appointments={patient.appointments || []}
         onCancelled={onPatientUpdate}
+      />
+
+      {/* Complete Appointment Drawer */}
+      <CompleteAppointmentDrawer
+        open={completeAppointmentDrawerOpen}
+        onClose={() => setCompleteAppointmentDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        appointments={patient.appointments || []}
+        patientId={patient.patient_id}
+        onCompleted={onPatientUpdate}
       />
     </>
   );

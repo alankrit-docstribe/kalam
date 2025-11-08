@@ -12,38 +12,28 @@ export type WorkflowType =
  * Detect workflow type from patient data
  *
  * This function intelligently determines the workflow based on multiple criteria:
- * 1. First checks patient.workflows[0].workflow_code if available (PRIMARY SOURCE)
- * 2. Falls back to patient.workflow_type if available
- * 3. Falls back to detecting from clinical data (department, diagnosis, etc.)
- * 4. Returns default_workflow if unable to determine
+ * 1. First checks patient.workflow_type (workflow_code) if available (PRIMARY SOURCE)
+ * 2. Falls back to detecting from clinical data (department, diagnosis, etc.)
+ * 3. Returns default_workflow if unable to determine
  *
  * @param patient - Patient data from API
  * @returns Detected workflow type
  */
 export function detectWorkflowType(patient: Patient): WorkflowType {
-  // Priority 1: Use workflows array (first workflow's workflow_code)
-  if (patient.workflows && patient.workflows.length > 0) {
-    const workflowCode = patient.workflows[0].workflow_code;
-    if (workflowCode && workflowCode.trim() !== "") {
-      console.log("✅ Using workflow_code from workflows array:", workflowCode);
-      return normalizeWorkflowType(workflowCode);
-    }
+  // Priority 1: Use workflow_type if available and not empty
+  if (patient.workflow_code && patient.workflow_code.trim() !== "") {
+    console.log("✅ Using workflow_type:", patient.workflow_code);
+    return normalizeWorkflowType(patient.workflow_code);
   }
 
-  // Priority 2: Use workflow_type if available and not empty
-  if (patient.workflow_type && patient.workflow_type.trim() !== "") {
-    console.log("✅ Using workflow_type:", patient.workflow_type);
-    return normalizeWorkflowType(patient.workflow_type);
-  }
-
-  // Priority 3: Detect from clinical data
+  // Priority 2: Detect from clinical data
   const detectedWorkflow = detectFromClinicalData(patient);
   if (detectedWorkflow) {
     console.log("✅ Detected from clinical data:", detectedWorkflow);
     return detectedWorkflow;
   }
 
-  // Priority 4: Detect from department
+  // Priority 3: Detect from department
   const departmentWorkflow = detectFromDepartment(patient);
   if (departmentWorkflow) {
     console.log("✅ Detected from department:", departmentWorkflow);

@@ -129,6 +129,7 @@ export default function Page() {
     // Map API patient item (see provided schema) to TaskData shape expected by table/cards
     function mapPatientToTask(item: Record<string, unknown>, index: number): TaskData {
         const phi = (item["phi"] as Record<string, unknown>) || {}
+        console.log("phi",phi)
         const clinical = (item["clinical_summary"] as Record<string, unknown>) || {}
         const meta = (clinical["meta"] as Record<string, unknown>) || {}
         const riskStrat = (clinical["risk_stratification"] as Record<string, unknown>) || {}
@@ -142,8 +143,8 @@ export default function Page() {
         const fullName = (phi["name"] as string) || "Unknown Patient"
         const phone = (phi["mobile"] as string) || undefined
 
-        const age = Number((meta["age"] as number | string | undefined) ?? 0)
-        const sex = String(meta["sex"] || "").toLowerCase()
+        const age = String((phi["age"]) ?? 0)
+        const sex = String(phi["gender"] || "").toLowerCase()
         const gender = sex.startsWith("m") ? "Male" : sex.startsWith("f") ? "Female" : ("Male" as const)
 
         const lastVisit = (meta["last_visit_date"] as string) || (item["created_at"] as string) || "-"
@@ -176,8 +177,8 @@ export default function Page() {
             status,
             taskCount,
             name: fullName,
-            age: Number.isFinite(age) ? age : 0,
-            gender: gender as TaskData["gender"],
+            age: age,
+            gender: gender,
             patientId,
             phone,
             specialty,

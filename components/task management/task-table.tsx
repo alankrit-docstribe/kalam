@@ -20,6 +20,7 @@ interface TaskTableProps {
         patientTimeline: string
         doctor: string
         lastVisit: string
+        createdAt?: string
     }>
 }
 
@@ -28,6 +29,15 @@ export default function TaskTable({ tasks }: TaskTableProps) {
 
     const handlePatientClick = (patientId: string) => {
         router.push(`/patient/${patientId}`);
+    };
+
+    const isJustCreated = (createdAt?: string) => {
+        if (!createdAt) return false;
+        const createdDate = new Date(createdAt);
+        const now = new Date();
+        const diffInMs = now.getTime() - createdDate.getTime();
+        const diffInMinutes = diffInMs / (1000 * 60);
+        return diffInMinutes <= 1;
     };
 
     const getRiskColor = (risk: string) => {
@@ -111,8 +121,15 @@ export default function TaskTable({ tasks }: TaskTableProps) {
                                 </span>
                             </td>
                             <td className="px-2 py-3 border-r border-border">
-                                <div className="font-medium text-foreground truncate" title={task.name}>
-                                    {task.name}
+                                <div className="flex items-center gap-2">
+                                    <div className="font-medium text-foreground truncate" title={task.name}>
+                                        {task.name}
+                                    </div>
+                                    {isJustCreated(task.createdAt) && (
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-700 border border-blue-300 whitespace-nowrap">
+                                            Just Created
+                                        </span>
+                                    )}
                                 </div>
                             </td>
                             <td className="px-2 py-3 border-r border-border whitespace-nowrap">

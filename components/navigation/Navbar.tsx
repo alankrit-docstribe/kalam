@@ -102,14 +102,14 @@ export default function Navbar() {
 
         {/* Right Section - Notifications and User */}
         <div className="flex items-center gap-3">
-          <button className="relative p-2 hover:bg-primary-foreground/10 rounded-md transition-colors">
+          {/* <button className="relative p-2 hover:bg-primary-foreground/10 rounded-md transition-colors">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
             <span className="absolute top-1 right-1 flex items-center justify-center w-4 h-4 text-[10px] font-semibold bg-red-500 text-white rounded-full">
               1
             </span>
-          </button>
+          </button> */}
           <div className="flex items-center gap-2 pl-3 border-l border-primary-foreground/20">
             <div className="flex items-center justify-center w-8 h-8 bg-primary-foreground/20 rounded-full">
               <span className="text-xs font-semibold">{initials}</span>

@@ -56,12 +56,12 @@ export function RightPanel({ patient, onPatientUpdate }: RightPanelProps) {
               </button>
             );
           })}
-          <button
+          {/* <button
             onClick={() => setCalendarOpen(true)}
             className="ml-auto text-slate-400 hover:text-[#13538a] transition-colors duration-200 p-1 md:p-2 rounded-lg hover:bg-[#13538a]/5 flex-shrink-0"
           >
             <Calendar className="w-4 h-4 md:w-5 md:h-5" />
-          </button>
+          </button> */}
         </div>
       </div>
 

@@ -14,7 +14,7 @@ interface DealHeaderProps {
   onPatientUpdate?: () => Promise<void>;
 }
 
-export function DealHeader({ patient, onMobileMenuToggle, onPatientUpdate }: DealHeaderProps) {
+export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
   // Initialize patient data from API
   const [patientData, setPatientData] = React.useState({
     name: patient.phi.name || "Unknown",
@@ -56,11 +56,6 @@ export function DealHeader({ patient, onMobileMenuToggle, onPatientUpdate }: Dea
 
         if (response.success) {
           toast.success(`Name updated successfully`);
-
-          // Refetch patient data from server to sync with backend
-          if (onPatientUpdate) {
-            await onPatientUpdate();
-          }
         } else {
           // If API returns unsuccessful, revert the change
           setPatientData((prev) => ({

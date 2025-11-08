@@ -131,71 +131,86 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   };
 
   const handleSave = async () => {
+    // Build update object with only changed fields
+    const updates: {
+      name?: string;
+      age?: string;
+      phone?: string;
+      gender?: string;
+      uhid?: string;
+      secondary_phone?: string;
+      doctor_name?: string;
+      department?: string;
+    } = {};
+
+    // Check what actually changed
+    if (tempAge !== age) {
+      updates.age = tempAge;
+    }
+    if (tempGender !== gender) {
+      updates.gender = tempGender;
+    }
+    if (tempUhid !== uhid) {
+      updates.uhid = tempUhid;
+    }
+    if (tempPhone !== phone) {
+      updates.phone = tempPhone;
+    }
+    if (tempSecondaryPhone !== secondaryPhone) {
+      updates.secondary_phone = tempSecondaryPhone;
+    }
+    if (tempDoctorName !== doctorName) {
+      updates.doctor_name = tempDoctorName;
+    }
+    if (tempDepartment !== department) {
+      updates.department = tempDepartment;
+    }
+
+    // If nothing changed, just close the drawer
+    if (Object.keys(updates).length === 0) {
+      setIsDrawerOpen(false);
+      toast.info("No changes to save");
+      return;
+    }
+
+    const previousState = {
+      age,
+      gender,
+      uhid,
+      phone,
+      secondaryPhone,
+      doctorName,
+      department,
+    };
+
+    // Optimistically update UI before calling API
+    setAge(tempAge);
+    setGender(tempGender);
+    setUhid(tempUhid);
+    setPhone(tempPhone);
+    setSecondaryPhone(tempSecondaryPhone);
+    setDoctorName(tempDoctorName);
+    setDepartment(tempDepartment);
+    setIsDrawerOpen(false);
+
     try {
-      // Build update object with only changed fields
-      const updates: {
-        name?: string;
-        age?: string;
-        phone?: string;
-        gender?: string;
-        uhid?: string;
-        secondary_phone?: string;
-        doctor_name?: string;
-        department?: string;
-      } = {};
-
-      // Check what actually changed
-      if (tempAge !== age) {
-        updates.age = tempAge;
-      }
-      if (tempGender !== gender) {
-        updates.gender = tempGender;
-      }
-      if (tempUhid !== uhid) {
-        updates.uhid = tempUhid;
-      }
-      if (tempPhone !== phone) {
-        updates.phone = tempPhone;
-      }
-      if (tempSecondaryPhone !== secondaryPhone) {
-        updates.secondary_phone = tempSecondaryPhone;
-      }
-      if (tempDoctorName !== doctorName) {
-        updates.doctor_name = tempDoctorName;
-      }
-      if (tempDepartment !== department) {
-        updates.department = tempDepartment;
-      }
-
-      // If nothing changed, just close the drawer
-      if (Object.keys(updates).length === 0) {
-        setIsDrawerOpen(false);
-        toast.info("No changes to save");
-        return;
-      }
-
       const { updatePatientProfile } = await import("@/lib/services/patient.service");
-
-      // Call API with only changed fields
       const response = await updatePatientProfile(patient.patient_id, updates);
 
-      // Only update local state and refresh after successful API response
       if (response.success) {
-        setAge(tempAge);
-        setGender(tempGender);
-        setUhid(tempUhid);
-        setPhone(tempPhone);
-        setSecondaryPhone(tempSecondaryPhone);
-        setDoctorName(tempDoctorName);
-        setDepartment(tempDepartment);
-        setIsDrawerOpen(false);
-
         toast.success("Patient details updated successfully");
-
-        // Refresh the page to show updated data from backend
-        window.location.reload();
+      } else {
+        throw new Error("Failed to update patient details");
       }
     } catch (error) {
+      // Revert to previous state if API fails
+      setAge(previousState.age);
+      setGender(previousState.gender);
+      setUhid(previousState.uhid);
+      setPhone(previousState.phone);
+      setSecondaryPhone(previousState.secondaryPhone);
+      setDoctorName(previousState.doctorName);
+      setDepartment(previousState.department);
       console.error("Failed to update patient profile:", error);
       toast.error("Failed to update patient details. Please try again.");
     }

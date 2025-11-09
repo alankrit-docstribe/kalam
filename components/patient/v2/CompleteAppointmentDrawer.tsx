@@ -174,7 +174,11 @@ export function CompleteAppointmentDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full">
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full"
+        closeIconClassName="text-white"
+      >
         <div className="h-full flex flex-col">
           {/* Header */}
           <div className="bg-teal-600 text-white px-4 md:px-6 py-4 md:py-5">

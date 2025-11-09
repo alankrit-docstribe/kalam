@@ -293,6 +293,7 @@ export interface UpdateVisitActionResponse {
 export interface Patient {
   patient_id: string;
   uhid: string;
+  client_uhid: string;
   is_verified: boolean | null;
   verification_escalation_status: string;
   verification_notes: string | null;
@@ -377,7 +378,7 @@ export interface Schedule {
   start_time?: string;
   expected_end_date?: string;
   actual_end_date?: string;
-  scheduling_type?: "SIMPLE" | "WEEKLY" | "CUSTOM";
+  scheduling_type?: "SIMPLE" | "WEEKLY" | "WEEKLY_PATTERN" | "CUSTOM";
   total_sessions?: number;
   completed_sessions?: number;
   cancelled_sessions?: number;
@@ -404,7 +405,7 @@ export interface CreateScheduleRequest {
   schedule_name: string;
   start_date: string;
   start_time: string;
-  scheduling_type: "SIMPLE" | "WEEKLY" | "CUSTOM";
+  scheduling_type: "SIMPLE" | "WEEKLY" | "WEEKLY_PATTERN" | "CUSTOM";
   total_sessions: number;
   gap_days: number;
   skip_days?: string[];

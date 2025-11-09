@@ -75,7 +75,7 @@ export function ScheduleDrawer({
     "Mon",
   ]);
   const [numberOfWeeks, setNumberOfWeeks] = useState("4");
-  const [advancedNotes, setAdvancedNotes] = useState("");
+  const [advancedRemarks, setAdvancedRemarks] = useState("");
   const [simpleRemarks, setSimpleRemarks] = useState("");
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>(() =>
     visitActionId ? [visitActionId] : []
@@ -95,7 +95,7 @@ export function ScheduleDrawer({
     setSchedulingType("SIMPLE");
     setSelectedDateTime(undefined);
     setSimpleRemarks("");
-    setAdvancedNotes("");
+    setAdvancedRemarks("");
     setCustomSessions("25");
     setCustomGap("1");
     setCustomSkipDays(["Sun", "Sat"]);
@@ -154,12 +154,14 @@ export function ScheduleDrawer({
   };
 
   const handleSchedule = async () => {
+    // Common validation: Date and time
     if (!selectedDateTime) {
       toast.error("Please select a date and time");
       return;
     }
 
     if (schedulingType === "SIMPLE") {
+      // Simple booking validation
       if (!simpleRemarks.trim()) {
         toast.error("Please enter remarks");
         return;
@@ -192,6 +194,7 @@ export function ScheduleDrawer({
             action: "booking",
             entity_type: "patient",
             location: actionType || taskTitle,
+            selected_actions: appointmentTaskIds,
             appointment_data:
               appointmentTaskIds.length > 0
                 ? {
@@ -227,8 +230,9 @@ export function ScheduleDrawer({
       return;
     }
 
-    if (!advancedNotes.trim()) {
-      toast.error("Please enter notes");
+    // Advanced scheduling validation (CUSTOM and WEEKLY)
+    if (!advancedRemarks.trim()) {
+      toast.error("Please enter remarks");
       return;
     }
 
@@ -239,28 +243,45 @@ export function ScheduleDrawer({
     let weeksCount: number | undefined;
 
     if (schedulingType === "CUSTOM") {
+      // Custom scheduling validation
+      if (!customSessions.trim()) {
+        toast.error("Please enter the number of sessions");
+        return;
+      }
+
       totalSessions = parseInt(customSessions, 10);
       if (isNaN(totalSessions) || totalSessions <= 0) {
-        toast.error("Please enter a valid number of sessions");
+        toast.error("Please enter a valid number of sessions (must be greater than 0)");
+        return;
+      }
+
+      if (!customGap.trim()) {
+        toast.error("Please enter the gap between sessions");
         return;
       }
 
       gapDays = parseInt(customGap, 10);
       if (isNaN(gapDays) || gapDays < 0) {
-        toast.error("Please enter a valid gap between sessions");
+        toast.error("Please enter a valid gap between sessions (must be 0 or greater)");
         return;
       }
 
       skipDaysForPayload = convertDaysToCodes(customSkipDays);
-    } else {
-      if (weeklySelectedDays.length === 0) {
-        toast.error("Please select at least one day of the week");
+    } else if (schedulingType === "WEEKLY") {
+      // Weekly scheduling validation
+      if (!numberOfWeeks.trim()) {
+        toast.error("Please enter the number of weeks");
         return;
       }
 
       weeksCount = parseInt(numberOfWeeks, 10);
       if (isNaN(weeksCount) || weeksCount <= 0) {
-        toast.error("Please enter a valid number of weeks");
+        toast.error("Please enter a valid number of weeks (must be greater than 0)");
+        return;
+      }
+
+      if (weeklySelectedDays.length === 0) {
+        toast.error("Please select at least one day of the week");
         return;
       }
 
@@ -285,11 +306,12 @@ export function ScheduleDrawer({
 
       const scheduleRequest: CreateScheduleRequest = {
         patient_id: patientId,
+        task_type_id: taskTypeId || "",
         visit_action_id: visitActionId,
         schedule_name: taskTitle,
         start_date: formattedDate,
         start_time: formattedTime,
-        scheduling_type: apiSchedulingType,
+        scheduling_type: apiSchedulingType as "SIMPLE" | "WEEKLY" | "CUSTOM",
         total_sessions: totalSessions,
         gap_days: gapDays,
         skip_days: skipDaysForPayload,
@@ -297,7 +319,7 @@ export function ScheduleDrawer({
         number_of_weeks: weeksCount,
         duration_minutes: 30,
         location: actionType || taskTitle,
-        notes: advancedNotes.trim(),
+        notes: advancedRemarks.trim(),
       };
 
       console.log("[ScheduleDrawer] Creating schedule:", scheduleRequest);
@@ -327,7 +349,7 @@ export function ScheduleDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full">
+      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full" closeIconClassName="text-white">
         <div className="h-full flex flex-col">
           {/* Header */}
           <div className="bg-[#13538a] text-white px-4 md:px-6 py-4 md:py-5">
@@ -396,7 +418,9 @@ export function ScheduleDrawer({
 
             {/* Date and Time Picker */}
             <div className="space-y-2">
-              <Label className="text-sm text-slate-700">Start Date & Time</Label>
+              <Label className="text-sm text-slate-700">
+                Start Date & Time <span className="text-red-500">*</span>
+              </Label>
               <Dialog open={dateTimeOpen} onOpenChange={setDateTimeOpen}>
                 <DialogTrigger asChild>
                   <Button
@@ -483,9 +507,11 @@ export function ScheduleDrawer({
             </div>
 
             {/* Scheduling Type */}
-            {(actionType?.toLowerCase() === "chemotherapy" || actionType?.toLowerCase() === "radiation therapy" || actionType?.toLowerCase() === "radiation_therapy") && (
+            {(actionType?.toLowerCase() === "chemotherapy" || actionType?.toLowerCase() === "radiation" || actionType?.toLowerCase() === "radiation therapy" || actionType?.toLowerCase() === "radiation_therapy") && (
               <div className="space-y-2">
-                <Label className="text-sm text-slate-700">Scheduling Type</Label>
+                <Label className="text-sm text-slate-700">
+                  Scheduling Type <span className="text-red-500">*</span>
+                </Label>
                 <RadioGroup value={schedulingType} onValueChange={(value) => setSchedulingType(value as SchedulingType)}>
                   <div className="flex flex-wrap gap-6">
                     <div className="flex items-center space-x-2">
@@ -533,7 +559,9 @@ export function ScheduleDrawer({
               <>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-sm text-slate-700">Sessions</Label>
+                    <Label className="text-sm text-slate-700">
+                      Sessions <span className="text-red-500">*</span>
+                    </Label>
                     <Input
                       type="text"
                       value={customSessions}
@@ -544,7 +572,9 @@ export function ScheduleDrawer({
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-sm text-slate-700">Gap (Days)</Label>
+                    <Label className="text-sm text-slate-700">
+                      Gap (Days) <span className="text-red-500">*</span>
+                    </Label>
                     <Input
                       type="text"
                       value={customGap}
@@ -579,12 +609,12 @@ export function ScheduleDrawer({
 
                 <div className="space-y-2">
                   <Label className="text-sm text-slate-700">
-                    Notes <span className="text-red-500">*</span>
+                    Remarks <span className="text-red-500">*</span>
                   </Label>
                   <Input
                     type="text"
-                    value={advancedNotes}
-                    onChange={(e) => setAdvancedNotes(e.target.value)}
+                    value={advancedRemarks}
+                    onChange={(e) => setAdvancedRemarks(e.target.value)}
                     className="h-10 border-slate-300"
                     placeholder="e.g., Patient prefers morning appointments"
                     required
@@ -597,7 +627,9 @@ export function ScheduleDrawer({
             {schedulingType === "WEEKLY" && (
               <>
                 <div className="space-y-2">
-                  <Label className="text-sm text-slate-700">Number of Weeks</Label>
+                  <Label className="text-sm text-slate-700">
+                    Number of Weeks <span className="text-red-500">*</span>
+                  </Label>
                   <Input
                     type="text"
                     value={numberOfWeeks}
@@ -608,7 +640,9 @@ export function ScheduleDrawer({
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm text-slate-700">Select Days of Week</Label>
+                  <Label className="text-sm text-slate-700">
+                    Select Days of Week <span className="text-red-500">*</span>
+                  </Label>
                   <div className="flex flex-wrap gap-3">
                     {days.map((day) => (
                       <div key={`weekly-${day}`} className="flex items-center space-x-2">
@@ -631,12 +665,12 @@ export function ScheduleDrawer({
 
                 <div className="space-y-2">
                   <Label className="text-sm text-slate-700">
-                    Notes <span className="text-red-500">*</span>
+                    Remarks <span className="text-red-500">*</span>
                   </Label>
                   <Input
                     type="text"
-                    value={advancedNotes}
-                    onChange={(e) => setAdvancedNotes(e.target.value)}
+                    value={advancedRemarks}
+                    onChange={(e) => setAdvancedRemarks(e.target.value)}
                     className="h-10 border-slate-300"
                     placeholder="Details about the weekly pattern"
                     required

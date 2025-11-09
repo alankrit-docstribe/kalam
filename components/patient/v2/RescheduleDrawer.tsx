@@ -139,7 +139,11 @@ export function RescheduleDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full">
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full"
+        closeIconClassName="text-white"
+      >
         <div className="h-full flex flex-col">
           {/* Header */}
           <div className="bg-blue-600 text-white px-4 md:px-6 py-4 md:py-5">
@@ -162,6 +166,12 @@ export function RescheduleDrawer({
 
           {/* Form Content */}
           <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 md:py-6 space-y-4 md:space-y-5">
+            {/* Task Title Display */}
+            {/* <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <p className="text-xs text-slate-600 mb-1">Selected Task:</p>
+              <p className="text-sm font-medium text-slate-900">{taskTitle}</p>
+            </div> */}
+
             {/* Appointment Selection */}
             <div className="space-y-2">
               <Label className="text-sm text-slate-700">
@@ -216,6 +226,18 @@ export function RescheduleDrawer({
                               <p className="text-xs text-slate-600">
                                 Department: {appointment.department}
                               </p>
+                            )}
+                            {appointment.actions && appointment.actions.length > 0 && (
+                              <div className="mt-2 pt-2 border-t border-slate-200">
+                                <p className="text-xs text-slate-500 mb-1">Tasks:</p>
+                                <div className="space-y-1">
+                                  {appointment.actions.map((action, index) => (
+                                    <p key={index} className="text-xs text-slate-700 pl-2">
+                                      • {action.title || action.description}
+                                    </p>
+                                  ))}
+                                </div>
+                              </div>
                             )}
                           </label>
                         </div>

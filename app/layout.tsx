@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
-import ConditionalLayout from "../components/navigation/ConditionalLayout"
+import ConditionalLayout from "../components/navigation/ConditionalLayout";
+import { Toaster } from "sonner";
+
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
@@ -24,7 +26,7 @@ export default function RootLayout({
       <body
         className={`${inter.variable} antialiased m-0 p-0`}
       >
-
+        <Toaster position="top-center" richColors closeButton />
         <Providers>
           <ConditionalLayout>
             {children}

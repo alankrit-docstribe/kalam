@@ -133,6 +133,11 @@ export function FollowUpDrawer({
       return;
     }
 
+    if (!remarks.trim()) {
+      toast.error("Remarks are required");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
 
@@ -144,9 +149,9 @@ export function FollowUpDrawer({
       if (followUpDate && followUpTime) {
         // Parse time (e.g., "09:00 AM")
         const [time, period] = followUpTime.split(" ");
-        const [hoursStr, minutesStr] = time.split(":");
-        let hours = parseInt(hoursStr);
-        const minutes = parseInt(minutesStr);
+        const [hoursPart, minutesPart] = time.split(":");
+        let hours = parseInt(hoursPart);
+        const minutes = parseInt(minutesPart);
 
         // Convert to 24-hour format
         if (period === "PM" && hours !== 12) {
@@ -155,13 +160,20 @@ export function FollowUpDrawer({
           hours = 0;
         }
 
-        // Create date with selected date and time in local timezone
-        // Use the year, month, and day from the selected date to avoid timezone issues
+        // Create date with selected date and time in IST
+        // The user's selected time is assumed to be in IST
         const year = followUpDate.getFullYear();
         const month = followUpDate.getMonth();
         const day = followUpDate.getDate();
-        const dateTime = new Date(year, month, day, hours, minutes, 0, 0);
-        followUpDateTime = dateTime.toISOString();
+
+        // Create a date string in ISO format for IST timezone
+        // Format: YYYY-MM-DDTHH:mm:ss+05:30
+        const monthStr = String(month + 1).padStart(2, '0');
+        const dayStr = String(day).padStart(2, '0');
+        const hoursStr = String(hours).padStart(2, '0');
+        const minutesStr = String(minutes).padStart(2, '0');
+
+        followUpDateTime = `${year}-${monthStr}-${dayStr}T${hoursStr}:${minutesStr}:00+05:30`;
       }
 
       // Prepare meta_data - add appointment_data if call_reason is "booking"
@@ -226,7 +238,11 @@ export function FollowUpDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full">
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full"
+        closeIconClassName="text-white"
+      >
         <div className="h-full flex flex-col">
           {/* Header */}
           <div className="bg-[#13538a] text-white px-4 md:px-6 py-4 md:py-5">
@@ -326,64 +342,71 @@ export function FollowUpDrawer({
               </div>
             )}
 
-            {/* Follow-up Date and Time - Side by Side */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
-              {/* Follow-up Date */}
-              <div className="space-y-2">
-                <Label className="text-sm text-slate-700">Follow-up Date</Label>
-                <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
-                  <DialogTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start text-left h-10 border-slate-300"
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4 text-slate-500" />
-                      <span className="text-sm">
-                        {followUpDate ? followUpDate.toLocaleDateString() : "Select date"}
-                      </span>
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                      <DialogTitle>Select Follow-up Date</DialogTitle>
-                    </DialogHeader>
-                    <div className="flex justify-center py-4">
+            {/* Follow-up Date and Time */}
+            <div className="space-y-2">
+              <Label className="text-sm text-slate-700">
+                Follow-up Date & Time <span className="text-red-500">*</span>
+              </Label>
+              <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left h-10 border-slate-300"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4 text-slate-500" />
+                    <span className="text-sm">
+                      {followUpDate && followUpTime ? (
+                        `${followUpDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} at ${followUpTime}`
+                      ) : (
+                        <span className="text-muted-foreground">Pick date and time</span>
+                      )}
+                    </span>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>Select Follow-up Date & Time</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 p-4">
+                    <div className="flex justify-center">
                       <Calendar
                         mode="single"
                         selected={followUpDate}
-                        onSelect={(newDate) => {
-                          setFollowUpDate(newDate);
-                          setCalendarOpen(false);
-                        }}
+                        onSelect={(newDate) => setFollowUpDate(newDate)}
                         initialFocus
                       />
                     </div>
-                  </DialogContent>
-                </Dialog>
-              </div>
-
-              {/* Follow-up Time */}
-              <div className="space-y-2">
-                <Label className="text-sm text-slate-700">Follow-up Time</Label>
-                <Select value={followUpTime} onValueChange={setFollowUpTime}>
-                  <SelectTrigger className="w-full h-10 border-slate-300">
-                    <Clock className="mr-2 h-4 w-4 text-slate-500" />
-                    <SelectValue placeholder="Select time" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[300px]">
-                    {timeSlots.map((slot) => (
-                      <SelectItem key={slot} value={slot}>
-                        {slot}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                    <div className="border-t pt-4">
+                      <Label className="text-sm font-medium mb-2 block">Select Time</Label>
+                      <Select value={followUpTime} onValueChange={(time) => {
+                        setFollowUpTime(time);
+                        if (followUpDate) {
+                          setCalendarOpen(false);
+                        }
+                      }}>
+                        <SelectTrigger className="w-full h-10 border-slate-300">
+                          <Clock className="mr-2 h-4 w-4 text-slate-500" />
+                          <SelectValue placeholder="Pick time" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-[300px]">
+                          {timeSlots.map((slot) => (
+                            <SelectItem key={slot} value={slot}>
+                              {slot}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
 
             {/* Remarks */}
             <div className="space-y-2">
-              <Label className="text-sm text-slate-700">Remarks</Label>
+              <Label className="text-sm text-slate-700">
+                Remarks <span className="text-red-500">*</span>
+              </Label>
               <Textarea
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
@@ -407,7 +430,7 @@ export function FollowUpDrawer({
               <Button
                 type="button"
                 onClick={handleSubmit}
-                disabled={!callReason || (subReasons.length > 0 && !callSubReason) || isSubmitting}
+                disabled={!callReason || (subReasons.length > 0 && !callSubReason) || !remarks.trim() || isSubmitting}
                 className="px-6 h-10 bg-[#13538a] hover:bg-[#13538a]/90 disabled:opacity-50"
               >
                 {isSubmitting ? "Saving..." : "Save Follow-up"}

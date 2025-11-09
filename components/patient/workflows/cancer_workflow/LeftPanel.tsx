@@ -31,6 +31,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const [age, setAge] = useState(patient.phi.age || "N/A");
   const [gender, setGender] = useState(patient.phi.gender || "N/A");
   const [uhid, setUhid] = useState(patient.uhid || "N/A");
+  const [clientUhid, setClientUhid] = useState(patient.client_uhid || "N/A");
   const [phone, setPhone] = useState(patient.phi.phone || "N/A");
   const riskCategory = patient?.clinical_summary?.risk_category || "High";
   const [secondaryPhone, setSecondaryPhone] = useState("N/A");
@@ -70,6 +71,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     setAge(patient.phi.age || "N/A");
     setGender(patient.phi.gender || "N/A");
     setUhid(patient.uhid || "N/A");
+    setClientUhid(patient.client_uhid || "N/A");
     setPhone(patient.phi.phone || "N/A");
     setDoctorName(patient.last_visit?.doctor_name || "N/A");
     setDepartment(patient.last_visit?.department || "N/A");
@@ -245,17 +247,17 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                   <span className="text-[#13538a] font-bold">{uhid}</span>
                   <Copy
                     className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
-                    onClick={() => copyToClipboard(uhid, "UHID")}
+                    onClick={() => copyToClipboard(uhid, "DocstribeId")}
                   />
                 </div>
               </div>
               <div className="flex justify-between items-center">
                 <span>UHID</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[#13538a] font-bold">{uhid}</span>
+                  <span className="text-[#13538a] font-bold">{clientUhid}</span>
                   <Copy
                     className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
-                    onClick={() => copyToClipboard(uhid, "UHID")}
+                    onClick={() => copyToClipboard(clientUhid, "UHID")}
                   />
                 </div>
               </div>

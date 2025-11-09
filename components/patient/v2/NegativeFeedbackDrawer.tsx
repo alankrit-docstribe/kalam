@@ -48,7 +48,11 @@ export function NegativeFeedbackDrawer({ open, onClose, taskTitle, onBack }: Neg
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-[500px] p-0 flex flex-col max-w-full">
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-[500px] p-0 flex flex-col max-w-full"
+        closeIconClassName="text-white"
+      >
         {/* Header */}
         <div className="bg-[#13538a] text-white px-4 md:px-6 py-4 md:py-5">
           <div className="flex items-start gap-3">

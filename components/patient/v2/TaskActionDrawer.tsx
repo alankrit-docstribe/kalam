@@ -1,9 +1,15 @@
-import { Calendar, IndianRupee, XCircle, MessageSquareWarning, ClipboardList, CalendarX, CalendarClock, Search, CheckCircle } from "lucide-react";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-} from "@/components/ui/sheet";
+  Calendar,
+  IndianRupee,
+  XCircle,
+  MessageSquareWarning,
+  ClipboardList,
+  CalendarX,
+  CalendarClock,
+  Search,
+  CheckCircle,
+} from "lucide-react";
+import { Sheet, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState, useMemo } from "react";
@@ -12,147 +18,171 @@ interface TaskActionDrawerProps {
   open: boolean;
   onClose: () => void;
   taskTitle: string;
-  onActionSelect: (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel' | 'complete-appointment') => void;
+  onActionSelect: (
+    action:
+      | "schedule"
+      | "bill"
+      | "declined"
+      | "negative-feedback"
+      | "follow-up"
+      | "reschedule"
+      | "cancel"
+      | "complete-appointment"
+  ) => void;
 }
 
 export function TaskActionDrawer({
   open,
   onClose,
   taskTitle,
-  onActionSelect
+  onActionSelect,
 }: TaskActionDrawerProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const handleActionClick = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel' | 'complete-appointment') => {
+  const handleActionClick = (
+    action:
+      | "schedule"
+      | "bill"
+      | "declined"
+      | "negative-feedback"
+      | "follow-up"
+      | "reschedule"
+      | "cancel"
+      | "complete-appointment"
+  ) => {
     onActionSelect(action);
     // Don't close here - let parent handle closing after opening the specific action drawer
   };
 
   // Define all actions with metadata
-  const actions = useMemo(() => [
-    {
-      id: 'schedule' as const,
-      title: 'Schedule Appointment',
-      description: 'Set date and time for this task',
-      icon: Calendar,
-      borderColor: 'border-[#13538a]/20',
-      hoverBorderColor: 'hover:border-[#13538a]',
-      hoverBgColor: 'hover:bg-[#13538a]/5',
-      iconBgColor: 'bg-[#13538a]/10',
-      iconColor: 'text-[#13538a]',
-      hoverIconBgColor: 'group-hover:bg-[#13538a]',
-      hoverTitleColor: 'group-hover:text-[#13538a]',
-      searchTerms: 'schedule task appointment set time date'
-    },
-    {
-      id: 'reschedule' as const,
-      title: 'Reschedule Appointment',
-      description: 'Change the scheduled date and time',
-      icon: CalendarClock,
-      borderColor: 'border-blue-600/20',
-      hoverBorderColor: 'hover:border-blue-600',
-      hoverBgColor: 'hover:bg-blue-50/50',
-      iconBgColor: 'bg-blue-100',
-      iconColor: 'text-blue-600',
-      hoverIconBgColor: 'group-hover:bg-blue-600',
-      hoverTitleColor: 'group-hover:text-blue-600',
-      searchTerms: 'reschedule change modify update time date'
-    },
-    {
-      id: 'cancel' as const,
-      title: 'Cancel Appointment',
-      description: 'Cancel this scheduled Appointment',
-      icon: CalendarX,
-      borderColor: 'border-orange-600/20',
-      hoverBorderColor: 'hover:border-orange-600',
-      hoverBgColor: 'hover:bg-orange-50/50',
-      iconBgColor: 'bg-orange-100',
-      iconColor: 'text-orange-600',
-      hoverIconBgColor: 'group-hover:bg-orange-600',
-      hoverTitleColor: 'group-hover:text-orange-600',
-      searchTerms: 'cancel remove delete abort task'
-    },
-    {
-      id: 'bill' as const,
-      title: 'Bill Task',
-      description: 'Create billing for this task',
-      icon: IndianRupee,
-      borderColor: 'border-emerald-600/20',
-      hoverBorderColor: 'hover:border-emerald-600',
-      hoverBgColor: 'hover:bg-emerald-50/50',
-      iconBgColor: 'bg-emerald-100',
-      iconColor: 'text-emerald-600',
-      hoverIconBgColor: 'group-hover:bg-emerald-600',
-      hoverTitleColor: 'group-hover:text-emerald-600',
-      searchTerms: 'bill billing payment invoice charge money'
-    },
-    {
-      id: 'declined' as const,
-      title: 'Mark as Declined',
-      description: 'Patient declined this task',
-      icon: XCircle,
-      borderColor: 'border-red-500/20',
-      hoverBorderColor: 'hover:border-red-500',
-      hoverBgColor: 'hover:bg-red-50/50',
-      iconBgColor: 'bg-red-100',
-      iconColor: 'text-red-500',
-      hoverIconBgColor: 'group-hover:bg-red-500',
-      hoverTitleColor: 'group-hover:text-red-500',
-      searchTerms: 'declined reject refused deny patient'
-    },
-    {
-      id: 'follow-up' as const,
-      title: 'Follow Up',
-      description: 'Schedule follow-up for this patient',
-      icon: ClipboardList,
-      borderColor: 'border-purple-600/20',
-      hoverBorderColor: 'hover:border-purple-600',
-      hoverBgColor: 'hover:bg-purple-50/50',
-      iconBgColor: 'bg-purple-100',
-      iconColor: 'text-purple-600',
-      hoverIconBgColor: 'group-hover:bg-purple-600',
-      hoverTitleColor: 'group-hover:text-purple-600',
-      searchTerms: 'follow up followup check patient reminder'
-    },
-    {
-      id: 'negative-feedback' as const,
-      title: 'Negative Feedback',
-      description: 'Report concerns or issues',
-      icon: MessageSquareWarning,
-      borderColor: 'border-amber-600/20',
-      hoverBorderColor: 'hover:border-amber-600',
-      hoverBgColor: 'hover:bg-amber-50/50',
-      iconBgColor: 'bg-amber-100',
-      iconColor: 'text-amber-600',
-      hoverIconBgColor: 'group-hover:bg-amber-600',
-      hoverTitleColor: 'group-hover:text-amber-600',
-      searchTerms: 'negative feedback complaint issue problem concern report'
-    },
-    {
-      id: 'complete-appointment' as const,
-      title: 'Complete Appointment',
-      description: 'Mark appointment as visited',
-      icon: CheckCircle,
-      borderColor: 'border-teal-600/20',
-      hoverBorderColor: 'hover:border-teal-600',
-      hoverBgColor: 'hover:bg-teal-50/50',
-      iconBgColor: 'bg-teal-100',
-      iconColor: 'text-teal-600',
-      hoverIconBgColor: 'group-hover:bg-teal-600',
-      hoverTitleColor: 'group-hover:text-teal-600',
-      searchTerms: 'complete appointment visited finish done mark attended'
-    }
-  ], []);
+  const actions = useMemo(
+    () => [
+      {
+        id: "schedule" as const,
+        title: "Schedule Appointment",
+        description: "Set date and time for this task",
+        icon: Calendar,
+        borderColor: "border-[#13538a]/20",
+        hoverBorderColor: "hover:border-[#13538a]",
+        hoverBgColor: "hover:bg-[#13538a]/5",
+        iconBgColor: "bg-[#13538a]/10",
+        iconColor: "text-[#13538a]",
+        hoverIconBgColor: "group-hover:bg-[#13538a]",
+        hoverTitleColor: "group-hover:text-[#13538a]",
+        searchTerms: "schedule task appointment set time date",
+      },
+      {
+        id: "reschedule" as const,
+        title: "Reschedule Appointment",
+        description: "Change the scheduled date and time",
+        icon: CalendarClock,
+        borderColor: "border-blue-600/20",
+        hoverBorderColor: "hover:border-blue-600",
+        hoverBgColor: "hover:bg-blue-50/50",
+        iconBgColor: "bg-blue-100",
+        iconColor: "text-blue-600",
+        hoverIconBgColor: "group-hover:bg-blue-600",
+        hoverTitleColor: "group-hover:text-blue-600",
+        searchTerms: "reschedule change modify update time date",
+      },
+      {
+        id: "complete-appointment" as const,
+        title: "Complete Appointment",
+        description: "Mark appointment as visited",
+        icon: CheckCircle,
+        borderColor: "border-teal-600/20",
+        hoverBorderColor: "hover:border-teal-600",
+        hoverBgColor: "hover:bg-teal-50/50",
+        iconBgColor: "bg-teal-100",
+        iconColor: "text-teal-600",
+        hoverIconBgColor: "group-hover:bg-teal-600",
+        hoverTitleColor: "group-hover:text-teal-600",
+        searchTerms: "complete appointment visited finish done mark attended",
+      },
+      {
+        id: "follow-up" as const,
+        title: "Follow Up",
+        description: "Schedule follow-up for this patient",
+        icon: ClipboardList,
+        borderColor: "border-purple-600/20",
+        hoverBorderColor: "hover:border-purple-600",
+        hoverBgColor: "hover:bg-purple-50/50",
+        iconBgColor: "bg-purple-100",
+        iconColor: "text-purple-600",
+        hoverIconBgColor: "group-hover:bg-purple-600",
+        hoverTitleColor: "group-hover:text-purple-600",
+        searchTerms: "follow up followup check patient reminder",
+      },
+      {
+        id: "bill" as const,
+        title: "Bill Task",
+        description: "Create billing for this task",
+        icon: IndianRupee,
+        borderColor: "border-emerald-600/20",
+        hoverBorderColor: "hover:border-emerald-600",
+        hoverBgColor: "hover:bg-emerald-50/50",
+        iconBgColor: "bg-emerald-100",
+        iconColor: "text-emerald-600",
+        hoverIconBgColor: "group-hover:bg-emerald-600",
+        hoverTitleColor: "group-hover:text-emerald-600",
+        searchTerms: "bill billing payment invoice charge money",
+      },
+      {
+        id: "cancel" as const,
+        title: "Cancel Appointment",
+        description: "Cancel this scheduled Appointment",
+        icon: CalendarX,
+        borderColor: "border-orange-600/20",
+        hoverBorderColor: "hover:border-orange-600",
+        hoverBgColor: "hover:bg-orange-50/50",
+        iconBgColor: "bg-orange-100",
+        iconColor: "text-orange-600",
+        hoverIconBgColor: "group-hover:bg-orange-600",
+        hoverTitleColor: "group-hover:text-orange-600",
+        searchTerms: "cancel remove delete abort task",
+      },
+      // {
+      //   id: 'declined' as const,
+      //   title: 'Mark as Declined',
+      //   description: 'Patient declined this task',
+      //   icon: XCircle,
+      //   borderColor: 'border-red-500/20',
+      //   hoverBorderColor: 'hover:border-red-500',
+      //   hoverBgColor: 'hover:bg-red-50/50',
+      //   iconBgColor: 'bg-red-100',
+      //   iconColor: 'text-red-500',
+      //   hoverIconBgColor: 'group-hover:bg-red-500',
+      //   hoverTitleColor: 'group-hover:text-red-500',
+      //   searchTerms: 'declined reject refused deny patient'
+      // },
+      {
+        id: "negative-feedback" as const,
+        title: "Negative Feedback",
+        description: "Report concerns or issues",
+        icon: MessageSquareWarning,
+        borderColor: "border-amber-600/20",
+        hoverBorderColor: "hover:border-amber-600",
+        hoverBgColor: "hover:bg-amber-50/50",
+        iconBgColor: "bg-amber-100",
+        iconColor: "text-amber-600",
+        hoverIconBgColor: "group-hover:bg-amber-600",
+        hoverTitleColor: "group-hover:text-amber-600",
+        searchTerms: "negative feedback complaint issue problem concern report",
+      }
+    ],
+    []
+  );
 
   // Filter actions based on search query
   const filteredActions = useMemo(() => {
     if (!searchQuery.trim()) return actions;
 
     const query = searchQuery.toLowerCase();
-    return actions.filter(action =>
-      action.searchTerms.toLowerCase().includes(query) ||
-      action.title.toLowerCase().includes(query) ||
-      action.description.toLowerCase().includes(query)
+    return actions.filter(
+      (action) =>
+        action.searchTerms.toLowerCase().includes(query) ||
+        action.title.toLowerCase().includes(query) ||
+        action.description.toLowerCase().includes(query)
     );
   }, [searchQuery, actions]);
 
@@ -202,10 +232,16 @@ export function TaskActionDrawer({
                     onClick={() => handleActionClick(action.id)}
                     className={`p-3 md:p-4 bg-white border-2 ${action.borderColor} rounded-lg ${action.hoverBorderColor} ${action.hoverBgColor} transition-all group flex flex-col items-center text-center h-full`}
                   >
-                    <div className={`w-10 h-10 md:w-12 md:h-12 ${action.iconBgColor} rounded-lg flex items-center justify-center ${action.hoverIconBgColor} transition-colors mb-2 md:mb-3`}>
-                      <Icon className={`w-5 h-5 md:w-6 md:h-6 ${action.iconColor} group-hover:text-white transition-colors`} />
+                    <div
+                      className={`w-10 h-10 md:w-12 md:h-12 ${action.iconBgColor} rounded-lg flex items-center justify-center ${action.hoverIconBgColor} transition-colors mb-2 md:mb-3`}
+                    >
+                      <Icon
+                        className={`w-5 h-5 md:w-6 md:h-6 ${action.iconColor} group-hover:text-white transition-colors`}
+                      />
                     </div>
-                    <h3 className={`text-xs md:text-sm font-medium text-slate-900 ${action.hoverTitleColor} transition-colors mb-1`}>
+                    <h3
+                      className={`text-xs md:text-sm font-medium text-slate-900 ${action.hoverTitleColor} transition-colors mb-1`}
+                    >
                       {action.title}
                     </h3>
                     <p className="text-[10px] md:text-xs text-slate-500 line-clamp-2 leading-tight">
@@ -220,11 +256,7 @@ export function TaskActionDrawer({
 
         {/* Footer */}
         <div className="border-t px-4 md:px-6 py-3 md:py-4 bg-slate-50">
-          <Button
-            variant="outline"
-            onClick={onClose}
-            className="w-full"
-          >
+          <Button variant="outline" onClick={onClose} className="w-full">
             Cancel
           </Button>
         </div>

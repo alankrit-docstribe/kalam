@@ -69,16 +69,21 @@ export function FollowUpModal({ isOpen, onClose, onSubmit }: FollowUpModalProps)
       return;
     }
 
-    if (status === 'callback' && (!followUpDate || !followUpTime)) {
+    if (!followUpDate || !followUpTime) {
       toast.error("Follow-up date and time are required");
+      return;
+    }
+
+    if (!remarks.trim()) {
+      toast.error("Remarks are required");
       return;
     }
 
     const data: FollowUpData = {
       status,
       subStatus: status === 'couldnt-reach' ? subStatus : undefined,
-      followUpDate: status === 'callback' ? followUpDate : undefined,
-      followUpTime: status === 'callback' ? followUpTime : undefined,
+      followUpDate,
+      followUpTime,
       remarks,
     };
 
@@ -100,7 +105,8 @@ export function FollowUpModal({ isOpen, onClose, onSubmit }: FollowUpModalProps)
   const isSubmitDisabled = () => {
     if (!status) return true;
     if (status === 'couldnt-reach' && !subStatus) return true;
-    if (status === 'callback' && (!followUpDate || !followUpTime)) return true;
+    if (!followUpDate || !followUpTime) return true;
+    if (!remarks.trim()) return true;
     return false;
   };
 
@@ -154,62 +160,64 @@ export function FollowUpModal({ isOpen, onClose, onSubmit }: FollowUpModalProps)
         </div>
       )}
 
-      {/* Follow-up Date & Time (only for "Call back later") */}
-      {status === 'callback' && (
-        <>
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">
-              Follow-up Date <span className="text-red-500">*</span>
-            </Label>
-            <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start text-left font-normal"
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {followUpDate ? format(followUpDate, 'PPP') : <span>Pick a date</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={followUpDate}
-                  onSelect={(date) => {
-                    setFollowUpDate(date);
+      {/* Follow-up Date & Time */}
+      <div className="space-y-2">
+        <Label className="text-sm font-medium">
+          Follow-up Date & Time <span className="text-red-500">*</span>
+        </Label>
+        <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className="w-full justify-start text-left font-normal"
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {followUpDate && followUpTime ? (
+                <span>{format(followUpDate, 'MMM dd, yyyy')} at {followUpTime}</span>
+              ) : (
+                <span className="text-muted-foreground">Pick date and time</span>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <div className="p-3 space-y-3">
+              <Calendar
+                mode="single"
+                selected={followUpDate}
+                onSelect={(date) => setFollowUpDate(date)}
+                disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                initialFocus
+              />
+              <div className="border-t pt-3">
+                <Label className="text-sm font-medium mb-2 block">Select Time</Label>
+                <Select value={followUpTime} onValueChange={(time) => {
+                  setFollowUpTime(time);
+                  if (followUpDate) {
                     setIsCalendarOpen(false);
-                  }}
-                  disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="time" className="text-sm font-medium">
-              Follow-up Time <span className="text-red-500">*</span>
-            </Label>
-            <Select value={followUpTime} onValueChange={setFollowUpTime}>
-              <SelectTrigger id="time" className="w-full">
-                <SelectValue placeholder="Select time" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[200px]">
-                {TIME_SLOTS.map((time) => (
-                  <SelectItem key={time} value={time}>
-                    {time}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </>
-      )}
+                  }
+                }}>
+                  <SelectTrigger className="w-full">
+                    <Clock className="mr-2 h-4 w-4" />
+                    <SelectValue placeholder="Pick time" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[200px]">
+                    {TIME_SLOTS.map((time) => (
+                      <SelectItem key={time} value={time}>
+                        {time}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
 
       {/* Remarks */}
       <div className="space-y-2">
         <Label htmlFor="remarks" className="text-sm font-medium">
-          Remarks
+          Remarks <span className="text-red-500">*</span>
         </Label>
         <Textarea
           id="remarks"

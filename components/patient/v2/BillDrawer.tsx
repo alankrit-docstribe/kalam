@@ -51,7 +51,17 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
   };
 
   const handleSubmit = async () => {
-    // Validate remarks
+    // Validate required fields
+    if (!date) {
+      toast.error("Billing date is required");
+      return;
+    }
+
+    if (selectedTaskIds.length === 0) {
+      toast.error("Please select at least one task to bill");
+      return;
+    }
+
     if (!remarks.trim()) {
       toast.error("Remarks are required");
       return;
@@ -125,7 +135,11 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-[500px] p-0 flex flex-col max-w-full">
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-[500px] p-0 flex flex-col max-w-full"
+        closeIconClassName="text-white"
+      >
         {/* Header */}
         <div className="bg-[#13538a] text-white px-4 md:px-6 py-4 md:py-5">
           <div className="flex items-start gap-3">
@@ -151,7 +165,7 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
           {taskActions.length > 0 && (
             <div className="space-y-2">
               <Label className="text-sm text-slate-700">
-                Select Tasks to Bill
+                Select Tasks to Bill <span className="text-red-500">*</span>
               </Label>
               <div className="border border-slate-300 rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
                 {taskActions.map((action) => (
@@ -163,12 +177,16 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
                     <input
                       type="checkbox"
                       checked={selectedTaskIds.includes(action.action_id)}
-                      onChange={() => handleActionSelection(action.action_id)}
-                      className="mt-1 rounded border-slate-300"
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        handleActionSelection(action.action_id);
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                      className="mt-1 rounded border-slate-300 cursor-pointer"
                     />
                     <div className="flex-1">
                       <p className="text-sm font-medium text-slate-900">
-                        {action.title} {action.action_type && <span className="text-slate-500">({action.action_type})</span>}
+                        {action.title} {action.action_type && <span className="text-slate-500">({action.action_type.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ')})</span>}
                       </p>
                     </div>
                   </div>
@@ -184,7 +202,7 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
 
           {/* Booking Date */}
           <div className="space-y-2">
-            <Label className="text-sm text-slate-700">Billing Date</Label>
+            <Label className="text-sm text-slate-700">Billing Date <span className="text-red-500">*</span></Label>
             <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
               <DialogTrigger asChild>
                 <Button
@@ -241,7 +259,7 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isSubmitting || !remarks.trim()}
+            disabled={isSubmitting || !remarks.trim() || !date || selectedTaskIds.length === 0}
             className="bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? "Submitting..." : "Submit Bill"}

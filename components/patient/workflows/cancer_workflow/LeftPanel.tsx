@@ -31,16 +31,15 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const [age, setAge] = useState(patient.phi.age || "N/A");
   const [gender, setGender] = useState(patient.phi.gender || "N/A");
   const [uhid, setUhid] = useState(patient.uhid || "N/A");
+  const [clientUhid, setClientUhid] = useState(patient.client_uhid || "N/A");
   const [phone, setPhone] = useState(patient.phi.phone || "N/A");
-  const riskCategory = patient?.clinical_summary?.patient_profile?.risk_category || "High";
+  const riskCategory = patient?.clinical_summary?.risk_category || "High";
   const [secondaryPhone, setSecondaryPhone] = useState("N/A");
   const [doctorName, setDoctorName] = useState(
     patient.last_visit?.doctor_name || "N/A"
   );
   const [department, setDepartment] = useState(
-    patient?.last_visit?.department ||
-      patient?.clinical_summary?.patient_profile?.department ||
-      "N/A"
+    patient?.last_visit?.department || "N/A"
   );
 
   const [lastVisit, setLastVisit] = useState(
@@ -64,8 +63,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const uploadedBy = "N/A";
   const [assignedTo, setAssignedTo] = useState("Unassigned");
   const [aboutPatient, setAboutPatient] = useState(
-    patient.clinical_summary?.patient_profile?.summary_note ||
-      "No summary available"
+    patient.clinical_summary?.summary_note || "No summary available"
   );
 
   // Update state when patient prop changes
@@ -73,13 +71,10 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     setAge(patient.phi.age || "N/A");
     setGender(patient.phi.gender || "N/A");
     setUhid(patient.uhid || "N/A");
+    setClientUhid(patient.client_uhid || "N/A");
     setPhone(patient.phi.phone || "N/A");
     setDoctorName(patient.last_visit?.doctor_name || "N/A");
-    setDepartment(
-      patient.last_visit?.department ||
-        patient.clinical_summary?.patient_profile?.department ||
-        "N/A"
-    );
+    setDepartment(patient.last_visit?.department || "N/A");
     setLastVisit(
       patient.last_visit?.visit_date
         ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
@@ -100,8 +95,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     );
     setAssignedTo("Unassigned");
     setAboutPatient(
-      patient.clinical_summary?.patient_profile?.summary_note ||
-        "No summary available"
+      patient.clinical_summary?.summary_note || "No summary available"
     );
   }, [patient]);
 
@@ -253,17 +247,17 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                   <span className="text-[#13538a] font-bold">{uhid}</span>
                   <Copy
                     className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
-                    onClick={() => copyToClipboard(uhid, "UHID")}
+                    onClick={() => copyToClipboard(uhid, "DocstribeId")}
                   />
                 </div>
               </div>
               <div className="flex justify-between items-center">
                 <span>UHID</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[#13538a] font-bold">{uhid}</span>
+                  <span className="text-[#13538a] font-bold">{clientUhid}</span>
                   <Copy
                     className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
-                    onClick={() => copyToClipboard(uhid, "UHID")}
+                    onClick={() => copyToClipboard(clientUhid, "UHID")}
                   />
                 </div>
               </div>
@@ -317,7 +311,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
           </div>
 
           {/* Tags */}
-          <div>
+          {/* <div>
             <h3 className="text-sm mb-3 font-bold">Tags</h3>
             <div className="flex flex-wrap gap-2">
               <Badge
@@ -327,7 +321,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                 {riskCategory}
               </Badge>
             </div>
-          </div>
+          </div> */}
 
           {/* About Patient */}
           <div>

@@ -154,11 +154,11 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
     // Get user ID
     const userId = typeof user?.user === 'string' ? user.user : user?.user?.id;
 
-    // Get workflow_code from patient's workflow_type field
-    const workflowCode = patient.workflow_type || undefined;
+    // Get workflow_code from patient's workflow_code field
+    const workflowCode = patient.workflow_code || undefined;
     console.log('[PatientProfileV2Wrapper] Workflow code for verification:', {
       workflowCode,
-      fromWorkflowType: patient.workflow_type
+      fromWorkflowCode: patient.workflow_code
     });
 
     return (

@@ -107,7 +107,7 @@ export default function Navbar() {
 
         {/* Middle Section - Branch and Search */}
         <div className="flex items-center gap-3 flex-1 max-w-2xl">
-          <DropdownMenu>
+          {/* <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
@@ -125,7 +125,7 @@ export default function Navbar() {
               <DropdownMenuItem>Center 2</DropdownMenuItem>
               <DropdownMenuItem>Center 3</DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu> */}
 
           <div className="flex-1 relative" ref={searchRef}>
             <svg

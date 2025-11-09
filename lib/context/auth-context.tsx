@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import type { UserSession } from "@/lib/types/auth.types";
 import { setStoredPermissions, clearStoredPermissions } from "@/lib/utils/permissions-storage";
-import { refreshBucketsFromAPI } from "@/lib/utils/buckets-db";
+import { refreshBucketsFromAPI, clearBucketsFromDB } from "@/lib/utils/buckets-db";
 
 interface AuthContextType {
   user: UserSession | null;
@@ -228,8 +228,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (typeof window !== "undefined") {
         localStorage.removeItem("app_config");
       }
+
       // Clear stored permissions
       clearStoredPermissions();
+
+      // Clear workflow buckets from IndexedDB to ensure fresh data on next login
+      await clearBucketsFromDB();
     } catch (error) {
       console.error("Logout error:", error);
     }

@@ -471,6 +471,15 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     setTaskActionDrawerOpen(true);
   };
 
+  const toTitleCase = (str: string) => {
+    if (!str) return "";
+    return str
+      .toLowerCase()
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  };
+
   const formatStatusText = (status: string) => {
     if (!status) return "Unknown";
     return status
@@ -532,6 +541,14 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                 return "border-l-blue-500";
               };
 
+              // Define category order: Chemotherapy → Radiation → Investigation → Doctor Review
+              const categoryOrder: Record<string, number> = {
+                'chemotherapy': 1,
+                'radiation': 2,
+                'investigation': 3,
+                'doctor-review': 4,
+              };
+
               const groupedTasks = Array.from(
                 category.tasks
                   .reduce((map, task) => {
@@ -549,7 +566,11 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                     return map;
                   }, new Map<string, ActionTypeGroup>())
                   .values()
-              );
+              ).sort((a, b) => {
+                const orderA = categoryOrder[a.id] || 999;
+                const orderB = categoryOrder[b.id] || 999;
+                return orderA - orderB;
+              });
 
               return (
                 <div
@@ -717,7 +738,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                       <div className="flex-1 min-w-0">
                                                         <div className="flex items-center gap-1.5">
                                                           <div className="text-[11px] md:text-xs text-slate-900 font-medium">
-                                                            {task.title}
+                                                            {toTitleCase(task.title)}
                                                           </div>
                                                           <Button
                                                             size="sm"

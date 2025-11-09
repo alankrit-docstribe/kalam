@@ -185,7 +185,7 @@ export function FollowUpDrawer({
         task_name: taskName || taskTitle,
         action: "follow-up",
         entity_type: "patient",
-        selected_actions: [taskId]
+        selected_actions: selectedTaskIds.length > 0 ? selectedTaskIds : (taskId ? [taskId] : [])
       };
 
       // Add appointment_data for booking call reason
@@ -312,8 +312,8 @@ export function FollowUpDrawer({
               </div>
             )}
 
-            {/* Task Actions Selection - Only show if call_reason is "booking" or "BOOKINGS" */}
-            {callReason.toLowerCase().includes("booking") && taskActions.length > 0 && (
+            {/* Task Actions Selection - Show for all call reasons */}
+            {taskActions.length > 0 && (
               <div className="space-y-2">
                 <Label className="text-sm text-slate-700">
                   Select Task Actions (Optional)

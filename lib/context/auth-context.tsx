@@ -108,12 +108,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               })
             );
           }
-
-          // Refresh workflow buckets from API to ensure latest data
-          // Run in background, don't block auth check
-          refreshBucketsFromAPI().catch((err) => {
-            console.warn("Failed to refresh buckets on auth check:", err);
-          });
         }
       }
     } catch (error) {

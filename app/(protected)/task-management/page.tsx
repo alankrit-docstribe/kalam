@@ -672,7 +672,7 @@ export default function Page() {
                     <div className="bg-white border-b border-gray-200 py-2">
                         <div className="flex items-center gap-2 sm:gap-3 px-1 sm:px-0 overflow-x-auto scrollbar-hide flex-nowrap">
                             {/* Dynamic Workflow Tabs (OPD/IPD/Cancer) */}
-                            <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
+                            <div className="shrink-0 flex items-center gap-0.4 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
                                 {availableWorkflows.map((workflow) => (
                                     <button
                                         key={workflow.code}

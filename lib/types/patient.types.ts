@@ -290,6 +290,19 @@ export interface UpdateVisitActionResponse {
   data?: TaskAction;
 }
 
+// Visit Action Create Types
+export interface CreateVisitActionRequest {
+  patient_id: string;
+  title: string;
+  task_type: string;
+}
+
+export interface CreateVisitActionResponse {
+  success: boolean;
+  message?: string;
+  data?: TaskAction;
+}
+
 // Patient Search Types
 export interface PatientSearchParams {
   q: string; // Search query

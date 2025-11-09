@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Circle,
   XCircle,
+  Plus,
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { ScheduleDrawer } from "@/components/patient/v2/ScheduleDrawer";
+import { AddTaskDrawer } from "@/components/patient/v2/AddTaskDrawer";
 import { BillDrawer } from "@/components/patient/v2/BillDrawer";
 import { DeclinedDrawer } from "@/components/patient/v2/DeclinedDrawer";
 import { NegativeFeedbackDrawer } from "@/components/patient/v2/NegativeFeedbackDrawer";
@@ -37,6 +39,7 @@ import { CancelDrawer } from "@/components/patient/v2/CancelDrawer";
 import { CompleteAppointmentDrawer } from "@/components/patient/v2/CompleteAppointmentDrawer";
 import type { Patient, TaskAction, Schedule, ScheduleOccurrence } from "@/lib/types/patient.types";
 import { useAuth } from "@/lib/context/auth-context";
+import { AddTaskFloatingButton } from "@/components/patient/v1/AddTaskFloatingButton";
 
 interface TasksViewProps {
   patient: Patient;
@@ -169,6 +172,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
   const [completeAppointmentDrawerOpen, setCompleteAppointmentDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
+  const [addTaskDrawerOpen, setAddTaskDrawerOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<{
     title: string;
     id?: string;
@@ -193,33 +197,77 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     Map<string, boolean>
   >(new Map());
 
-  // Get workflow statuses from auth context based on patient's workflow_code
-  const workflowStatuses = useMemo(() => {
+  // Determine workflow metadata (statuses + configured task types)
+  const matchedWorkflow = useMemo(() => {
     if (!patient.workflow_code || !user?.workflows) {
-      console.log('[CancerWorkflow TasksView] Missing workflow_code or user workflows:', {
+      console.log("[CancerWorkflow TasksView] Missing workflow_code or user workflows:", {
         workflow_code: patient.workflow_code,
         hasUserWorkflows: !!user?.workflows,
-        workflowsCount: user?.workflows?.length
+        workflowsCount: user?.workflows?.length,
       });
-      return [];
+      return null;
     }
 
-    // Find the matching workflow by workflow_code and entity_type
-    const matchedWorkflow = user.workflows.find(
-      (workflow) =>
-        workflow.workflow_code === patient.workflow_code &&
-        workflow.workflow_entity_type?.toLowerCase() === "patient"
+    const workflow = user.workflows.find(
+      (item) =>
+        item.workflow_code === patient.workflow_code &&
+        item.workflow_entity_type?.toLowerCase() === "patient"
     );
 
-    console.log('[CancerWorkflow TasksView] Workflow matching result:', {
+    console.log("[CancerWorkflow TasksView] Workflow matching result:", {
       patient_workflow_code: patient.workflow_code,
-      matchedWorkflow: matchedWorkflow?.workflow_name,
-      statusesCount: matchedWorkflow?.statuses?.length,
-      allWorkflows: user.workflows.map(w => ({ code: w.workflow_code, entity: w.workflow_entity_type }))
+      matchedWorkflow: workflow?.workflow_name,
+      statusesCount: workflow?.statuses?.length,
+      taskTypesCount: workflow?.task_types?.length,
+      allWorkflows: user.workflows.map((w) => ({
+        code: w.workflow_code,
+        entity: w.workflow_entity_type,
+      })),
     });
 
-    return matchedWorkflow?.statuses || [];
+    return workflow || null;
   }, [patient.workflow_code, user?.workflows]);
+
+  const workflowStatuses = useMemo(() => matchedWorkflow?.statuses || [], [matchedWorkflow]);
+
+  const configuredTaskTypeOptions = useMemo(() => {
+    if (!matchedWorkflow?.task_types) return [];
+
+    return matchedWorkflow.task_types
+      .filter((tt) => tt.is_active)
+      .map((tt) => {
+        const value = tt.code || tt.name || ""
+        return {
+          value,
+          label: tt.name || tt.code || "",
+        }
+      })
+      .filter((option) => option.value)
+  }, [matchedWorkflow])
+
+  const taskTypeOptions = useMemo(() => {
+    const seen = new Set<string>()
+    const options: { label: string; value: string }[] = []
+
+    configuredTaskTypeOptions.forEach((option) => {
+      if (!seen.has(option.value)) {
+        seen.add(option.value)
+        options.push(option)
+      }
+    })
+
+    ;(patient.task_actions || [])
+      .map((action) => action.action_type)
+      .filter((type): type is string => Boolean(type))
+      .forEach((type) => {
+        if (!seen.has(type)) {
+          seen.add(type)
+          options.push({ label: type, value: type })
+        }
+      })
+
+    return options
+  }, [patient.task_actions, configuredTaskTypeOptions])
 
   // Helper function to find schedule for a task
   const findScheduleForTask = (taskTitle: string): Schedule | undefined => {
@@ -525,9 +573,36 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     return "text-slate-600";
   };
 
+  const handleTaskCreated = async () => {
+    if (onPatientUpdate) {
+      await onPatientUpdate();
+    }
+    setAddTaskDrawerOpen(false);
+  };
+
   return (
       <>
         <div className="p-2.5 md:p-5 space-y-2.5 pb-20 md:pb-5">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h3 className="text-sm md:text-base font-semibold text-slate-900">Tasks & Actions</h3>
+              <p className="text-xs md:text-sm text-slate-500">
+                Capture planned investigations, chemo cycles, or doctor reviews
+              </p>
+            </div>
+            <div className="hidden md:flex">
+              <button
+                onClick={() => setAddTaskDrawerOpen(true)}
+                className="group relative inline-flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#1b67a5] to-[#0f4470] text-white shadow-lg transition hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1b67a5]"
+                aria-label="Add Task"
+              >
+                <Plus className="w-5 h-5" />
+                <span className="pointer-events-none absolute top-full mt-2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition group-hover:opacity-100">
+                  Add Task
+                </span>
+              </button>
+            </div>
+          </div>
           {timeBasedCategories.length === 0 ? (
             <div className="flex items-center justify-center h-96 text-slate-500">
               No tasks available for this patient
@@ -1152,6 +1227,16 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
             })
           )}
         </div>
+
+        <AddTaskDrawer
+          open={addTaskDrawerOpen}
+          onClose={() => setAddTaskDrawerOpen(false)}
+          patientId={patient.patient_id}
+          existingTaskTypes={taskTypeOptions}
+          onTaskCreated={handleTaskCreated}
+        />
+
+        <AddTaskFloatingButton onAddTask={() => setAddTaskDrawerOpen(true)} />
 
         {/* Task Action Drawer */}
         <TaskActionDrawer

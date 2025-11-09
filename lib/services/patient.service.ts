@@ -9,6 +9,8 @@ import type {
   UpdatePatientProfileResponse,
   UpdateVisitActionRequest,
   UpdateVisitActionResponse,
+  CreateVisitActionRequest,
+  CreateVisitActionResponse,
   PatientSearchParams,
   PatientSearchResponse,
 } from "@/lib/types/patient.types";
@@ -119,6 +121,53 @@ export async function updateVisitAction(
       "[Patient Service] Error updating visit action:",
       error
     );
+    throw error;
+  }
+}
+
+/**
+ * Create a new visit action (task) for a patient
+ * @param actionData - The data required to create the task
+ * @returns Response containing the created visit action
+ */
+export async function createVisitAction(
+  actionData: CreateVisitActionRequest
+): Promise<CreateVisitActionResponse> {
+  try {
+    console.log("[Patient Service] Creating visit action", actionData);
+
+    const response = await fetchWithAuth(`/api/visit-actions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(actionData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error("[Patient Service] Failed to create visit action:", {
+        status: response.status,
+        errorData,
+      });
+      throw new Error(
+        errorData.message ||
+          errorData.error ||
+          `Failed to create visit action with status: ${response.status}`
+      );
+    }
+
+    const data: CreateVisitActionResponse = await response.json();
+
+    console.log(
+      "[Patient Service] Visit action created successfully:",
+      data
+    );
+
+    return data;
+  } catch (error) {
+    console.error("[Patient Service] Error creating visit action:", error);
     throw error;
   }
 }

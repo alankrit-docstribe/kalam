@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react";
-import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil, CheckSquare, Square } from "lucide-react";
+import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil, CheckSquare, Square, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { AddTaskDrawer } from "./AddTaskDrawer";
 import { ScheduleDrawer } from "./ScheduleDrawer";
 import { BillDrawer } from "./BillDrawer";
 import { DeclinedDrawer } from "./DeclinedDrawer";
@@ -23,6 +24,7 @@ import { CancelDrawer } from "./CancelDrawer";
 import { CompleteAppointmentDrawer } from "./CompleteAppointmentDrawer";
 import type { Patient } from "@/lib/types/patient.types";
 import { useAuth } from "@/lib/context/auth-context";
+import { AddTaskFloatingButton } from "@/components/patient/v1/AddTaskFloatingButton";
 
 interface TasksViewProps {
   patient: Patient;
@@ -60,6 +62,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
   const [completeAppointmentDrawerOpen, setCompleteAppointmentDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
+  const [addTaskDrawerOpen, setAddTaskDrawerOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<{
     title: string;
     id?: number;
@@ -159,6 +162,23 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
 
     return Array.from(categories.values());
   }, [patient.task_actions, optimisticUpdates]);
+
+  const taskTypeOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const options: { label: string; value: string }[] = [];
+
+    (patient.task_actions || [])
+      .map((action) => action.action_type)
+      .filter((type): type is string => Boolean(type))
+      .forEach((type) => {
+        if (!seen.has(type)) {
+          seen.add(type);
+          options.push({ label: type, value: type });
+        }
+      });
+
+    return options;
+  }, [patient.task_actions]);
 
   const handleTaskClick = (task: Task) => {
     // Find the original task action to get appointment_id
@@ -353,9 +373,38 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     setTaskActionDrawerOpen(true);
   };
 
+  const handleTaskCreated = async () => {
+    if (onPatientUpdate) {
+      await onPatientUpdate();
+    }
+    setAddTaskDrawerOpen(false);
+  };
+
   return (
     <>
       <div className="p-3 md:p-6 space-y-3">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h3 className="text-sm md:text-base font-semibold text-slate-900">
+              Tasks & Actions
+            </h3>
+            <p className="text-xs md:text-sm text-slate-500">
+              Create new tasks or manage existing ones
+            </p>
+          </div>
+          <div className="hidden md:flex">
+            <button
+              onClick={() => setAddTaskDrawerOpen(true)}
+              className="group relative inline-flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#1b67a5] to-[#0f4470] text-white shadow-lg transition hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1b67a5]"
+              aria-label="Add Task"
+            >
+              <Plus className="w-5 h-5" />
+              <span className="pointer-events-none absolute top-full mt-2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition group-hover:opacity-100">
+                Add Task
+              </span>
+            </button>
+          </div>
+        </div>
         {taskCategories.map((category) => {
           const Icon = category.icon;
 
@@ -571,6 +620,16 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
           );
         })}
       </div>
+
+      <AddTaskDrawer
+        open={addTaskDrawerOpen}
+        onClose={() => setAddTaskDrawerOpen(false)}
+        patientId={patient.patient_id}
+        existingTaskTypes={taskTypeOptions}
+        onTaskCreated={handleTaskCreated}
+      />
+
+      <AddTaskFloatingButton onAddTask={() => setAddTaskDrawerOpen(true)} />
 
       {/* Task Action Drawer */}
       <TaskActionDrawer

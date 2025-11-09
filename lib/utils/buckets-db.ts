@@ -80,6 +80,29 @@ export async function saveBucketsToDB(
 }
 
 /**
+ * Clears workflow buckets from IndexedDB cache
+ * This should be called on logout to ensure fresh data on next login
+ */
+export async function clearBucketsFromDB(): Promise<void> {
+  try {
+    const db = await openDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      const deleteReq = store.delete(KEY);
+      deleteReq.onsuccess = () => {
+        console.log("Buckets cleared from IndexedDB");
+        resolve();
+      };
+      deleteReq.onerror = () =>
+        reject(deleteReq.error || new Error("Failed to clear buckets"));
+    });
+  } catch (e) {
+    console.warn("Buckets DB clear failed:", e);
+  }
+}
+
+/**
  * Refreshes workflow buckets from the API and updates IndexedDB cache
  * This should be called on every login to ensure fresh data
  */

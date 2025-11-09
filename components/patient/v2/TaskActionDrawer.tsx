@@ -1,4 +1,4 @@
-import { Calendar, IndianRupee, XCircle, MessageSquareWarning, ClipboardList, CalendarX, CalendarClock, Search } from "lucide-react";
+import { Calendar, IndianRupee, XCircle, MessageSquareWarning, ClipboardList, CalendarX, CalendarClock, Search, CheckCircle } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -12,7 +12,7 @@ interface TaskActionDrawerProps {
   open: boolean;
   onClose: () => void;
   taskTitle: string;
-  onActionSelect: (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel') => void;
+  onActionSelect: (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel' | 'complete-appointment') => void;
 }
 
 export function TaskActionDrawer({
@@ -23,7 +23,7 @@ export function TaskActionDrawer({
 }: TaskActionDrawerProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const handleActionClick = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel') => {
+  const handleActionClick = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel' | 'complete-appointment') => {
     onActionSelect(action);
     // Don't close here - let parent handle closing after opening the specific action drawer
   };
@@ -127,6 +127,20 @@ export function TaskActionDrawer({
       hoverIconBgColor: 'group-hover:bg-amber-600',
       hoverTitleColor: 'group-hover:text-amber-600',
       searchTerms: 'negative feedback complaint issue problem concern report'
+    },
+    {
+      id: 'complete-appointment' as const,
+      title: 'Complete Appointment',
+      description: 'Mark appointment as visited',
+      icon: CheckCircle,
+      borderColor: 'border-teal-600/20',
+      hoverBorderColor: 'hover:border-teal-600',
+      hoverBgColor: 'hover:bg-teal-50/50',
+      iconBgColor: 'bg-teal-100',
+      iconColor: 'text-teal-600',
+      hoverIconBgColor: 'group-hover:bg-teal-600',
+      hoverTitleColor: 'group-hover:text-teal-600',
+      searchTerms: 'complete appointment visited finish done mark attended'
     }
   ], []);
 

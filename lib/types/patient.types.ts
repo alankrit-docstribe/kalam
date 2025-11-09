@@ -190,9 +190,11 @@ export interface Appointment {
   // Define appointment structure as needed
   appointment_id?: string;
   appointment_date?: string;
+  appointment_code?: string;
   doctor_name?: string;
   department?: string;
   status?: string;
+  actions?: TaskAction[];
 }
 
 export interface AppointmentData {
@@ -244,6 +246,7 @@ export interface WorkflowStatus {
     label: string;
     description: string;
   };
+  child_statuses?: WorkflowStatus[]; // Sub-statuses for hierarchical statuses
 }
 
 export interface WorkflowConfig {
@@ -296,7 +299,7 @@ export interface Patient {
   escalation_status: string;
   escalation_level: string;
   phi: PatientPHI;
-  workflow_type: string | null;
+  workflow_code: string | null; // workflow_code to match with workflows from auth context
   workflow_status: string | null;
   workflow_sub_status: string | null;
   last_visit: LastVisit;
@@ -308,7 +311,7 @@ export interface Patient {
   bookmarked: boolean | null;
   agent_worked_status: string | null;
   follow_up_date: string | null;
-  workflows?: WorkflowConfig[]; // Array of workflow configurations from API
+  schedules?: Schedule[]; // Array of schedules for the patient
 }
 
 export interface PatientProfileResponse {
@@ -339,57 +342,58 @@ export interface ScheduleOccurrence {
   appointment?: {
     id: string;
     patient_id: string;
-    doctor_id: string;
+    doctor_id: string | null;
     status: string;
     appointment_date: string;
-    appointment_code: string;
-    notes: string;
-    rescheduled_from_appointment_id: string;
+    appointment_code: string | null;
+    notes: string | null;
+    rescheduled_from_appointment_id: string | null;
     reschedule_count: number;
-    completed_at: string;
-    completed_by_id: string;
-    cancelled_at: string;
-    cancelled_by_id: string;
-    cancellation_reason: string;
-    no_show_at: string;
-    marked_by_id: string;
+    completed_at: string | null;
+    completed_by_id: string | null;
+    cancelled_at: string | null;
+    cancelled_by_id: string | null;
+    cancellation_reason: string | null;
+    no_show_at: string | null;
+    marked_by_id: string | null;
     created_at: string;
     updated_at: string;
   };
-  notes: string;
+  notes: string | null;
   created_at: string;
   updated_at: string;
 }
 
 export interface Schedule {
-  id: string;
-  schedule_code: string;
-  schedule_name: string;
-  patient_id: string;
-  task_type_id: string;
-  workflow_id: string;
-  visit_action_id: string;
-  start_date: string;
-  start_time: string;
-  expected_end_date: string;
-  actual_end_date: string;
-  scheduling_type: "SIMPLE" | "WEEKLY" | "CUSTOM";
-  total_sessions: number;
-  completed_sessions: number;
-  cancelled_sessions: number;
-  skipped_sessions: number;
-  gap_days: number;
-  skip_days: string[];
-  weekly_pattern: string[];
+  schedule_id?: string;
+  id?: string;
+  schedule_code?: string;
+  schedule_name?: string;
+  patient_id?: string;
+  task_type_id?: string;
+  workflow_id?: string;
+  visit_action_id?: string;
+  start_date?: string;
+  start_time?: string;
+  expected_end_date?: string;
+  actual_end_date?: string;
+  scheduling_type?: "SIMPLE" | "WEEKLY" | "CUSTOM";
+  total_sessions?: number;
+  completed_sessions?: number;
+  cancelled_sessions?: number;
+  skipped_sessions?: number;
+  gap_days?: number;
+  skip_days?: string[];
+  weekly_pattern?: string[];
   number_of_weeks?: number;
-  status: "ACTIVE" | "COMPLETED" | "CANCELLED";
-  duration_minutes: number;
-  location: string;
-  notes: string;
-  created_by_id: string;
-  created_at: string;
-  updated_at: string;
-  occurrences: ScheduleOccurrence[];
+  status?: "ACTIVE" | "COMPLETED" | "CANCELLED";
+  duration_minutes?: number;
+  location?: string;
+  notes?: string;
+  created_by_id?: string;
+  created_at?: string;
+  updated_at?: string;
+  occurrences?: ScheduleOccurrence[];
 }
 
 export interface CreateScheduleRequest {

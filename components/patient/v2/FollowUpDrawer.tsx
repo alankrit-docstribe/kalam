@@ -60,41 +60,30 @@ export function FollowUpDrawer({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
 
-  // Map of parent status codes to their sub-reason prefixes
-  const subReasonPrefixMap: Record<string, string> = {
-    "couldnt_reach_patient": "crp_",
-    "needs_cost_help": "nch_",
-    "insurance_or_loan_pending": "ilp_",
-    "waiting_for_doctor_or_reports": "wdr_",
-    "declined": "declined_",
-  };
+  // Filter to get only active main call reasons (statuses without parent)
+  const callReasons = workflowStatuses.filter(status => status.is_active);
 
-  // Filter to get only main call reasons (first 12 statuses based on your data)
-  // Main reasons are those that don't have underscore prefixes matching sub-reason patterns
-  const callReasons = workflowStatuses.filter(status => {
-    if (!status.is_active) return false;
-
-    // Check if this is a sub-reason by looking for known prefixes
-    const isSubReason = Object.values(subReasonPrefixMap).some(prefix =>
-      status.status_code.startsWith(prefix)
-    );
-
-    return !isSubReason;
+  console.log('[FollowUpDrawer] Workflow statuses:', {
+    totalStatuses: workflowStatuses.length,
+    activeStatuses: callReasons.length,
+    statuses: callReasons.map(s => ({ code: s.status_code, name: s.status_name, hasChildren: !!s.child_statuses?.length }))
   });
 
-  // Get sub-reasons based on selected call reason
+  // Get sub-reasons (child_statuses) based on selected call reason
   const getSubReasons = (reasonCode: string) => {
     if (!reasonCode) return [];
 
-    // Get the prefix for this parent reason
-    const prefix = subReasonPrefixMap[reasonCode];
+    // Find the selected status and return its child_statuses
+    const selectedStatus = workflowStatuses.find(status => status.status_code === reasonCode);
+    const children = selectedStatus?.child_statuses?.filter(child => child.is_active) || [];
 
-    if (!prefix) return [];
+    console.log('[FollowUpDrawer] Sub-reasons for', reasonCode, ':', {
+      selectedStatus: selectedStatus?.status_name,
+      childCount: children.length,
+      children: children.map(c => ({ code: c.status_code, name: c.status_name }))
+    });
 
-    // Filter statuses that start with this prefix
-    return workflowStatuses.filter(status =>
-      status.is_active && status.status_code.startsWith(prefix)
-    );
+    return children;
   };
 
   const subReasons = getSubReasons(callReason);
@@ -166,9 +155,12 @@ export function FollowUpDrawer({
           hours = 0;
         }
 
-        // Create date with selected date and time
-        const dateTime = new Date(followUpDate);
-        dateTime.setHours(hours, minutes, 0, 0);
+        // Create date with selected date and time in local timezone
+        // Use the year, month, and day from the selected date to avoid timezone issues
+        const year = followUpDate.getFullYear();
+        const month = followUpDate.getMonth();
+        const day = followUpDate.getDate();
+        const dateTime = new Date(year, month, day, hours, minutes, 0, 0);
         followUpDateTime = dateTime.toISOString();
       }
 

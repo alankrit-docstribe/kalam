@@ -198,12 +198,11 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
       'userId (final)': userId
     });
 
-    // Get workflow_code from patient's workflows (use first workflow if multiple exist)
-    const workflowCode = patient.workflows?.[0]?.workflow_code || undefined;
+    // Get workflow_code from patient's workflow_type field
+    const workflowCode = patient.workflow_type || undefined;
     console.log('[PatientProfile] Workflow code for verification:', {
       workflowCode,
-      hasWorkflows: !!patient.workflows,
-      workflowCount: patient.workflows?.length
+      fromWorkflowType: patient.workflow_type
     });
 
     return (

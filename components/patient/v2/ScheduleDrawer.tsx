@@ -190,7 +190,7 @@ export function ScheduleDrawer({
             task_id: visitActionId,
             task_name: taskTitle,
             action: "booking",
-            entity_type: "task_item",
+            entity_type: "patient",
             location: actionType || taskTitle,
             appointment_data:
               appointmentTaskIds.length > 0

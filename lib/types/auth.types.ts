@@ -78,6 +78,7 @@ export interface WorkflowStatus {
     label?: string;
     description?: string;
   };
+  child_statuses?: WorkflowStatus[]; // Sub-statuses for hierarchical statuses
 }
 
 export interface WorkflowTaskType {

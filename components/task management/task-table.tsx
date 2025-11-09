@@ -10,8 +10,8 @@ interface TaskTableProps {
         status: "Not Worked" | "Worked" | "Completed"
         taskCount: number
         name: string
-        age: number
-        gender: "Male" | "Female"
+        age: string
+        gender: string
         patientId: string
         phone?: string
         specialty: string

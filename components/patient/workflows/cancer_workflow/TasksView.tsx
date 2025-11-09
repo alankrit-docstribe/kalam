@@ -8,6 +8,13 @@ import {
   ClipboardList,
   Trash2,
   Pencil,
+  Calendar,
+  Clock,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  Circle,
+  XCircle,
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +34,9 @@ import { FollowUpDrawer } from "@/components/patient/v2/FollowUpDrawer";
 import { DeleteDrawer } from "@/components/patient/v2/DeleteDrawer";
 import { RescheduleDrawer } from "@/components/patient/v2/RescheduleDrawer";
 import { CancelDrawer } from "@/components/patient/v2/CancelDrawer";
-import type { Patient, TaskAction } from "@/lib/types/patient.types";
+import { CompleteAppointmentDrawer } from "@/components/patient/v2/CompleteAppointmentDrawer";
+import type { Patient, TaskAction, Schedule, ScheduleOccurrence } from "@/lib/types/patient.types";
+import { useAuth } from "@/lib/context/auth-context";
 
 interface TasksViewProps {
   patient: Patient;
@@ -49,9 +58,7 @@ interface TaskCategory {
   name: string;
   count: number;
   frequency: string;
-  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   icon: LucideIcon;
-
   iconBgColor: string;
   borderColor: string;
   tasks: Task[];
@@ -89,7 +96,6 @@ interface ActionTypeGroup {
 function mapActionTypeToCategory(actionType: string): {
   categoryId: string;
   categoryName: string;
-  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   icon: LucideIcon;
   iconBgColor: string;
   borderColor: string;
@@ -150,6 +156,7 @@ function mapActionTypeToCategory(actionType: string): {
 }
 
 export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
+  const { user } = useAuth();
   const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
   const [billDrawerOpen, setBillDrawerOpen] = useState(false);
   const [declinedDrawerOpen, setDeclinedDrawerOpen] = useState(false);
@@ -159,6 +166,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [deleteDrawerOpen, setDeleteDrawerOpen] = useState(false);
   const [rescheduleDrawerOpen, setRescheduleDrawerOpen] = useState(false);
   const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
+  const [completeAppointmentDrawerOpen, setCompleteAppointmentDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<{
     title: string;
@@ -175,6 +183,49 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     Map<string, string>
   >(new Map());
   const [editingTaskTitle, setEditingTaskTitle] = useState("");
+  // Track selected occurrence for each task
+  const [selectedOccurrences, setSelectedOccurrences] = useState<
+    Map<string, string>
+  >(new Map());
+  // Track expanded state for schedule sessions
+  const [expandedSchedules, setExpandedSchedules] = useState<
+    Map<string, boolean>
+  >(new Map());
+
+  // Get workflow statuses from auth context based on patient's workflow_code
+  const workflowStatuses = useMemo(() => {
+    if (!patient.workflow_code || !user?.workflows) {
+      console.log('[CancerWorkflow TasksView] Missing workflow_code or user workflows:', {
+        workflow_code: patient.workflow_code,
+        hasUserWorkflows: !!user?.workflows,
+        workflowsCount: user?.workflows?.length
+      });
+      return [];
+    }
+
+    // Find the matching workflow by workflow_code and entity_type
+    const matchedWorkflow = user.workflows.find(
+      (workflow) =>
+        workflow.workflow_code === patient.workflow_code &&
+        workflow.workflow_entity_type?.toLowerCase() === "patient"
+    );
+
+    console.log('[CancerWorkflow TasksView] Workflow matching result:', {
+      patient_workflow_code: patient.workflow_code,
+      matchedWorkflow: matchedWorkflow?.workflow_name,
+      statusesCount: matchedWorkflow?.statuses?.length,
+      allWorkflows: user.workflows.map(w => ({ code: w.workflow_code, entity: w.workflow_entity_type }))
+    });
+
+    return matchedWorkflow?.statuses || [];
+  }, [patient.workflow_code, user?.workflows]);
+
+  // Helper function to find schedule for a task
+  const findScheduleForTask = (taskTitle: string): Schedule | undefined => {
+    return patient.schedules?.find(
+      (schedule) => schedule.schedule_name === taskTitle
+    );
+  };
 
   // Transform patient task_actions into time-based categories
   const timeBasedCategories = useMemo((): TimeBasedCategory[] => {
@@ -380,23 +431,28 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
       | "follow-up"
       | "reschedule"
       | "cancel"
+      | "complete-appointment"
   ) => {
     setTaskActionDrawerOpen(false);
-    if (action === "schedule") {
-      setScheduleDrawerOpen(true);
-    } else if (action === "bill") {
-      setBillDrawerOpen(true);
-    } else if (action === "declined") {
-      setDeclinedDrawerOpen(true);
-    } else if (action === "negative-feedback") {
-      setNegativeFeedbackDrawerOpen(true);
-    } else if (action === "follow-up") {
-      setFollowUpDrawerOpen(true);
-    } else if (action === "reschedule") {
-      setRescheduleDrawerOpen(true);
-    } else if (action === "cancel") {
-      setCancelDrawerOpen(true);
-    }
+    setTimeout(() => {
+      if (action === "schedule") {
+        setScheduleDrawerOpen(true);
+      } else if (action === "bill") {
+        setBillDrawerOpen(true);
+      } else if (action === "declined") {
+        setDeclinedDrawerOpen(true);
+      } else if (action === "negative-feedback") {
+        setNegativeFeedbackDrawerOpen(true);
+      } else if (action === "follow-up") {
+        setFollowUpDrawerOpen(true);
+      } else if (action === "reschedule") {
+        setRescheduleDrawerOpen(true);
+      } else if (action === "cancel") {
+        setCancelDrawerOpen(true);
+      } else if (action === "complete-appointment") {
+        setCompleteAppointmentDrawerOpen(true);
+      }
+    }, 150);
   };
 
   const handleBackToActionSelect = () => {
@@ -408,6 +464,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     setFollowUpDrawerOpen(false);
     setRescheduleDrawerOpen(false);
     setCancelDrawerOpen(false);
+    setCompleteAppointmentDrawerOpen(false);
     // Reopen action selection drawer
     setTaskActionDrawerOpen(true);
   };
@@ -695,6 +752,311 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                         </span>
                                                       </div>
                                                     )}
+                                                    {(() => {
+                                                      const schedule =
+                                                        findScheduleForTask(
+                                                          task.title
+                                                        );
+                                                      if (
+                                                        schedule?.occurrences &&
+                                                        schedule.occurrences
+                                                          .length > 0
+                                                      ) {
+                                                        const isExpanded =
+                                                          expandedSchedules.get(
+                                                            task.id
+                                                          ) || false;
+                                                        const selectedOccurrenceId =
+                                                          selectedOccurrences.get(
+                                                            task.id
+                                                          );
+                                                        const selectedOccurrence =
+                                                          schedule.occurrences.find(
+                                                            (occ) =>
+                                                              occ.id ===
+                                                              selectedOccurrenceId
+                                                          );
+
+                                                        return (
+                                                          <div className="mt-3 ml-8">
+                                                            {/* Header with progress bar */}
+                                                            <div className="mb-2">
+                                                              <div className="flex items-center justify-between mb-1.5">
+                                                                <span className="text-[10px] font-semibold text-slate-700 uppercase tracking-wide">
+                                                                  Schedule
+                                                                  Sessions
+                                                                </span>
+                                                                <div className="flex items-center gap-1.5">
+                                                                  <span className="text-[10px] font-medium text-slate-600">
+                                                                    {schedule.completed_sessions ||
+                                                                      0}
+                                                                    /
+                                                                    {schedule.total_sessions ||
+                                                                      0}
+                                                                  </span>
+                                                                  <div className="w-16 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                                                    <div
+                                                                      className="h-full bg-gradient-to-r from-blue-500 to-cyan-500 transition-all duration-300"
+                                                                      style={{
+                                                                        width: `${
+                                                                          ((schedule.completed_sessions ||
+                                                                            0) /
+                                                                            (schedule.total_sessions ||
+                                                                              1)) *
+                                                                          100
+                                                                        }%`,
+                                                                      }}
+                                                                    />
+                                                                  </div>
+                                                                </div>
+                                                              </div>
+                                                            </div>
+
+                                                            {/* Collapsible Sessions */}
+                                                            <div className="rounded-lg border border-slate-200 bg-gradient-to-br from-white to-slate-50 overflow-hidden shadow-sm">
+                                                              <button
+                                                                onClick={(
+                                                                  e
+                                                                ) => {
+                                                                  e.stopPropagation();
+                                                                  setExpandedSchedules(
+                                                                    (prev) => {
+                                                                      const next =
+                                                                        new Map(
+                                                                          prev
+                                                                        );
+                                                                      next.set(
+                                                                        task.id,
+                                                                        !isExpanded
+                                                                      );
+                                                                      return next;
+                                                                    }
+                                                                  );
+                                                                }}
+                                                                className="w-full px-3 py-2 flex items-center justify-between hover:bg-slate-100/50 transition-colors"
+                                                              >
+                                                                <div className="flex items-center gap-2">
+                                                                  <div className="w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center shadow-sm">
+                                                                    <Calendar className="w-3.5 h-3.5 text-white" />
+                                                                  </div>
+                                                                  <div className="text-left">
+                                                                    <div className="text-[11px] font-semibold text-slate-900">
+                                                                      {selectedOccurrence
+                                                                        ? `Session ${selectedOccurrence.session_number}`
+                                                                        : "Select Session"}
+                                                                    </div>
+                                                                    {selectedOccurrence && (
+                                                                      <div className="text-[10px] text-slate-500">
+                                                                        {new Date(
+                                                                          selectedOccurrence.scheduled_date
+                                                                        ).toLocaleDateString(
+                                                                          "en-US",
+                                                                          {
+                                                                            month:
+                                                                              "short",
+                                                                            day: "numeric",
+                                                                            year: "numeric",
+                                                                          }
+                                                                        )}{" "}
+                                                                        •{" "}
+                                                                        {
+                                                                          selectedOccurrence.scheduled_time
+                                                                        }
+                                                                      </div>
+                                                                    )}
+                                                                  </div>
+                                                                </div>
+                                                                <div className="flex items-center gap-2">
+                                                                  <Badge
+                                                                    className={`text-[9px] px-1.5 py-0 h-4 ${
+                                                                      !selectedOccurrence
+                                                                        ? "bg-slate-100 text-slate-600"
+                                                                        : ""
+                                                                    }`}
+                                                                  >
+                                                                    {schedule
+                                                                      .occurrences
+                                                                      .length}{" "}
+                                                                    {schedule
+                                                                      .occurrences
+                                                                      .length ===
+                                                                    1
+                                                                      ? "session"
+                                                                      : "sessions"}
+                                                                  </Badge>
+                                                                  {isExpanded ? (
+                                                                    <ChevronUp className="w-4 h-4 text-slate-400" />
+                                                                  ) : (
+                                                                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                                                                  )}
+                                                                </div>
+                                                              </button>
+
+                                                              {/* Sessions List */}
+                                                              {isExpanded && (
+                                                                <div className="border-t border-slate-200 bg-white/50">
+                                                                  <div className="max-h-48 overflow-y-auto">
+                                                                    {schedule.occurrences.map(
+                                                                      (
+                                                                        occurrence,
+                                                                        index
+                                                                      ) => {
+                                                                        const isSelected =
+                                                                          occurrence.id ===
+                                                                          selectedOccurrenceId;
+                                                                        const status =
+                                                                          occurrence.status.toLowerCase();
+
+                                                                        const statusConfig =
+                                                                          {
+                                                                            scheduled:
+                                                                              {
+                                                                                icon: Circle,
+                                                                                color:
+                                                                                  "text-cyan-600",
+                                                                                bg: "bg-cyan-50",
+                                                                                border:
+                                                                                  "border-cyan-200",
+                                                                              },
+                                                                            completed:
+                                                                              {
+                                                                                icon: CheckCircle2,
+                                                                                color:
+                                                                                  "text-blue-600",
+                                                                                bg: "bg-blue-50",
+                                                                                border:
+                                                                                  "border-blue-200",
+                                                                              },
+                                                                            cancelled:
+                                                                              {
+                                                                                icon: XCircle,
+                                                                                color:
+                                                                                  "text-red-600",
+                                                                                bg: "bg-red-50",
+                                                                                border:
+                                                                                  "border-red-200",
+                                                                              },
+                                                                          }[
+                                                                            status
+                                                                          ] || {
+                                                                            icon: Circle,
+                                                                            color:
+                                                                              "text-slate-600",
+                                                                            bg: "bg-slate-50",
+                                                                            border:
+                                                                              "border-slate-200",
+                                                                          };
+
+                                                                        const StatusIcon =
+                                                                          statusConfig.icon;
+
+                                                                        return (
+                                                                          <button
+                                                                            key={
+                                                                              occurrence.id
+                                                                            }
+                                                                            onClick={(
+                                                                              e
+                                                                            ) => {
+                                                                              e.stopPropagation();
+                                                                              setSelectedOccurrences(
+                                                                                (
+                                                                                  prev
+                                                                                ) => {
+                                                                                  const next =
+                                                                                    new Map(
+                                                                                      prev
+                                                                                    );
+                                                                                  if (
+                                                                                    isSelected
+                                                                                  ) {
+                                                                                    next.delete(
+                                                                                      task.id
+                                                                                    );
+                                                                                  } else {
+                                                                                    next.set(
+                                                                                      task.id,
+                                                                                      occurrence.id
+                                                                                    );
+                                                                                  }
+                                                                                  return next;
+                                                                                }
+                                                                              );
+                                                                            }}
+                                                                            className={`w-full px-3 py-2.5 flex items-start gap-2.5 hover:bg-slate-50 transition-all ${
+                                                                              index !==
+                                                                              schedule
+                                                                                .occurrences
+                                                                                .length -
+                                                                                1
+                                                                                ? "border-b border-slate-100"
+                                                                                : ""
+                                                                            } ${
+                                                                              isSelected
+                                                                                ? "bg-blue-50/50 border-l-2 border-l-blue-500"
+                                                                                : ""
+                                                                            }`}
+                                                                          >
+                                                                            <div
+                                                                              className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center ${statusConfig.bg} ${statusConfig.border} border`}
+                                                                            >
+                                                                              <StatusIcon
+                                                                                className={`w-3 h-3 ${statusConfig.color}`}
+                                                                              />
+                                                                            </div>
+                                                                            <div className="flex-1 min-w-0 text-left">
+                                                                              <div className="flex items-center justify-between gap-2 mb-0.5">
+                                                                                <span className="text-[11px] font-semibold text-slate-900">
+                                                                                  Session{" "}
+                                                                                  {
+                                                                                    occurrence.session_number
+                                                                                  }
+                                                                                </span>
+                                                                                <Badge
+                                                                                  className={`text-[9px] px-1.5 py-0 h-4 ${statusConfig.bg} ${statusConfig.color} border ${statusConfig.border}`}
+                                                                                >
+                                                                                  {occurrence.status.toLowerCase()}
+                                                                                </Badge>
+                                                                              </div>
+                                                                              <div className="flex items-center gap-3 text-[10px] text-slate-600">
+                                                                                <div className="flex items-center gap-1">
+                                                                                  <Calendar className="w-3 h-3" />
+                                                                                  <span>
+                                                                                    {new Date(
+                                                                                      occurrence.scheduled_date
+                                                                                    ).toLocaleDateString(
+                                                                                      "en-US",
+                                                                                      {
+                                                                                        month:
+                                                                                          "short",
+                                                                                        day: "numeric",
+                                                                                      }
+                                                                                    )}
+                                                                                  </span>
+                                                                                </div>
+                                                                                <div className="flex items-center gap-1">
+                                                                                  <Clock className="w-3 h-3" />
+                                                                                  <span>
+                                                                                    {
+                                                                                      occurrence.scheduled_time
+                                                                                    }
+                                                                                  </span>
+                                                                                </div>
+                                                                              </div>
+                                                                            </div>
+                                                                          </button>
+                                                                        );
+                                                                      }
+                                                                    )}
+                                                                  </div>
+                                                                </div>
+                                                              )}
+                                                            </div>
+                                                          </div>
+                                                        );
+                                                      }
+                                                      return null;
+                                                    })()}
                                                   </div>
                                                   <div className="flex items-center gap-2">
                                                     {getStatusBadge(
@@ -830,7 +1192,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
           onClose={() => setFollowUpDrawerOpen(false)}
           taskTitle={selectedTask?.title || ""}
           onBack={handleBackToActionSelect}
-          workflowStatuses={patient.workflows?.[0]?.statuses || []}
+          workflowStatuses={workflowStatuses}
           patientId={patient.patient_id}
           taskId={selectedTask?.actionId}
           taskName={selectedTask?.title}
@@ -866,6 +1228,17 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
           onBack={handleBackToActionSelect}
           appointments={patient.appointments || []}
           onCancelled={onPatientUpdate}
+        />
+
+        {/* Complete Appointment Drawer */}
+        <CompleteAppointmentDrawer
+          open={completeAppointmentDrawerOpen}
+          onClose={() => setCompleteAppointmentDrawerOpen(false)}
+          taskTitle={selectedTask?.title || ""}
+          onBack={handleBackToActionSelect}
+          appointments={patient.appointments || []}
+          patientId={patient.patient_id}
+          onCompleted={onPatientUpdate}
         />
       </>
   );

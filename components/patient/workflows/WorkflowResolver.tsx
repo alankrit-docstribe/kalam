@@ -51,7 +51,7 @@ export function WorkflowResolver({ patient, onPatientUpdate }: WorkflowResolverP
     // Smart detection: checks workflow_type, clinical data, diagnosis, department
     const detectedWorkflow = detectWorkflowType(patient);
 
-    console.log("Patient workflow_type:", patient.workflow_type);
+    console.log("Patient workflow_type:", patient.workflow_code);
     console.log("Detected workflow:", detectedWorkflow);
     console.log("Patient diagnosis:", patient.clinical_summary?.patient_profile?.primary_diagnosis);
     console.log("Patient department:", patient.clinical_summary?.patient_profile?.department);

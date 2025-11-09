@@ -95,8 +95,8 @@ export default function Page() {
         clearResults()
     }
 
-    // Use the first available workflow as default, or "OPD" as fallback
-    const defaultWorkflow = availableWorkflows[0]?.code.toLowerCase() || "opd"
+    // Default to cancer workflow on initial load
+    const defaultWorkflow = "cancer"
     const [departmentType, setDepartmentType] = useState<string>(() => {
         if (typeof window !== "undefined") {
             const saved = localStorage.getItem("taskManagement.departmentType")
@@ -123,6 +123,9 @@ export default function Page() {
         }
         return ""
     })
+
+    // Track if initial defaults have been set to prevent premature API calls
+    const [defaultsInitialized, setDefaultsInitialized] = useState(false)
 
     // Buckets (cached in IndexedDB) - now stored per workflow type
     const [workflowBuckets, setWorkflowBuckets] = useState<Record<string, Bucket[]>>({
@@ -222,6 +225,7 @@ export default function Page() {
             gender: gender,
             patientId,
             phone,
+            clientUhid: (item["client_uhid"] as string) || undefined,
             specialty,
             diseaseCohort,
             patientTrajectory: "-",
@@ -235,6 +239,12 @@ export default function Page() {
         let ignore = false
         async function load() {
             try {
+                // Wait for defaults to be initialized before making API calls
+                if (!defaultsInitialized) {
+                    console.log("⏳ [API] Waiting for defaults to be initialized...")
+                    return
+                }
+
                 setLoading(true)
                 setError("")
 
@@ -260,12 +270,9 @@ export default function Page() {
                     const bucket = currentBuckets.find(b => b.id === activeStatusTab)
                     bucketParam = bucket?.bucket_code || bucket?.name || ""
                 } else {
-                    // For CANCER/IPD: activeStatusTab is already a status_code (e.g., "FOLLOWUP_TODAY")
+                    // For CANCER/IPD: activeStatusTab is already a status_code (e.g., "NEW", "FRESH")
                     bucketParam = activeStatusTab || ""
                 }
-
-                // Determine view mode based on the tab
-                const viewMode = tab === "patient" ? "patient" : "task"
 
                 // Only make API call if we have both workflow and bucket
                 if (!workflowParam || !bucketParam) {
@@ -292,8 +299,18 @@ export default function Page() {
                     }
                 }
 
+                // For cancer workflow, require both task type and bucket
+                if (workflowKey === "cancer" && !actionTypeParam) {
+                    console.log("⚠️ [API] Skipping API call - cancer workflow requires task type")
+                    if (!ignore) {
+                        setPatients([])
+                        setLoading(false)
+                    }
+                    return
+                }
+
                 // Build the API URL with dynamic parameters
-                let url = `/api/patients?workflow=${workflowParam}&bucket=${bucketParam}&view_mode=${viewMode}&page=${currentPage}&page_size=${pageSize}`
+                let url = `/api/patients?workflow=${workflowParam}&bucket=${bucketParam}&view_mode=task&page=${currentPage}&page_size=${pageSize}`
                 if (actionTypeParam) {
                     url += `&action_type=${actionTypeParam}`
                 }
@@ -303,9 +320,9 @@ export default function Page() {
                 console.log("  Workflow:", workflowParam)
                 console.log("  Bucket:", bucketParam)
                 console.log("  Task Type:", actionTypeParam || "(all)")
-                console.log("  View Mode:", viewMode)
                 console.log("  Full URL:", url)
                 console.log("=".repeat(80))
+
                 const resp: unknown = await apiClient.get(url, {
                     headers: {
                         Accept: "application/json",
@@ -347,7 +364,7 @@ export default function Page() {
                     setPatients(items.map((it, idx) => mapPatientToTask(it as Record<string, unknown>, idx)))
                 }
             } catch (e: unknown) {
-                console.error("Failed to load patients:", e)
+                console.error("❌ [API ERROR] Failed to load patients:", e)
                 const message = e instanceof Error ? e.message : String(e)
                 if (!ignore) setError(message || "Failed to load patients")
             } finally {
@@ -356,7 +373,7 @@ export default function Page() {
         }
         load()
         return () => { ignore = true }
-    }, [departmentType, activeStatusTab, activeTaskCategory, tab, currentPage, pageSize, workflowBuckets, user?.workflows])
+    }, [departmentType, activeStatusTab, activeTaskCategory, currentPage, pageSize, workflowBuckets, user?.workflows, defaultsInitialized])
 
     // Load workflow buckets from IndexedDB (or API if empty) once on mount
     // Note: Buckets are automatically refreshed from API on every login via auth context,
@@ -450,7 +467,11 @@ export default function Page() {
         const workflowKey = departmentType.toLowerCase()
         console.log("🔷 [SET DEFAULTS] Workflow key:", workflowKey)
 
-        if (workflowKey === "opd") return // OPD handled by bucket loading
+        if (workflowKey === "opd") {
+            // OPD handled by bucket loading - mark as initialized
+            setDefaultsInitialized(true)
+            return
+        }
 
         const workflows = user?.workflows || []
         console.log("🔷 [SET DEFAULTS] All workflows:", workflows)
@@ -469,30 +490,82 @@ export default function Page() {
 
         if (!workflow) {
             console.warn("🔷 [SET DEFAULTS] No workflow found for", workflowKey)
+            setDefaultsInitialized(true) // Still mark as initialized to prevent hanging
             return
         }
 
+        const currentBuckets = workflowBuckets[workflowKey] || []
+        console.log("🔷 [SET DEFAULTS] Current buckets for", workflowKey, ":",
+            currentBuckets.map(b => ({ name: b.name, bucket_code: b.bucket_code, id: b.id })))
+
+        // Wait until buckets are loaded
+        if (currentBuckets.length === 0) {
+            console.log("🔷 [SET DEFAULTS] Waiting for buckets to load...")
+            return
+        }
+
+        let defaultsSet = false
+
         // Set default task category (task type) if none selected
         if (!activeTaskCategory && workflow.task_types && workflow.task_types.length > 0) {
-            const firstTaskType = workflow.task_types.find(tt => tt.is_active)
-            console.log("🔷 [SET DEFAULTS] Setting activeTaskCategory to:", firstTaskType?.id)
-            if (firstTaskType) {
-                setActiveTaskCategory(firstTaskType.id)
+            // For cancer workflow, default to "Chemotherapy" task type
+            let defaultTaskType = workflow.task_types.find(tt => tt.is_active)
+            if (workflowKey === "cancer") {
+                const chemoTaskType = workflow.task_types.find(tt =>
+                    tt.is_active && (
+                        tt.name?.toLowerCase().includes("chemo") ||
+                        tt.code?.toLowerCase().includes("chemo") ||
+                        tt.name?.toLowerCase() === "chemotherapy"
+                    )
+                )
+                if (chemoTaskType) {
+                    defaultTaskType = chemoTaskType
+                    console.log("🔷 [SET DEFAULTS] Found Chemotherapy task type:", chemoTaskType.name)
+                } else {
+                    console.log("🔷 [SET DEFAULTS] Chemotherapy task type not found, available task types:",
+                        workflow.task_types.map(tt => ({ name: tt.name, code: tt.code, active: tt.is_active })))
+                }
+            }
+            console.log("🔷 [SET DEFAULTS] Setting activeTaskCategory to:", defaultTaskType?.id, defaultTaskType?.name)
+            if (defaultTaskType) {
+                setActiveTaskCategory(defaultTaskType.id)
+                defaultsSet = true
             }
         } else {
             console.log("🔷 [SET DEFAULTS] activeTaskCategory already set or no task_types:", activeTaskCategory)
         }
 
         // Set default status (bucket) if none selected
-        const currentBuckets = workflowBuckets[workflowKey] || []
-        console.log("🔷 [SET DEFAULTS] Current buckets for", workflowKey, ":", currentBuckets)
         if (!activeStatusTab && currentBuckets.length > 0) {
-            const firstBucket = currentBuckets[0]
-            const bucketValue = firstBucket.bucket_code || firstBucket.name
-            console.log("🔷 [SET DEFAULTS] Setting activeStatusTab to:", bucketValue)
+            // For cancer workflow, default to "NEW" or "FRESH" bucket
+            let defaultBucket = currentBuckets[0]
+            if (workflowKey === "cancer") {
+                // Try to find NEW bucket first, then FRESH as fallback
+                const newBucket = currentBuckets.find(b =>
+                    b.bucket_code?.toUpperCase() === "NEW" ||
+                    b.name?.toUpperCase() === "NEW" ||
+                    b.bucket_code?.toUpperCase() === "FRESH" ||
+                    b.name?.toUpperCase() === "FRESH"
+                )
+                if (newBucket) {
+                    defaultBucket = newBucket
+                    console.log("🔷 [SET DEFAULTS] Found NEW/FRESH bucket:", defaultBucket.name, defaultBucket.bucket_code)
+                } else {
+                    console.log("🔷 [SET DEFAULTS] NEW/FRESH bucket not found, using first bucket")
+                }
+            }
+            const bucketValue = defaultBucket.bucket_code || defaultBucket.name
+            console.log("🔷 [SET DEFAULTS] Setting activeStatusTab to:", bucketValue, "from bucket:", defaultBucket.name)
             setActiveStatusTab(bucketValue)
+            defaultsSet = true
         } else {
             console.log("🔷 [SET DEFAULTS] activeStatusTab already set or no buckets:", activeStatusTab)
+        }
+
+        // Mark defaults as initialized only after both defaults are set or confirmed
+        if (defaultsSet || (activeTaskCategory && activeStatusTab)) {
+            console.log("🔷 [SET DEFAULTS] ✅ Defaults fully initialized, marking ready for API calls")
+            setDefaultsInitialized(true)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [departmentType, user?.workflows, workflowBuckets])
@@ -782,87 +855,25 @@ export default function Page() {
                         {/* Search Popup */}
                         {
                             searchOpen && (
-                                <div className="mt-2 relative" ref={searchRef}>
-                                    <div className="relative">
-                                        <input
-                                            type="text"
-                                            placeholder="Search patients by name, phone, or UHID..."
-                                            value={searchQuery}
-                                            onChange={(e) => setSearchQuery(e.target.value)}
-                                            autoFocus
-                                            className="w-full h-11 pl-12 pr-10 rounded-lg bg-white border border-gray-300 text-sm sm:text-base text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                                        />
-                                        <svg
-                                            className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-500"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2"
-                                        >
-                                            <circle cx="11" cy="11" r="8" />
-                                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                                        </svg>
-                                        {searchLoading && (
-                                            <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 animate-spin text-gray-500" />
-                                        )}
-                                    </div>
-
-                                    {/* Search Results */}
-                                    {searchQuery.length >= 2 && (
-                                        <div className="mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-96 overflow-y-auto">
-                                            {searchLoading && (
-                                                <div className="p-4 text-center text-gray-500">
-                                                    <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
-                                                    <p className="text-sm">Searching...</p>
-                                                </div>
-                                            )}
-
-                                            {!searchLoading && searchResults.length === 0 && (
-                                                <div className="p-4 text-center text-gray-500">
-                                                    <p className="text-sm">No patients found for &quot;{searchQuery}&quot;</p>
-                                                </div>
-                                            )}
-
-                                            {!searchLoading && searchResults.length > 0 && (
-                                                <div>
-                                                    {searchResults.map((patient) => (
-                                                        <button
-                                                            key={patient.patient_id}
-                                                            onClick={() => handlePatientClick(patient.patient_id)}
-                                                            className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-b-0"
-                                                        >
-                                                            <div className="flex justify-between items-start">
-                                                                <div className="flex-1">
-                                                                    <p className="font-semibold text-gray-900">
-                                                                        {patient.phi.name || "Unknown"}
-                                                                    </p>
-                                                                    <p className="text-xs text-gray-500 mt-1">
-                                                                        UHID: {patient.uhid}
-                                                                    </p>
-                                                                    <p className="text-xs text-gray-500">
-                                                                        Phone: {patient.phi.mobile || "N/A"}
-                                                                    </p>
-                                                                </div>
-                                                                <div className="text-right ml-2">
-                                                                    {patient.is_verified && (
-                                                                        <span className="text-xs text-green-600 font-medium">✓ Verified</span>
-                                                                    )}
-                                                                    {patient.workflow_code && (
-                                                                        <p className="text-xs text-gray-500 mt-1 uppercase">
-                                                                            {patient.workflow_code.replace(/_/g, " ")}
-                                                                        </p>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </button>
-                                                    ))}
-                                                    <div className="px-4 py-2 text-xs text-center text-gray-500 border-t border-gray-200">
-                                                        Showing {searchResults.length} result{searchResults.length !== 1 ? "s" : ""}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
+                                <div className="mt-2 relative">
+                                    <input
+                                        type="text"
+                                        placeholder="Search patients, tasks..."
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        autoFocus
+                                        className="w-full h-11 pl-12 pr-3 rounded-lg bg-white border border-gray-300 text-sm sm:text-base text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                    />
+                                    <svg
+                                        className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-500"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <circle cx="11" cy="11" r="8" />
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                                    </svg>
                                 </div>
                             )
                         }

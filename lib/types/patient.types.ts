@@ -295,6 +295,9 @@ export interface PatientSearchParams {
   q: string; // Search query
   page?: number;
   page_size?: number;
+  workflow?: string; // Filter by workflow (opd, ipd, cancer_workflow)
+  bucket?: string; // Filter by bucket/status code
+  action_type?: string; // Filter by task/action type
 }
 
 export interface PatientSearchResult {

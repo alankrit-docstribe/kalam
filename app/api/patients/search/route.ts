@@ -27,6 +27,9 @@ export async function GET(request: Request) {
     const query = searchParams.get("q");
     const page = searchParams.get("page") || "1";
     const pageSize = searchParams.get("page_size") || "20";
+    const workflow = searchParams.get("workflow");
+    const bucket = searchParams.get("bucket");
+    const actionType = searchParams.get("action_type");
 
     if (!query) {
       return NextResponse.json(
@@ -35,8 +38,20 @@ export async function GET(request: Request) {
       );
     }
 
+    // Build query params
+    const queryParams = new URLSearchParams({
+      q: query,
+      page,
+      page_size: pageSize,
+    });
+
+    // Add optional filters
+    if (workflow) queryParams.set("workflow", workflow);
+    if (bucket) queryParams.set("bucket", bucket);
+    if (actionType) queryParams.set("action_type", actionType);
+
     // Build backend URL with query params
-    const backendUrl = `${apiUrl}/patients/search?q=${encodeURIComponent(query)}&page=${page}&page_size=${pageSize}`;
+    const backendUrl = `${apiUrl}/patients/search?${queryParams.toString()}`;
 
     console.log("[Patient Search API] Fetching from:", backendUrl);
 

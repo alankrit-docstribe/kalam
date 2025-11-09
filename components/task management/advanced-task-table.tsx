@@ -66,7 +66,6 @@ const DEFAULT_COLUMNS: ColumnDef[] = [
   { id: "age", label: "Age/Gender", width: 110, visible: true, sortable: true },
   { id: "riskLevel", label: "Risk", width: 110, visible: true, sortable: true, filterable: true },
   { id: "status", label: "Status", width: 110, visible: true, sortable: true, filterable: true },
-  { id: "taskCount", label: "Tasks", width: 80, visible: true, sortable: true },
   { id: "specialty", label: "Specialty", width: 140, visible: true, sortable: true, filterable: true },
   { id: "diseaseCohort", label: "Disease Cohort", width: 160, visible: false, sortable: true, filterable: true },
   { id: "patientTrajectory", label: "Trajectory", width: 120, visible: false, sortable: true, filterable: true },

@@ -37,6 +37,7 @@ export type TaskData = {
   gender: "Male" | "Female"
   patientId: string
   phone?: string
+  clientUhid?: string
   specialty: string
   diseaseCohort: string
   patientTrajectory: string
@@ -60,6 +61,7 @@ type ColumnDef = {
 const DEFAULT_COLUMNS: ColumnDef[] = [
   { id: "name", label: "Patient Name", width: 200, visible: true, sortable: true, filterable: true },
   { id: "patientId", label: "ID", width: 100, visible: true, sortable: true, filterable: true },
+  { id: "clientUhid", label: "Client UHID", width: 130, visible: true, sortable: true, filterable: true },
   { id: "phone", label: "Phone", width: 130, visible: true, sortable: false, filterable: true },
   { id: "age", label: "Age/Gender", width: 110, visible: true, sortable: true },
   { id: "riskLevel", label: "Risk", width: 110, visible: true, sortable: true, filterable: true },
@@ -506,6 +508,11 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                     {column.id === "patientId" && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded bg-primary/10 text-primary font-mono font-medium">
                         {task.id}
+                      </span>
+                    )}
+                    {column.id === "clientUhid" && (
+                      <span className="font-mono text-muted-foreground">
+                        {task.clientUhid || "NA"}
                       </span>
                     )}
                     {column.id === "name" && (

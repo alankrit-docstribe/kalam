@@ -1,11 +1,11 @@
 "use client"
 
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useEffect, useMemo, useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useAuthStore } from "@/stores/authStore"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
 // import FilterChips from "../../../components/task management/filter-chips"
 import TaskCard from "../../../components/task management/task-card"
 import AdvancedTaskTable from "../../../components/task management/advanced-task-table"
@@ -17,6 +17,8 @@ import { apiClient } from "@/lib/utils/api-client"
 import { getBucketsFromDB, saveBucketsToDB } from "@/lib/utils/buckets-db"
 import { useAvailableWorkflows } from "@/lib/hooks/use-available-workflows"
 import { useAuth } from "@/lib/context/auth-context"
+import { usePatientSearch } from "@/hook/usePatientSearch"
+import { useRouter } from "next/navigation"
 
 // Buckets API types (partial, only what we need)
 type WorkflowType = "OPD" | "IPD" | "CANCER" | "opd" | "ipd" | "cancer_workflow"
@@ -53,9 +55,48 @@ export default function Page() {
     })
     const [searchOpen, setSearchOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
+    const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
+    const searchRef = useRef<HTMLDivElement>(null)
+    const router = useRouter()
+    const { results: searchResults, loading: searchLoading, search: searchPatients, clearResults } = usePatientSearch()
 
-    // Use the first available workflow as default, or "OPD" as fallback
-    const defaultWorkflow = availableWorkflows[0]?.code.toLowerCase() || "opd"
+    // Debounce search query
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearchQuery(searchQuery)
+        }, 300)
+        return () => clearTimeout(timer)
+    }, [searchQuery])
+
+    // Trigger search when debounced query changes
+    useEffect(() => {
+        if (debouncedSearchQuery.trim().length >= 2) {
+            searchPatients({ q: debouncedSearchQuery, page: 1, page_size: 10 })
+        } else {
+            clearResults()
+        }
+    }, [debouncedSearchQuery, searchPatients, clearResults])
+
+    // Close search when clicking outside
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+                setSearchOpen(false)
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside)
+        return () => document.removeEventListener("mousedown", handleClickOutside)
+    }, [])
+
+    const handlePatientClick = (patientId: string) => {
+        router.push(`/patient/${patientId}`)
+        setSearchOpen(false)
+        setSearchQuery("")
+        clearResults()
+    }
+
+    // Default to cancer workflow on initial load
+    const defaultWorkflow = "cancer"
     const [departmentType, setDepartmentType] = useState<string>(() => {
         if (typeof window !== "undefined") {
             const saved = localStorage.getItem("taskManagement.departmentType")
@@ -82,6 +123,9 @@ export default function Page() {
         }
         return ""
     })
+
+    // Track if initial defaults have been set to prevent premature API calls
+    const [defaultsInitialized, setDefaultsInitialized] = useState(false)
 
     // Buckets (cached in IndexedDB) - now stored per workflow type
     const [workflowBuckets, setWorkflowBuckets] = useState<Record<string, Bucket[]>>({
@@ -181,6 +225,7 @@ export default function Page() {
             gender: gender,
             patientId,
             phone,
+            clientUhid: (item["client_uhid"] as string) || undefined,
             specialty,
             diseaseCohort,
             patientTrajectory: "-",
@@ -194,6 +239,12 @@ export default function Page() {
         let ignore = false
         async function load() {
             try {
+                // Wait for defaults to be initialized before making API calls
+                if (!defaultsInitialized) {
+                    console.log("⏳ [API] Waiting for defaults to be initialized...")
+                    return
+                }
+
                 setLoading(true)
                 setError("")
 
@@ -219,12 +270,9 @@ export default function Page() {
                     const bucket = currentBuckets.find(b => b.id === activeStatusTab)
                     bucketParam = bucket?.bucket_code || bucket?.name || ""
                 } else {
-                    // For CANCER/IPD: activeStatusTab is already a status_code (e.g., "FOLLOWUP_TODAY")
+                    // For CANCER/IPD: activeStatusTab is already a status_code (e.g., "NEW", "FRESH")
                     bucketParam = activeStatusTab || ""
                 }
-
-                // Determine view mode based on the tab
-                const viewMode = tab === "patient" ? "patient" : "task"
 
                 // Only make API call if we have both workflow and bucket
                 if (!workflowParam || !bucketParam) {
@@ -251,8 +299,18 @@ export default function Page() {
                     }
                 }
 
+                // For cancer workflow, require both task type and bucket
+                if (workflowKey === "cancer" && !actionTypeParam) {
+                    console.log("⚠️ [API] Skipping API call - cancer workflow requires task type")
+                    if (!ignore) {
+                        setPatients([])
+                        setLoading(false)
+                    }
+                    return
+                }
+
                 // Build the API URL with dynamic parameters
-                let url = `/api/patients?workflow=${workflowParam}&bucket=${bucketParam}&view_mode=${viewMode}&page=${currentPage}&page_size=${pageSize}`
+                let url = `/api/patients?workflow=${workflowParam}&bucket=${bucketParam}&view_mode=task&page=${currentPage}&page_size=${pageSize}`
                 if (actionTypeParam) {
                     url += `&action_type=${actionTypeParam}`
                 }
@@ -262,9 +320,9 @@ export default function Page() {
                 console.log("  Workflow:", workflowParam)
                 console.log("  Bucket:", bucketParam)
                 console.log("  Task Type:", actionTypeParam || "(all)")
-                console.log("  View Mode:", viewMode)
                 console.log("  Full URL:", url)
                 console.log("=".repeat(80))
+
                 const resp: unknown = await apiClient.get(url, {
                     headers: {
                         Accept: "application/json",
@@ -306,7 +364,7 @@ export default function Page() {
                     setPatients(items.map((it, idx) => mapPatientToTask(it as Record<string, unknown>, idx)))
                 }
             } catch (e: unknown) {
-                console.error("Failed to load patients:", e)
+                console.error("❌ [API ERROR] Failed to load patients:", e)
                 const message = e instanceof Error ? e.message : String(e)
                 if (!ignore) setError(message || "Failed to load patients")
             } finally {
@@ -315,7 +373,7 @@ export default function Page() {
         }
         load()
         return () => { ignore = true }
-    }, [departmentType, activeStatusTab, activeTaskCategory, tab, currentPage, pageSize, workflowBuckets, user?.workflows])
+    }, [departmentType, activeStatusTab, activeTaskCategory, currentPage, pageSize, workflowBuckets, user?.workflows, defaultsInitialized])
 
     // Load workflow buckets from IndexedDB (or API if empty) once on mount
     // Note: Buckets are automatically refreshed from API on every login via auth context,
@@ -409,7 +467,11 @@ export default function Page() {
         const workflowKey = departmentType.toLowerCase()
         console.log("🔷 [SET DEFAULTS] Workflow key:", workflowKey)
 
-        if (workflowKey === "opd") return // OPD handled by bucket loading
+        if (workflowKey === "opd") {
+            // OPD handled by bucket loading - mark as initialized
+            setDefaultsInitialized(true)
+            return
+        }
 
         const workflows = user?.workflows || []
         console.log("🔷 [SET DEFAULTS] All workflows:", workflows)
@@ -428,30 +490,82 @@ export default function Page() {
 
         if (!workflow) {
             console.warn("🔷 [SET DEFAULTS] No workflow found for", workflowKey)
+            setDefaultsInitialized(true) // Still mark as initialized to prevent hanging
             return
         }
 
+        const currentBuckets = workflowBuckets[workflowKey] || []
+        console.log("🔷 [SET DEFAULTS] Current buckets for", workflowKey, ":",
+            currentBuckets.map(b => ({ name: b.name, bucket_code: b.bucket_code, id: b.id })))
+
+        // Wait until buckets are loaded
+        if (currentBuckets.length === 0) {
+            console.log("🔷 [SET DEFAULTS] Waiting for buckets to load...")
+            return
+        }
+
+        let defaultsSet = false
+
         // Set default task category (task type) if none selected
         if (!activeTaskCategory && workflow.task_types && workflow.task_types.length > 0) {
-            const firstTaskType = workflow.task_types.find(tt => tt.is_active)
-            console.log("🔷 [SET DEFAULTS] Setting activeTaskCategory to:", firstTaskType?.id)
-            if (firstTaskType) {
-                setActiveTaskCategory(firstTaskType.id)
+            // For cancer workflow, default to "Chemotherapy" task type
+            let defaultTaskType = workflow.task_types.find(tt => tt.is_active)
+            if (workflowKey === "cancer") {
+                const chemoTaskType = workflow.task_types.find(tt =>
+                    tt.is_active && (
+                        tt.name?.toLowerCase().includes("chemo") ||
+                        tt.code?.toLowerCase().includes("chemo") ||
+                        tt.name?.toLowerCase() === "chemotherapy"
+                    )
+                )
+                if (chemoTaskType) {
+                    defaultTaskType = chemoTaskType
+                    console.log("🔷 [SET DEFAULTS] Found Chemotherapy task type:", chemoTaskType.name)
+                } else {
+                    console.log("🔷 [SET DEFAULTS] Chemotherapy task type not found, available task types:",
+                        workflow.task_types.map(tt => ({ name: tt.name, code: tt.code, active: tt.is_active })))
+                }
+            }
+            console.log("🔷 [SET DEFAULTS] Setting activeTaskCategory to:", defaultTaskType?.id, defaultTaskType?.name)
+            if (defaultTaskType) {
+                setActiveTaskCategory(defaultTaskType.id)
+                defaultsSet = true
             }
         } else {
             console.log("🔷 [SET DEFAULTS] activeTaskCategory already set or no task_types:", activeTaskCategory)
         }
 
         // Set default status (bucket) if none selected
-        const currentBuckets = workflowBuckets[workflowKey] || []
-        console.log("🔷 [SET DEFAULTS] Current buckets for", workflowKey, ":", currentBuckets)
         if (!activeStatusTab && currentBuckets.length > 0) {
-            const firstBucket = currentBuckets[0]
-            const bucketValue = firstBucket.bucket_code || firstBucket.name
-            console.log("🔷 [SET DEFAULTS] Setting activeStatusTab to:", bucketValue)
+            // For cancer workflow, default to "NEW" or "FRESH" bucket
+            let defaultBucket = currentBuckets[0]
+            if (workflowKey === "cancer") {
+                // Try to find NEW bucket first, then FRESH as fallback
+                const newBucket = currentBuckets.find(b =>
+                    b.bucket_code?.toUpperCase() === "NEW" ||
+                    b.name?.toUpperCase() === "NEW" ||
+                    b.bucket_code?.toUpperCase() === "FRESH" ||
+                    b.name?.toUpperCase() === "FRESH"
+                )
+                if (newBucket) {
+                    defaultBucket = newBucket
+                    console.log("🔷 [SET DEFAULTS] Found NEW/FRESH bucket:", defaultBucket.name, defaultBucket.bucket_code)
+                } else {
+                    console.log("🔷 [SET DEFAULTS] NEW/FRESH bucket not found, using first bucket")
+                }
+            }
+            const bucketValue = defaultBucket.bucket_code || defaultBucket.name
+            console.log("🔷 [SET DEFAULTS] Setting activeStatusTab to:", bucketValue, "from bucket:", defaultBucket.name)
             setActiveStatusTab(bucketValue)
+            defaultsSet = true
         } else {
             console.log("🔷 [SET DEFAULTS] activeStatusTab already set or no buckets:", activeStatusTab)
+        }
+
+        // Mark defaults as initialized only after both defaults are set or confirmed
+        if (defaultsSet || (activeTaskCategory && activeStatusTab)) {
+            console.log("🔷 [SET DEFAULTS] ✅ Defaults fully initialized, marking ready for API calls")
+            setDefaultsInitialized(true)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [departmentType, user?.workflows, workflowBuckets])
@@ -672,7 +786,7 @@ export default function Page() {
                     <div className="bg-white border-b border-gray-200 py-2">
                         <div className="flex items-center gap-2 sm:gap-3 px-1 sm:px-0 overflow-x-auto scrollbar-hide flex-nowrap">
                             {/* Dynamic Workflow Tabs (OPD/IPD/Cancer) */}
-                            <div className="shrink-0 flex items-center gap-0.4 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
+                            <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
                                 {availableWorkflows.map((workflow) => (
                                     <button
                                         key={workflow.code}

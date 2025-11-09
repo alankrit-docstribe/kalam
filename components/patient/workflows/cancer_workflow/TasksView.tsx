@@ -47,6 +47,7 @@ interface Task {
   id: string;
   title: string;
   status: string;
+  workflow_status: string;
   actionText: string;
   description: string;
   urgency: string;
@@ -249,6 +250,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
           action.description ||
           "Untitled Task",
         status: action.status || "pending",
+        workflow_status: action.workflow_status || "new",
         actionText: "Click to perform action",
         description: action.description || "",
         urgency: action.urgency || "medium",
@@ -486,7 +488,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     const statusStyles: Record<string, string> = {
       completed: "bg-blue-100 text-blue-700",
       pending: "bg-yellow-100 text-yellow-700",
-      scheduled: "bg-cyan-100 text-cyan-700",
+      booking: "bg-cyan-100 text-cyan-700",
       "in progress": "bg-purple-100 text-purple-700",
       inprogress: "bg-purple-100 text-purple-700",
       declined: "bg-orange-100 text-orange-700",
@@ -646,6 +648,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                   <AccordionContent className="px-3 md:px-4 py-2.5 bg-slate-50/30 border-t border-slate-100">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-2.5">
                                       {group.tasks.map((task) => {
+                                        console.log("Tasks",task)
                                         const TaskIcon = task.icon;
                                         const spanClass = shouldSpanFullWidth
                                           ? "md:col-span-2"
@@ -1060,7 +1063,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                   </div>
                                                   <div className="flex items-center gap-2">
                                                     {getStatusBadge(
-                                                      task.status
+                                                      task.workflow_status
                                                     )}
                                                   </div>
                                                 </div>

@@ -272,6 +272,7 @@ export default function Page() {
                         setLoading(false)
                     }
                     return
+
                 }
 
                 // Get task type code if activeTaskCategory is set

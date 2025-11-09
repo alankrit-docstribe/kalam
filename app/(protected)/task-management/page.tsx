@@ -224,6 +224,7 @@ export default function Page() {
         }
     }
 
+    // Fetch patients API - only when bucket or task type changes
     useEffect(() => {
         let ignore = false
         async function load() {
@@ -305,7 +306,7 @@ export default function Page() {
                 }
 
                 console.log("=".repeat(80))
-                console.log("📡 [API REQUEST]")
+                console.log("📡 [PATIENTS API REQUEST]")
                 console.log("  Workflow:", workflowParam)
                 console.log("  Bucket:", bucketParam)
                 console.log("  Task Type:", actionTypeParam || "(all)")
@@ -339,7 +340,7 @@ export default function Page() {
                     }
                 }
 
-                console.log("📡 [API RESPONSE] Received", items.length, "patients")
+                console.log("📡 [PATIENTS API RESPONSE] Received", items.length, "patients")
                 if (items.length > 0) {
                     console.log("  Sample patient IDs:", items.slice(0, 3).map((p) => {
                         const patient = p as Record<string, unknown>
@@ -353,7 +354,7 @@ export default function Page() {
                     setPatients(items.map((it, idx) => mapPatientToTask(it as Record<string, unknown>, idx)))
                 }
             } catch (e: unknown) {
-                console.error("❌ [API ERROR] Failed to load patients:", e)
+                console.error("❌ [PATIENTS API ERROR] Failed to load patients:", e)
                 const message = e instanceof Error ? e.message : String(e)
                 if (!ignore) setError(message || "Failed to load patients")
             } finally {
@@ -417,7 +418,7 @@ export default function Page() {
         // We intentionally run only once on mount for cache initialization
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
-    // Fetch workflow counts from API
+    // Fetch workflow counts from API - ONLY ONCE on initial load per workflow
     useEffect(() => {
         let aborted = false
         async function fetchWorkflowCounts() {
@@ -438,73 +439,45 @@ export default function Page() {
                     workflowParam = "cancer_workflow"
                 }
 
-                // Determine bucket parameter
-                let bucketParam = ""
-                if (workflowKey === "opd") {
-                    const currentBuckets = workflowBuckets[workflowKey] || []
-                    const bucket = currentBuckets.find(b => b.id === activeStatusTab)
-                    bucketParam = bucket?.bucket_code || bucket?.name || ""
-                } else {
-                    bucketParam = activeStatusTab || ""
-                }
-
-                if (!workflowParam || !bucketParam) {
-                    console.log("⚠️ [COUNTS] Skipping counts - missing workflow or bucket")
+                if (!workflowParam) {
+                    console.log("⚠️ [COUNTS] Skipping counts - missing workflow")
                     return
                 }
 
-                // Get task type code if activeTaskCategory is set for action_type parameter
-                let actionTypeParam = ""
-                if (activeTaskCategory) {
-                    const workflow = user?.workflows?.find(w => {
-                        const codes = workflowKey === "opd" ? ["opd", "OPD"] :
-                            workflowKey === "ipd" ? ["ipd", "IPD"] :
-                                ["cancer_workflow", "CANCER_WORKFLOW", "cancer", "CANCER"]
-                        return codes.some(code => w.workflow_code?.toLowerCase() === code.toLowerCase())
-                    })
-                    const taskType = workflow?.task_types?.find(tt => tt.id === activeTaskCategory)
-                    if (taskType?.code) {
-                        actionTypeParam = taskType.code
-                    }
-                }
-
                 console.log("=".repeat(80))
-                console.log("🔄 [FETCHING COUNTS] Starting fetch at", new Date().toISOString())
-                console.log("  Workflow:", workflowParam, "Bucket:", bucketParam, "Action Type:", actionTypeParam || "(all)")
+                console.log("🔄 [COUNTS API REQUEST] Starting fetch at", new Date().toISOString())
+                console.log("  Workflow:", workflowParam)
                 console.log("=".repeat(80))
 
-                // Build URL with new endpoint: /api/patients/counts
-                let url = `/api/patients/counts?workflow=${workflowParam}&bucket=${bucketParam}&view_mode=task&page=1&page_size=20`
-                if (actionTypeParam) {
-                    url += `&action_type=${actionTypeParam}`
-                }
+                // Build URL with counts endpoint - fetch ALL counts for the workflow
+                let url = `/api/patients/counts?workflow=${workflowParam}&view_mode=task`
 
                 const response = await apiClient.get<{ success: boolean; data: WorkflowCounts }>(url, {
                     headers: { accept: "application/json" },
                 })
 
                 console.log("=".repeat(80))
-                console.log("🔄 [FETCHING COUNTS] Response received at", new Date().toISOString())
-                console.log("🔄 [FETCHING COUNTS] Full Response:", JSON.stringify(response, null, 2))
+                console.log("🔄 [COUNTS API RESPONSE] Response received at", new Date().toISOString())
+                console.log("🔄 [COUNTS API RESPONSE] Full Response:", JSON.stringify(response, null, 2))
                 console.log("=".repeat(80))
                 if (aborted) {
-                    console.log("🔄 [FETCHING COUNTS] Aborted, not setting state")
+                    console.log("🔄 [COUNTS API] Aborted, not setting state")
                     return
                 }
                 if (response?.success && response?.data) {
-                    console.log("✅ [FETCHING COUNTS] SUCCESS! Setting workflow counts")
+                    console.log("✅ [COUNTS API] SUCCESS! Setting workflow counts")
                     setWorkflowCounts(response.data)
                 } else {
-                    console.warn("⚠️ [FETCHING COUNTS] Invalid response format:", response)
+                    console.warn("⚠️ [COUNTS API] Invalid response format:", response)
                 }
             } catch (e) {
-                console.error("❌ [FETCHING COUNTS] ERROR:", e)
-                console.error("❌ [FETCHING COUNTS] Error details:", JSON.stringify(e, Object.getOwnPropertyNames(e)))
+                console.error("❌ [COUNTS API ERROR]:", e)
+                console.error("❌ [COUNTS API ERROR] Error details:", JSON.stringify(e, Object.getOwnPropertyNames(e)))
             }
         }
         fetchWorkflowCounts()
         return () => { aborted = true }
-    }, [departmentType, activeStatusTab, activeTaskCategory, workflowBuckets, user?.workflows, defaultsInitialized]) // Refetch when workflow, bucket, or task type changes
+    }, [departmentType, defaultsInitialized]) // Only refetch when workflow changes or defaults initialized
 
     // Set defaults for CANCER/IPD workflows based on workflow task_types and buckets
     useEffect(() => {

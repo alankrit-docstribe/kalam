@@ -184,7 +184,8 @@ export function FollowUpDrawer({
         task_id: taskId || "",
         task_name: taskName || taskTitle,
         action: "follow-up",
-        entity_type: "patient"
+        entity_type: "patient",
+        selected_actions: [taskId]
       };
 
       // Add appointment_data for booking call reason

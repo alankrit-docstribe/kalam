@@ -518,7 +518,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
 
   return (
       <>
-        <div className="p-2.5 md:p-5 space-y-2.5">
+        <div className="p-2.5 md:p-5 space-y-2.5 pb-20 md:pb-5">
           {timeBasedCategories.length === 0 ? (
             <div className="flex items-center justify-center h-96 text-slate-500">
               No tasks available for this patient
@@ -662,7 +662,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                 handleTaskClick(task);
                                               }
                                             }}
-                                            className={`p-2.5 rounded-lg border transition-all cursor-pointer ${spanClass} bg-white border-slate-200 hover:border-[#13538a] hover:shadow-md flex flex-col justify-between h-full`}
+                                            className={`p-2.5 rounded-lg border transition-all cursor-pointer ${spanClass} bg-white border-slate-200 hover:border-[#13538a] hover:shadow-md flex flex-col justify-between h-full overflow-hidden`}
                                           >
                                             {editingTaskId === task.id ? (
                                               <div className="mb-2">
@@ -1067,10 +1067,10 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                     )}
                                                   </div>
                                                 </div>
-                                                <div className="flex items-center justify-between gap-2.5 pt-1.5 border-t border-slate-100 mt-auto">
-                                                  <div className="flex items-center gap-1.5 ml-8">
+                                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1.5 border-t border-slate-100 mt-auto">
+                                                  <div className="flex flex-wrap items-center gap-1.5 ml-0 sm:ml-8">
                                                     <span
-                                                      className={`text-[11px] font-medium px-1.5 py-0.5 rounded-md ${
+                                                      className={`text-[11px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${
                                                         task.urgency.toLowerCase() ===
                                                         "high"
                                                           ? "bg-red-50 text-red-700"
@@ -1094,19 +1094,17 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                         e.stopPropagation();
                                                         handleTaskClick(task);
                                                       }}
-                                                      className="h-6 px-2.5 text-[11px] bg-[#13538a] hover:bg-[#0f4470] text-white shadow-sm"
+                                                      className="h-6 px-2.5 text-[11px] bg-[#13538a] hover:bg-[#0f4470] text-white shadow-sm whitespace-nowrap"
                                                     >
                                                       {task.actionText}
                                                     </Button>
-                                                  </div>
-                                                  <div className="flex items-center gap-1.5">
                                                     <Button
                                                       size="sm"
                                                       variant="outline"
                                                       onClick={(e) =>
                                                         handleDelete(e, task)
                                                       }
-                                                      className="h-6 px-2 text-[11px] border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700"
+                                                      className="h-6 px-2 text-[11px] border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700 whitespace-nowrap"
                                                     >
                                                       <Trash2 className="w-3 h-3 mr-1" />
                                                       Delete

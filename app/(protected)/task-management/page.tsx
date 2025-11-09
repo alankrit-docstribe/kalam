@@ -129,7 +129,7 @@ export default function Page() {
     // Map API patient item (see provided schema) to TaskData shape expected by table/cards
     function mapPatientToTask(item: Record<string, unknown>, index: number): TaskData {
         const phi = (item["phi"] as Record<string, unknown>) || {}
-        console.log("phi",phi)
+        console.log("phi", phi)
         const clinical = (item["clinical_summary"] as Record<string, unknown>) || {}
         const meta = (clinical["meta"] as Record<string, unknown>) || {}
         const riskStrat = (clinical["risk_stratification"] as Record<string, unknown>) || {}
@@ -677,10 +677,10 @@ export default function Page() {
                                     <button
                                         key={workflow.code}
                                         onClick={() => setDepartmentType(workflow.code.toLowerCase())}
-                                        className={`rounded-full px - 3 sm: px - 4 py - 1.5 text - sm sm: text - base font - semibold transition - colors whitespace - nowrap ${departmentType === workflow.code.toLowerCase()
+                                        className={`rounded-full px-2.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${departmentType === workflow.code.toLowerCase()
                                             ? "bg-primary text-white shadow"
                                             : "text-primary hover:bg-primary/10"
-                                            } `}
+                                            }`}
                                     >
                                         {workflow.label}
                                     </button>
@@ -689,33 +689,20 @@ export default function Page() {
 
                             {/* Patient/Task toggle - Only show when OPD is selected */}
                             {departmentType === "opd" && (
-                                <>
-                                    {/* Patient/Task segmented control */}
-                                    <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1.5 shadow-sm">
-                                        <button
-                                            onClick={() => setTab("patient")}
-                                            className={`flex items - center gap - 1.5 sm: gap - 2 rounded - full px - 3 sm: px - 2 py - 1.5 text - sm sm: text - base font - semibold transition - colors ${tab === "patient" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"} `}
-                                        >
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w - 4 sm: w - 5 h - 4 sm: h - 5 ${tab === "patient" ? "text-white" : "text-primary"} `}>
-                                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                                <circle cx="12" cy="7" r="4" />
-                                            </svg>
-                                            <span className="hidden min-[360px]:inline">Patient</span>
-                                            <span className="inline min-[360px]:hidden">P</span>
-                                        </button>
-                                        <button
-                                            onClick={() => setTab("task")}
-                                            className={`flex items - center gap - 1.5 sm: gap - 2 rounded - full px - 3 sm: px - 5 py - 1.5 text - sm sm: text - base font - semibold transition - colors ${tab === "task" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"} `}
-                                        >
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w - 4 sm: w - 5 h - 4 sm: h - 5 ${tab === "task" ? "text-white" : "text-primary"} `}>
-                                                <path d="M9 11l3 3L22 4" />
-                                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1-2-2h11" />
-                                            </svg>
-                                            <span className="hidden min-[360px]:inline">Task</span>
-                                            <span className="inline min-[360px]:hidden">T</span>
-                                        </button>
-                                    </div>
-                                </>
+                                <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
+                                    <button
+                                        onClick={() => setTab("patient")}
+                                        className={`rounded-full px-2.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${tab === "patient" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"}`}
+                                    >
+                                        Patient
+                                    </button>
+                                    <button
+                                        onClick={() => setTab("task")}
+                                        className={`rounded-full px-2.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${tab === "task" ? "bg-primary text-white shadow" : "text-primary hover:bg-primary/10"}`}
+                                    >
+                                        Task
+                                    </button>
+                                </div>
                             )}
 
                             {/* Action buttons */}

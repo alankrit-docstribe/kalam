@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { useUI } from "@/stores/ui"
 import { useRouter } from "next/navigation";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { useState, useEffect, useRef } from "react";
+import { usePatientSearch } from "@/hook/usePatientSearch";
+import { Loader2 } from "lucide-react";
 
 export default function Navbar() {
   const { logout, user } = useAuth();
@@ -25,6 +28,50 @@ export default function Navbar() {
   const initials = (firstName.charAt(0) + lastName.charAt(0)).toUpperCase() || "U"
 
   console.log('Navbar - Extracted values:', { firstName, lastName, email, role, initials })
+
+  // Patient search state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [showResults, setShowResults] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const { results, loading, search, clearResults } = usePatientSearch();
+
+  // Debounce search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Trigger search when debounced query changes
+  useEffect(() => {
+    if (debouncedQuery.trim().length >= 2) {
+      search({ q: debouncedQuery, page: 1, page_size: 5 });
+      setShowResults(true);
+    } else {
+      clearResults();
+      setShowResults(false);
+    }
+  }, [debouncedQuery, search, clearResults]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setShowResults(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handlePatientClick = (patientId: string) => {
+    router.push(`/patient/${patientId}`);
+    setSearchQuery("");
+    setShowResults(false);
+    clearResults();
+  };
 
 
   return (
@@ -80,7 +127,7 @@ export default function Navbar() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <div className="flex-1 relative">
+          <div className="flex-1 relative" ref={searchRef}>
             <svg
               width="16"
               height="16"
@@ -88,15 +135,70 @@ export default function Navbar() {
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-primary-foreground/50"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-primary-foreground/50 z-10"
             >
               <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
             </svg>
+            {loading && (
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-primary-foreground/50 z-10" />
+            )}
             <input
               type="text"
-              placeholder="Search patients, prescriptions..."
+              placeholder="Search patients by name, phone, or UHID..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => searchQuery.length >= 2 && setShowResults(true)}
               className="w-full pl-10 pr-4 py-1.5 bg-primary-foreground/10 text-primary-foreground placeholder:text-primary-foreground/50 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-foreground/20"
             />
+
+            {/* Search Results Dropdown */}
+            {showResults && searchQuery.length >= 2 && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg max-h-96 overflow-y-auto z-50">
+                {loading && (
+                  <div className="p-4 text-center text-gray-500">
+                    <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
+                    <p className="text-sm">Searching...</p>
+                  </div>
+                )}
+
+                {!loading && results.length === 0 && (
+                  <div className="p-4 text-center text-gray-500">
+                    <p className="text-sm">No patients found for &quot;{searchQuery}&quot;</p>
+                  </div>
+                )}
+
+                {!loading && results.length > 0 && (
+                  <div className="py-2">
+                    {results.map((patient) => (
+                      <button
+                        key={patient.patient_id}
+                        onClick={() => handlePatientClick(patient.patient_id)}
+                        className="w-full px-4 py-3 text-left hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors border-b border-gray-100 dark:border-gray-700 last:border-b-0"
+                      >
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <p className="font-semibold text-gray-900 dark:text-gray-100">
+                              {patient.phi.name || "Unknown"}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              UHID: {patient.uhid} • Phone: {patient.phi.mobile || "N/A"}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            {patient.is_verified && (
+                              <span className="text-xs text-green-600 font-medium">✓ Verified</span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                    <div className="px-4 py-2 text-xs text-center text-gray-500 border-t border-gray-200 dark:border-gray-700">
+                      Showing top {results.length} results
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

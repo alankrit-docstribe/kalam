@@ -290,6 +290,46 @@ export interface UpdateVisitActionResponse {
   data?: TaskAction;
 }
 
+// Patient Search Types
+export interface PatientSearchParams {
+  q: string; // Search query
+  page?: number;
+  page_size?: number;
+}
+
+export interface PatientSearchResult {
+  patient_id: string;
+  uhid: string;
+  status: string;
+  sub_status: string;
+  follow_up_date: string;
+  is_verified: boolean;
+  created_at: string;
+  uploaded_by: string | null;
+  agent_worked_status: string;
+  bookmarked: boolean;
+  phi: PatientPHI;
+  clinical_summary: ClinicalSummary;
+  visit: Visit | null;
+  workflow_code: string;
+  task_count: number | null;
+  highest_urgency: string | null;
+  earliest_due_date: string | null;
+}
+
+export interface PatientSearchResponse {
+  success: boolean;
+  data?: {
+    patients: PatientSearchResult[];
+    total_count: number;
+    page: number;
+    page_size: number;
+    total_pages: number;
+  };
+  message?: string;
+  error?: string;
+}
+
 export interface Patient {
   patient_id: string;
   uhid: string;

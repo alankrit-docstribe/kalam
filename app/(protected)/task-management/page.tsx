@@ -1,11 +1,11 @@
 "use client"
 
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useEffect, useMemo, useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useAuthStore } from "@/stores/authStore"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
 // import FilterChips from "../../../components/task management/filter-chips"
 import TaskCard from "../../../components/task management/task-card"
 import AdvancedTaskTable from "../../../components/task management/advanced-task-table"
@@ -17,6 +17,8 @@ import { apiClient } from "@/lib/utils/api-client"
 import { getBucketsFromDB, saveBucketsToDB } from "@/lib/utils/buckets-db"
 import { useAvailableWorkflows } from "@/lib/hooks/use-available-workflows"
 import { useAuth } from "@/lib/context/auth-context"
+import { usePatientSearch } from "@/hook/usePatientSearch"
+import { useRouter } from "next/navigation"
 
 // Buckets API types (partial, only what we need)
 type WorkflowType = "OPD" | "IPD" | "CANCER" | "opd" | "ipd" | "cancer_workflow"
@@ -53,6 +55,45 @@ export default function Page() {
     })
     const [searchOpen, setSearchOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
+    const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
+    const searchRef = useRef<HTMLDivElement>(null)
+    const router = useRouter()
+    const { results: searchResults, loading: searchLoading, search: searchPatients, clearResults } = usePatientSearch()
+
+    // Debounce search query
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearchQuery(searchQuery)
+        }, 300)
+        return () => clearTimeout(timer)
+    }, [searchQuery])
+
+    // Trigger search when debounced query changes
+    useEffect(() => {
+        if (debouncedSearchQuery.trim().length >= 2) {
+            searchPatients({ q: debouncedSearchQuery, page: 1, page_size: 10 })
+        } else {
+            clearResults()
+        }
+    }, [debouncedSearchQuery, searchPatients, clearResults])
+
+    // Close search when clicking outside
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+                setSearchOpen(false)
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside)
+        return () => document.removeEventListener("mousedown", handleClickOutside)
+    }, [])
+
+    const handlePatientClick = (patientId: string) => {
+        router.push(`/patient/${patientId}`)
+        setSearchOpen(false)
+        setSearchQuery("")
+        clearResults()
+    }
 
     // Use the first available workflow as default, or "OPD" as fallback
     const defaultWorkflow = availableWorkflows[0]?.code.toLowerCase() || "opd"
@@ -672,7 +713,7 @@ export default function Page() {
                     <div className="bg-white border-b border-gray-200 py-2">
                         <div className="flex items-center gap-2 sm:gap-3 px-1 sm:px-0 overflow-x-auto scrollbar-hide flex-nowrap">
                             {/* Dynamic Workflow Tabs (OPD/IPD/Cancer) */}
-                            <div className="shrink-0 flex items-center gap-0.4 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
+                            <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
                                 {availableWorkflows.map((workflow) => (
                                     <button
                                         key={workflow.code}
@@ -741,25 +782,87 @@ export default function Page() {
                         {/* Search Popup */}
                         {
                             searchOpen && (
-                                <div className="mt-2 relative">
-                                    <input
-                                        type="text"
-                                        placeholder="Search patients, tasks..."
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        autoFocus
-                                        className="w-full h-11 pl-12 pr-3 rounded-lg bg-white border border-gray-300 text-sm sm:text-base text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                                    />
-                                    <svg
-                                        className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-500"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2"
-                                    >
-                                        <circle cx="11" cy="11" r="8" />
-                                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                                    </svg>
+                                <div className="mt-2 relative" ref={searchRef}>
+                                    <div className="relative">
+                                        <input
+                                            type="text"
+                                            placeholder="Search patients by name, phone, or UHID..."
+                                            value={searchQuery}
+                                            onChange={(e) => setSearchQuery(e.target.value)}
+                                            autoFocus
+                                            className="w-full h-11 pl-12 pr-10 rounded-lg bg-white border border-gray-300 text-sm sm:text-base text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                        />
+                                        <svg
+                                            className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-500"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                        >
+                                            <circle cx="11" cy="11" r="8" />
+                                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                                        </svg>
+                                        {searchLoading && (
+                                            <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 animate-spin text-gray-500" />
+                                        )}
+                                    </div>
+
+                                    {/* Search Results */}
+                                    {searchQuery.length >= 2 && (
+                                        <div className="mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-96 overflow-y-auto">
+                                            {searchLoading && (
+                                                <div className="p-4 text-center text-gray-500">
+                                                    <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
+                                                    <p className="text-sm">Searching...</p>
+                                                </div>
+                                            )}
+
+                                            {!searchLoading && searchResults.length === 0 && (
+                                                <div className="p-4 text-center text-gray-500">
+                                                    <p className="text-sm">No patients found for &quot;{searchQuery}&quot;</p>
+                                                </div>
+                                            )}
+
+                                            {!searchLoading && searchResults.length > 0 && (
+                                                <div>
+                                                    {searchResults.map((patient) => (
+                                                        <button
+                                                            key={patient.patient_id}
+                                                            onClick={() => handlePatientClick(patient.patient_id)}
+                                                            className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-b-0"
+                                                        >
+                                                            <div className="flex justify-between items-start">
+                                                                <div className="flex-1">
+                                                                    <p className="font-semibold text-gray-900">
+                                                                        {patient.phi.name || "Unknown"}
+                                                                    </p>
+                                                                    <p className="text-xs text-gray-500 mt-1">
+                                                                        UHID: {patient.uhid}
+                                                                    </p>
+                                                                    <p className="text-xs text-gray-500">
+                                                                        Phone: {patient.phi.mobile || "N/A"}
+                                                                    </p>
+                                                                </div>
+                                                                <div className="text-right ml-2">
+                                                                    {patient.is_verified && (
+                                                                        <span className="text-xs text-green-600 font-medium">✓ Verified</span>
+                                                                    )}
+                                                                    {patient.workflow_code && (
+                                                                        <p className="text-xs text-gray-500 mt-1 uppercase">
+                                                                            {patient.workflow_code.replace(/_/g, " ")}
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </button>
+                                                    ))}
+                                                    <div className="px-4 py-2 text-xs text-center text-gray-500 border-t border-gray-200">
+                                                        Showing {searchResults.length} result{searchResults.length !== 1 ? "s" : ""}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             )
                         }

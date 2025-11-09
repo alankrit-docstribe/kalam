@@ -25,7 +25,24 @@ export async function GET(request: Request) {
       );
     }
 
-    const backendUrl = `${apiUrl}/workflow/counts`;
+    // Extract query parameters from request URL
+    const { searchParams } = new URL(request.url);
+    const workflow = searchParams.get("workflow") || "cancer_workflow";
+    const bucket = searchParams.get("bucket") || "";
+    const viewMode = searchParams.get("view_mode") || "patient";
+    const page = searchParams.get("page") || "1";
+    const pageSize = searchParams.get("page_size") || "20";
+    const actionType = searchParams.get("action_type") || "";
+
+    // Build backend URL with query parameters
+    let backendUrl = `${apiUrl}/patients/counts?workflow=${workflow}&view_mode=task &page=${page}&page_size=${pageSize}`;
+    if (bucket) {
+      backendUrl += `&bucket=${bucket}`;
+    }
+    if (actionType) {
+      backendUrl += `&action_type=${actionType}`;
+    }
+
     console.log("[Workflow Counts API] Calling backend:", backendUrl);
 
     const upstream = await fetch(backendUrl, {

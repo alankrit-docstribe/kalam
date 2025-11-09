@@ -84,9 +84,12 @@ interface AdvancedTaskTableProps {
   onViewTabChange?: (v: "patient" | "task") => void
   // Optional secondary row that appears directly below the toolbar (used for chips tabs)
   secondaryRow?: React.ReactNode
+  // Backend search props
+  searchQuery?: string
+  onSearchQueryChange?: (v: string) => void
 }
 
-export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentTypeChange, viewTab, onViewTabChange, secondaryRow }: AdvancedTaskTableProps) {
+export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentTypeChange, viewTab, onViewTabChange, secondaryRow, searchQuery = "", onSearchQueryChange }: AdvancedTaskTableProps) {
   const router = useRouter();
   const availableWorkflows = useAvailableWorkflows();
   const [columns, setColumns] = React.useState<ColumnDef[]>(DEFAULT_COLUMNS)
@@ -99,7 +102,6 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
     startX: number
     startWidth: number
   } | null>(null)
-  const [searchQuery, setSearchQuery] = React.useState("")
 
   // Filters
   const [riskFilters, setRiskFilters] = React.useState<string[]>([])
@@ -133,23 +135,10 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
     value: d,
   }))
 
-  // Filtering logic
+  // Filtering logic (search is now handled by parent via backend API)
   const filteredTasks = React.useMemo(() => {
     return tasks.filter(task => {
-      // Search filter
-      if (searchQuery) {
-        const query = searchQuery.toLowerCase()
-        const matchesSearch =
-          task.name.toLowerCase().includes(query) ||
-          task.patientId.toLowerCase().includes(query) ||
-          task.phone?.toLowerCase().includes(query) ||
-          task.specialty.toLowerCase().includes(query) ||
-          task.doctor.toLowerCase().includes(query)
-
-        if (!matchesSearch) return false
-      }
-
-      // Multi-select filters
+      // Multi-select filters only (search is handled by parent component)
       if (riskFilters.length > 0 && !riskFilters.includes(task.riskLevel)) return false
       if (statusFilters.length > 0 && !statusFilters.includes(task.status)) return false
       if (specialtyFilters.length > 0 && !specialtyFilters.includes(task.specialty)) return false
@@ -157,7 +146,7 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
 
       return true
     })
-  }, [tasks, searchQuery, riskFilters, statusFilters, specialtyFilters, doctorFilters])
+  }, [tasks, riskFilters, statusFilters, specialtyFilters, doctorFilters])
 
   // Sorting logic
   const sortedTasks = React.useMemo(() => {
@@ -292,7 +281,7 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
 
   const visibleColumns = columns.filter(col => col.visible)
   const hasActiveFilters = riskFilters.length > 0 || statusFilters.length > 0 ||
-    specialtyFilters.length > 0 || doctorFilters.length > 0 || searchQuery
+    specialtyFilters.length > 0 || doctorFilters.length > 0
 
   return (
     <div className="flex flex-col gap-4 ml-8">
@@ -339,12 +328,12 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
           </div>
         )}
 
-        {/* Search (moved after tabs) */}
+        {/* Search (moved after tabs) - Powered by backend API */}
         <div className="flex-1 min-w-[200px] max-w-[300px]">
           <Input
-            placeholder="Search patients, ID, phone, doctor..."
+            placeholder="Search patients by name, phone, or UHID..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => onSearchQueryChange?.(e.target.value)}
             className="h-9"
           />
         </div>

@@ -134,20 +134,9 @@ export default function Page() {
         cancer: [],
     })
 
-    // Workflow counts from API
+    // Workflow counts from API - new structure
     type WorkflowCounts = {
-        workflows: {
-            cancer_workflow?: {
-                bucket_counts?: Record<string, { name: string; count: number }>
-                task_type_counts?: Record<string, number>
-            }
-            opd?: {
-                bucket_counts?: Record<string, { name: string; count: number }>
-            }
-            ipd?: {
-                bucket_counts?: Record<string, { name: string; count: number }>
-            }
-        }
+        task_types?: Record<string, Record<string, number>> // e.g., { "chemotherapy": { "PENDING": 1, "FRESH": 0 } }
     }
     const [workflowCounts, setWorkflowCounts] = useState<WorkflowCounts | null>(null)
 
@@ -433,12 +422,67 @@ export default function Page() {
         let aborted = false
         async function fetchWorkflowCounts() {
             try {
+                // Wait for defaults to be initialized before fetching counts
+                if (!defaultsInitialized) {
+                    console.log("⏳ [COUNTS] Waiting for defaults to be initialized...")
+                    return
+                }
+
+                const workflowKey = departmentType.toLowerCase()
+                let workflowParam = ""
+                if (workflowKey === "opd") {
+                    workflowParam = "opd"
+                } else if (workflowKey === "ipd") {
+                    workflowParam = "ipd"
+                } else if (workflowKey === "cancer") {
+                    workflowParam = "cancer_workflow"
+                }
+
+                // Determine bucket parameter
+                let bucketParam = ""
+                if (workflowKey === "opd") {
+                    const currentBuckets = workflowBuckets[workflowKey] || []
+                    const bucket = currentBuckets.find(b => b.id === activeStatusTab)
+                    bucketParam = bucket?.bucket_code || bucket?.name || ""
+                } else {
+                    bucketParam = activeStatusTab || ""
+                }
+
+                if (!workflowParam || !bucketParam) {
+                    console.log("⚠️ [COUNTS] Skipping counts - missing workflow or bucket")
+                    return
+                }
+
+                // Get task type code if activeTaskCategory is set for action_type parameter
+                let actionTypeParam = ""
+                if (activeTaskCategory) {
+                    const workflow = user?.workflows?.find(w => {
+                        const codes = workflowKey === "opd" ? ["opd", "OPD"] :
+                            workflowKey === "ipd" ? ["ipd", "IPD"] :
+                                ["cancer_workflow", "CANCER_WORKFLOW", "cancer", "CANCER"]
+                        return codes.some(code => w.workflow_code?.toLowerCase() === code.toLowerCase())
+                    })
+                    const taskType = workflow?.task_types?.find(tt => tt.id === activeTaskCategory)
+                    if (taskType?.code) {
+                        actionTypeParam = taskType.code
+                    }
+                }
+
                 console.log("=".repeat(80))
                 console.log("🔄 [FETCHING COUNTS] Starting fetch at", new Date().toISOString())
+                console.log("  Workflow:", workflowParam, "Bucket:", bucketParam, "Action Type:", actionTypeParam || "(all)")
                 console.log("=".repeat(80))
-                const response = await apiClient.get<{ success: boolean; data: WorkflowCounts }>("/api/workflow/counts", {
+
+                // Build URL with new endpoint: /api/patients/counts
+                let url = `/api/patients/counts?workflow=${workflowParam}&bucket=${bucketParam}&view_mode=task&page=1&page_size=20`
+                if (actionTypeParam) {
+                    url += `&action_type=${actionTypeParam}`
+                }
+
+                const response = await apiClient.get<{ success: boolean; data: WorkflowCounts }>(url, {
                     headers: { accept: "application/json" },
                 })
+
                 console.log("=".repeat(80))
                 console.log("🔄 [FETCHING COUNTS] Response received at", new Date().toISOString())
                 console.log("🔄 [FETCHING COUNTS] Full Response:", JSON.stringify(response, null, 2))
@@ -460,7 +504,7 @@ export default function Page() {
         }
         fetchWorkflowCounts()
         return () => { aborted = true }
-    }, [departmentType]) // Refetch when department changes
+    }, [departmentType, activeStatusTab, activeTaskCategory, workflowBuckets, user?.workflows, defaultsInitialized]) // Refetch when workflow, bucket, or task type changes
 
     // Set defaults for CANCER/IPD workflows based on workflow task_types and buckets
     useEffect(() => {
@@ -611,8 +655,18 @@ export default function Page() {
         }
     }, [activeTaskCategory])
 
-    // For now, do not filter patients by bucket until patient API wiring is provided
-    const taskData = useMemo(() => patients, [patients])
+    // Use search results if search query exists (backend search), otherwise use workflow patients
+    const taskData = useMemo(() => {
+        // If actively searching with a query
+        if (debouncedSearchQuery.trim().length >= 2) {
+            console.log("🔍 [SEARCH] Using search results:", searchResults.length)
+            // Transform search results to TaskData format
+            return searchResults.map((result, index) => mapPatientToTask(result as unknown as Record<string, unknown>, index))
+        }
+        // Default to workflow patients
+        console.log("📊 [DATA] Using workflow patients:", patients.length)
+        return patients
+    }, [debouncedSearchQuery, searchResults, patients])
 
     // Derived pagination data
     const totalItems = taskData.length
@@ -645,21 +699,18 @@ export default function Page() {
         // For OPD workflow, buckets represent statuses
         const workflowKey = departmentType.toLowerCase()
         if (workflowKey === "opd") {
-            const opdBucketCounts = workflowCounts?.workflows?.opd?.bucket_counts || {}
-            console.log("🔢 [OPD COUNTS] opdBucketCounts:", opdBucketCounts)
+            // For OPD, we'll use a simple count of 0 for now (OPD doesn't use new counts API structure)
             console.log("🔢 [OPD COUNTS] currentWorkflowBuckets:", currentWorkflowBuckets.map(b => ({ name: b.name, bucket_code: b.bucket_code, id: b.id })))
 
             return currentWorkflowBuckets.map(b => {
-                // Try to find count by bucket_code first, then by name
-                const countData = opdBucketCounts[b.bucket_code || ''] || opdBucketCounts[b.name] || null
-                const count = countData?.count ?? 0
+                const count = 0 // OPD counts to be implemented later
                 console.log(`🔢 [OPD COUNTS] Bucket: ${b.name}, code: ${b.bucket_code}, count: ${count}`)
                 return { label: b.name, value: b.id, count }
             })
         }
         // For other workflows (IPD, Cancer), buckets represent categories
         return []
-    }, [departmentType, currentWorkflowBuckets, workflowCounts])
+    }, [departmentType, currentWorkflowBuckets])
 
     // Get current workflow object with task_types
     const currentWorkflow = useMemo(() => {
@@ -698,15 +749,24 @@ export default function Page() {
         if (workflowKey !== "opd") {
             // For CANCER and IPD workflows, use task_types from workflow if available
             if (currentWorkflow?.task_types && currentWorkflow.task_types.length > 0) {
-                const taskTypeCounts = workflowKey === "cancer"
-                    ? workflowCounts?.workflows?.cancer_workflow?.task_type_counts || {}
-                    : {}
-                console.log("🔢 [TASK TYPE COUNTS]", taskTypeCounts)
+                // New structure: sum all bucket counts for each task type
+                const taskTypes = workflowCounts?.task_types || {}
+                console.log("🔢 [TASK TYPE COUNTS]", taskTypes)
+
                 const items = currentWorkflow.task_types
                     .filter(tt => tt.is_active)
                     .map(tt => {
-                        const count = taskTypeCounts[tt.name] ?? 0
-                        console.log(`🔢 [TASK TYPE] ${tt.name}: ${count}`)
+                        // Get task type name/code in lowercase for matching
+                        const taskTypeName = tt.name?.toLowerCase() || ""
+                        const taskTypeCode = tt.code?.toLowerCase() || ""
+
+                        // Find matching task type in counts (try name and code)
+                        const taskTypeData = taskTypes[taskTypeName] || taskTypes[taskTypeCode] || {}
+
+                        // Sum all bucket counts for this task type
+                        const count = Object.values(taskTypeData).reduce((sum, val) => sum + (val as number || 0), 0)
+
+                        console.log(`🔢 [TASK TYPE] ${tt.name}: ${count}`, taskTypeData)
                         return {
                             label: tt.name,
                             value: tt.id,
@@ -730,7 +790,6 @@ export default function Page() {
         console.log("🟨 [STATUS ITEMS] Computing for:", workflowKey)
         console.log("🟨 [STATUS ITEMS] currentWorkflowBuckets:", currentWorkflowBuckets)
         console.log("🟨 [STATUS ITEMS] workflowCounts:", workflowCounts)
-        console.log("🟨 [STATUS ITEMS] workflowCounts?.workflows:", workflowCounts?.workflows)
 
         if (workflowKey === "opd") {
             // For OPD, return empty as it uses a different pattern
@@ -743,26 +802,32 @@ export default function Page() {
         console.log("CHECKING BUCKET COUNTS DATA STRUCTURE")
         console.log("=".repeat(80))
 
-        // For CANCER and IPD workflows, use buckets from IndexedDB
-        // Each bucket represents a status (NEW, TODAYS, PENDING, BOOKING, etc.)
-        const bucketCounts = workflowKey === "cancer"
-            ? workflowCounts?.workflows?.cancer_workflow?.bucket_counts || {}
-            : workflowKey === "ipd"
-                ? workflowCounts?.workflows?.ipd?.bucket_counts || {}
-                : {}
+        // Get the selected task type to look up counts
+        const workflow = user?.workflows?.find(w => {
+            const codes = workflowKey === "ipd" ? ["ipd", "IPD"] :
+                ["cancer_workflow", "CANCER_WORKFLOW", "cancer", "CANCER"]
+            return codes.some(code => w.workflow_code?.toLowerCase() === code.toLowerCase())
+        })
+        const taskType = workflow?.task_types?.find(tt => tt.id === activeTaskCategory)
+        const taskTypeName = taskType?.name?.toLowerCase() || ""
+        const taskTypeCode = taskType?.code?.toLowerCase() || ""
+
+        // Get bucket counts for the selected task type from new API structure
+        const taskTypes = workflowCounts?.task_types || {}
+        const taskTypeData = taskTypes[taskTypeName] || taskTypes[taskTypeCode] || {}
 
         console.log("🔢 [BUCKET COUNTS] workflowKey:", workflowKey)
-        console.log("🔢 [BUCKET COUNTS] cancer_workflow exists?:", !!workflowCounts?.workflows?.cancer_workflow)
-        console.log("🔢 [BUCKET COUNTS] bucket_counts exists?:", !!workflowCounts?.workflows?.cancer_workflow?.bucket_counts)
-        console.log("🔢 [BUCKET COUNTS] bucketCounts OBJECT:", JSON.stringify(bucketCounts, null, 2))
-        console.log("🔢 [BUCKET COUNTS] Available keys in API:", Object.keys(bucketCounts))
+        console.log("🔢 [BUCKET COUNTS] activeTaskCategory:", activeTaskCategory)
+        console.log("🔢 [BUCKET COUNTS] taskTypeName:", taskTypeName)
+        console.log("🔢 [BUCKET COUNTS] taskTypeData:", JSON.stringify(taskTypeData, null, 2))
+        console.log("🔢 [BUCKET COUNTS] Available bucket keys:", Object.keys(taskTypeData))
         console.log("=".repeat(80))
 
         const items = currentWorkflowBuckets.map(b => {
-            // Try to find count by bucket_code first, then by bucket name
-            const countData = bucketCounts[b.bucket_code || ''] || bucketCounts[b.name] || null
-            const count = countData?.count ?? 0
-            console.log(`🔢 [BUCKET] name: ${b.name}, bucket_code: ${b.bucket_code}, count: ${count}`)
+            // Match bucket by code (uppercase) - e.g., FRESH, PENDING, TODAYS
+            const bucketCode = (b.bucket_code || b.name)?.toUpperCase()
+            const count = taskTypeData[bucketCode] ?? 0
+            console.log(`🔢 [BUCKET] name: ${b.name}, bucket_code: ${bucketCode}, count: ${count}`)
             return {
                 label: b.name,
                 value: b.bucket_code || b.name,
@@ -772,7 +837,7 @@ export default function Page() {
         console.log("🟨 [STATUS ITEMS] Returning workflow buckets as statuses:", items)
         console.log("🟨 [STATUS ITEMS] Bucket codes:", currentWorkflowBuckets.map(b => b.bucket_code))
         return items
-    }, [departmentType, currentWorkflowBuckets, workflowCounts])
+    }, [departmentType, currentWorkflowBuckets, workflowCounts, activeTaskCategory, user?.workflows])
 
     return (
         < div className="min-h-screen flex bg-gray-50 overflow-hidden" >
@@ -1006,6 +1071,8 @@ export default function Page() {
                                 onDepartmentTypeChange={(v) => setDepartmentType(v)}
                                 viewTab={tab}
                                 onViewTabChange={(v) => setTab(v)}
+                                searchQuery={searchQuery}
+                                onSearchQueryChange={setSearchQuery}
                                 secondaryRow={
                                     departmentType !== "opd"
                                         ? (
@@ -1046,10 +1113,20 @@ export default function Page() {
 
                         {/* Pagination Controls */}
                         <div className="mt-3 flex items-center justify-between mx-8 md:gap-4">
-                            <div className="text-xs md:text-sm text-muted-foreground">
-                                {totalItems > 0
-                                    ? `Showing ${(currentPage - 1) * pageSize + 1} -${Math.min(currentPage * pageSize, totalItems)} of ${totalItems} `
-                                    : "No records"}
+                            <div className="flex items-center gap-2">
+                                <div className="text-xs md:text-sm text-muted-foreground">
+                                    {totalItems > 0
+                                        ? `Showing ${(currentPage - 1) * pageSize + 1} -${Math.min(currentPage * pageSize, totalItems)} of ${totalItems} `
+                                        : "No records"}
+                                </div>
+                                {debouncedSearchQuery.trim().length >= 2 && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-blue-100 text-blue-700 rounded-full">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                                        </svg>
+                                        Search: &quot;{debouncedSearchQuery}&quot;
+                                    </span>
+                                )}
                             </div>
                             <div className="flex items-center gap-2">
                                 <div className="hidden md:flex items-center gap-2 text-sm">

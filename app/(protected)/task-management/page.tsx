@@ -593,7 +593,11 @@ export default function Page() {
         const workflowKey = departmentType.toLowerCase()
 
         if (workflowKey === "opd") {
-            // OPD uses buckets as statuses
+            // OPD uses buckets as statuses and doesn't use task categories
+            // Clear activeTaskCategory to prevent it from being sent in API calls
+            if (activeTaskCategory) {
+                setActiveTaskCategory("")
+            }
             const currentBuckets = workflowBuckets[workflowKey] || []
             if (currentBuckets.length > 0) {
                 const currentValid = currentBuckets.some(b => b.id === activeStatusTab)

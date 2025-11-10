@@ -93,15 +93,21 @@ export function PrescriptionUploadModal({
     JSON.stringify(rawWorkflows, null, 2)
   );
 
-  const uploadWorkflow = useMemo(() => {
+  const uploadWorkflows = useMemo(() => {
     console.log(
-      "[Upload Modal] Looking for UPLOAD workflow in:",
+      "[Upload Modal] Looking for UPLOAD workflows in:",
       rawWorkflows.map((w) => ({
         name: w.workflow_name,
         entity_type: w.workflow_entity_type,
         code: w.workflow_code,
       }))
     );
+    return rawWorkflows.filter(
+      (workflow) => workflow.workflow_entity_type?.toUpperCase() === "UPLOAD"
+    );
+  }, [rawWorkflows]);
+
+  const uploadWorkflow = useMemo(() => {
     return rawWorkflows.find(
       (workflow) => workflow.workflow_entity_type?.toUpperCase() === "UPLOAD"
     );
@@ -147,6 +153,7 @@ export function PrescriptionUploadModal({
   const [formValues, setFormValues] =
     useState<Record<string, string>>(initialFormValues);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [selectedWorkflowCode, setSelectedWorkflowCode] = useState<string>("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<{
@@ -167,10 +174,14 @@ export function PrescriptionUploadModal({
       setUploadStatus({ type: null, message: "" });
       setFieldErrors({});
       setFormValues(initialFormValues);
+      // Set default workflow code if available
+      if (uploadWorkflows.length > 0) {
+        setSelectedWorkflowCode(uploadWorkflows[0].workflow_code || "");
+      }
     } else {
       setAttachedFiles([]);
     }
-  }, [isOpen, initialFormValues]);
+  }, [isOpen, initialFormValues, uploadWorkflows]);
 
   const handleDrawerOpenChange = (open: boolean) => {
     if (!open) {
@@ -248,8 +259,19 @@ export function PrescriptionUploadModal({
       return;
     }
 
+    // Validate workflow selection if workflows are available
+    if (uploadWorkflows.length > 0 && !selectedWorkflowCode) {
+      toast.error("Please select a workflow");
+      setUploadStatus({
+        type: "error",
+        message: "Please select a workflow",
+      });
+      return;
+    }
+
     // Debug workflow codes
     console.log("[Upload Modal] Workflow codes:", {
+      selectedWorkflowCode,
       uploadWorkflow: uploadWorkflow?.workflow_code,
       patientWorkflow: patientWorkflow?.workflow_code,
       allWorkflows: rawWorkflows,
@@ -300,11 +322,14 @@ export function PrescriptionUploadModal({
     setUploadStatus({ type: null, message: "" });
 
     try {
-      // Use UPLOAD workflow for prescription uploads (not PATIENT workflow)
+      // Use selected workflow code if available, otherwise fall back to first UPLOAD workflow
+      const workflowCodeToUse = selectedWorkflowCode || uploadWorkflow?.workflow_code;
+      console.log("[Upload Modal] Using workflow code:", workflowCodeToUse);
+
       await uploadPrescription(
         attachedFiles,
         normalizedForm,
-        uploadWorkflow?.workflow_code
+        workflowCodeToUse
       );
 
       setUploadStatus({
@@ -315,6 +340,7 @@ export function PrescriptionUploadModal({
       setAttachedFiles([]);
       setFormValues(initialFormValues);
       setFieldErrors({});
+      setSelectedWorkflowCode("");
 
       onUploadSuccess?.();
 
@@ -584,6 +610,46 @@ export function PrescriptionUploadModal({
                         </div>
                       );
                     })}
+                  </div>
+                </div>
+              )}
+
+              {uploadWorkflows.length > 0 && (
+                <div
+                  className={cn(
+                    "rounded-xl border border-[#103a6d]/10 bg-[#f5f8fd] p-4 shadow-sm transition hover:border-[#103a6d]/30"
+                  )}
+                >
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="workflow-select"
+                      className="text-sm font-semibold tracking-wide text-[#103a6d]"
+                    >
+                      Workflow
+                      <span className="text-red-500"> *</span>
+                    </Label>
+                    <Select
+                      value={selectedWorkflowCode}
+                      onValueChange={(value) => setSelectedWorkflowCode(value)}
+                    >
+                      <SelectTrigger
+                        id="workflow-select"
+                        aria-label="Select Workflow"
+                        className={cn(fieldClassName(false), "h-11 justify-between")}
+                      >
+                        <SelectValue placeholder="Select workflow" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {uploadWorkflows.map((workflow) => (
+                          <SelectItem
+                            key={workflow.workflow_code}
+                            value={workflow.workflow_code || ""}
+                          >
+                            {workflow.workflow_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
               )}

@@ -6,6 +6,7 @@
       "Bash(cat \"c:\\Users\\alank\\Desktop\\kalam_frontend\\lib\\services\\prescriptionconfig.json\")",
       "Bash(npx tsc:*)"
     ],
+    
     "deny": [],
     "ask": []
   }

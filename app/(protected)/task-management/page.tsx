@@ -163,6 +163,39 @@ export default function Page() {
     const [loading, setLoading] = useState<boolean>(false)
     const [error, setError] = useState<string>("")
 
+    const normalizeCreatedAt = (value: unknown): string | undefined => {
+        const toIsoFromMs = (ms: number) => {
+            const parsed = new Date(ms)
+            return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString()
+        }
+
+        if (value instanceof Date) {
+            return Number.isNaN(value.getTime()) ? undefined : value.toISOString()
+        }
+
+        if (typeof value === "number") {
+            const milliseconds = value > 1e12 ? value : value * 1000
+            return toIsoFromMs(milliseconds)
+        }
+
+        if (typeof value === "string") {
+            const trimmed = value.trim()
+            if (!trimmed) return undefined
+
+            const numeric = Number(trimmed)
+            if (!Number.isNaN(numeric)) {
+                const milliseconds = numeric > 1e12 ? numeric : numeric * 1000
+                const isoFromNumeric = toIsoFromMs(milliseconds)
+                if (isoFromNumeric) return isoFromNumeric
+            }
+
+            const parsed = new Date(trimmed)
+            return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString()
+        }
+
+        return undefined
+    }
+
     // Map API patient item (see provided schema) to TaskData shape expected by table/cards
     function mapPatientToTask(item: Record<string, unknown>, index: number): TaskData {
         const phi = (item["phi"] as Record<string, unknown>) || {}
@@ -184,6 +217,7 @@ export default function Page() {
         const gender = sex.startsWith("m") ? "Male" : sex.startsWith("f") ? "Female" : ("Male" as const)
 
         const lastVisit = (meta["last_visit_date"] as string) || (item["created_at"] as string) || "-"
+        const createdAt = normalizeCreatedAt(item["created_at"])
         const doctor = (meta["primary_provider"] as string) || "-"
 
         const firstDiff = (Array.isArray(diffs) && diffs.length > 0 ? (diffs[0] as Record<string, unknown>) : undefined)
@@ -224,6 +258,7 @@ export default function Page() {
             patientTimeline: "-",
             doctor,
             lastVisit,
+            createdAt,
         }
     }
 

@@ -44,6 +44,7 @@ export type TaskData = {
   patientTimeline: string
   doctor: string
   lastVisit: string
+  createdAt?: string
 }
 
 type SortDirection = "asc" | "desc" | null
@@ -56,6 +57,16 @@ type ColumnDef = {
   visible: boolean
   sortable: boolean
   filterable?: boolean
+}
+
+const JUST_CREATED_WINDOW_MINUTES = 5
+
+const isJustCreated = (createdAt?: string) => {
+  if (!createdAt) return false
+  const createdDate = new Date(createdAt)
+  if (Number.isNaN(createdDate.getTime())) return false
+  const diffInMinutes = Math.abs(Date.now() - createdDate.getTime()) / (1000 * 60)
+  return diffInMinutes <= JUST_CREATED_WINDOW_MINUTES
 }
 
 const DEFAULT_COLUMNS: ColumnDef[] = [
@@ -471,8 +482,15 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                       </span>
                     )}
                     {column.id === "name" && (
-                      <div className="font-medium text-foreground truncate" title={task.name}>
-                        {task.name}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="font-medium text-foreground truncate" title={task.name}>
+                          {task.name}
+                        </div>
+                        {isJustCreated(task.createdAt) && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-yellow-100 text-yellow-700 border border-yellow-300 whitespace-nowrap">
+                            Just Created
+                          </span>
+                        )}
                       </div>
                     )}
                     {column.id === "age" && (

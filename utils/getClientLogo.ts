@@ -6,6 +6,7 @@ export const getClientLogo = () => {
     care: "/images/cares-logo.png",
     arcus: "/images/arcus-logo.png",
     kalam: "/images/kalam-logo.png",
+    velan: "/images/velan-logo.jpg",
     demo: "/images/docstribe-logo.png",
   };
 

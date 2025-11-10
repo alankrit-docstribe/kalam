@@ -13,16 +13,16 @@ interface PatientProfileProps {
 }
 
 /**
- * Default Workflow Patient Profile
+ * Cancer Workflow Patient Profile
  *
- * This component renders the standard patient profile for default workflow patients.
- * It includes basic patient information without workflow-specific sections.
+ * This component renders the patient profile for cancer workflow patients.
+ * It includes cancer-specific components like Care Plan, Treatment Details, etc.
  */
 export function PatientProfile({ patient, onPatientUpdate }: PatientProfileProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex h-screen bg-white overflow-hidden flex-col ml-6">
+    <div className="flex h-screen bg-white overflow-hidden flex-col md:ml-6">
       <DealHeader
         patient={patient}
         onMobileMenuToggle={() => setMobileMenuOpen(true)}

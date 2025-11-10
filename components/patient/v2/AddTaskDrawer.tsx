@@ -55,23 +55,14 @@ export function AddTaskDrawer({
     return Array.from(deduped.values())
   }, [existingTaskTypes])
 
-  const [useCustomTaskType, setUseCustomTaskType] = useState(uniqueTaskTypes.length === 0)
-
-  useEffect(() => {
-    if (uniqueTaskTypes.length === 0) {
-      setUseCustomTaskType(true)
-    }
-  }, [uniqueTaskTypes.length])
-
   useEffect(() => {
     if (!open) {
       setTaskTitle("")
-      setTaskType("")
-      setUseCustomTaskType(uniqueTaskTypes.length === 0)
-    } else if (uniqueTaskTypes.length > 0 && !useCustomTaskType && !taskType) {
+      setTaskType(uniqueTaskTypes[0]?.value || "")
+    } else if (uniqueTaskTypes.length > 0 && !taskType) {
       setTaskType(uniqueTaskTypes[0].value)
     }
-  }, [open, uniqueTaskTypes, useCustomTaskType, taskType])
+  }, [open, uniqueTaskTypes, taskType])
 
   const handleCreateTask = async () => {
     if (!taskTitle.trim()) {
@@ -151,19 +142,11 @@ export function AddTaskDrawer({
               <Label className="text-sm text-slate-700">
                 Task Type / Category <span className="text-red-500">*</span>
               </Label>
-              {uniqueTaskTypes.length > 0 && (
+              {uniqueTaskTypes.length > 0 ? (
                 <Select
-                  value={
-                    useCustomTaskType && !taskType ? "__custom__" : taskType || undefined
-                  }
+                  value={taskType || undefined}
                   onValueChange={(value) => {
-                    if (value === "__custom__") {
-                      setUseCustomTaskType(true)
-                      setTaskType("")
-                    } else {
-                      setUseCustomTaskType(false)
-                      setTaskType(value)
-                    }
+                    setTaskType(value)
                   }}
                 >
                   <SelectTrigger className="h-10">
@@ -175,23 +158,17 @@ export function AddTaskDrawer({
                         {type.label}
                       </SelectItem>
                     ))}
-                    <SelectItem value="__custom__">Other (enter manually)</SelectItem>
                   </SelectContent>
                 </Select>
-              )}
-
-              {useCustomTaskType && (
-                <Input
-                  value={taskType}
-                  onChange={(event) => setTaskType(event.target.value)}
-                  placeholder="Enter custom category (e.g., investigation, follow-up)"
-                  className="h-10"
-                />
+              ) : (
+                <div className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                  No task types are configured. Please configure task types before adding a task.
+                </div>
               )}
               <p className="text-xs text-slate-500">
                 {uniqueTaskTypes.length > 0
-                  ? "Pick a configured task type or choose Other to enter a custom label."
-                  : "Enter the task type or category name."}
+                  ? "Select one of the predefined task types that matches this task."
+                  : "Task types are managed centrally. Please add task types in settings before creating tasks."}
               </p>
             </div>
           </div>
@@ -208,7 +185,7 @@ export function AddTaskDrawer({
               </Button>
               <Button
                 onClick={handleCreateTask}
-                disabled={isSubmitting}
+                disabled={isSubmitting || uniqueTaskTypes.length === 0}
                 className="flex-1 h-10 bg-[#13538a] hover:bg-[#0f4470]"
               >
                 {isSubmitting ? (

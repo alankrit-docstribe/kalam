@@ -241,7 +241,7 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
     setStatusFilters([])
     setSpecialtyFilters([])
     setDoctorFilters([])
-    setSearchQuery("")
+    onSearchQueryChange?.("")
   }
 
   const getRiskColor = (risk: string) => {
@@ -390,40 +390,7 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
           </span>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2 ml-auto">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={exportToCSV}
-            className="gap-2 h-9"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export
-          </Button>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2 h-9">
-                <Settings2 className="h-3.5 w-3.5" />
-                Columns
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[200px]">
-              <DropdownMenuLabel>Toggle Columns</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {columns.map(column => (
-                <DropdownMenuCheckboxItem
-                  key={column.id}
-                  checked={column.visible}
-                  onCheckedChange={() => toggleColumn(column.id)}
-                >
-                  {column.label}
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        {/* Actions removed: Export and Columns buttons */}
       </div>
 
       {secondaryRow && (

@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { Calendar } from "lucide-react";
 import { PrescriptionViewer } from "@/components/patient/v2/PrescriptionViewer";
-import { TasksView } from "@/components/patient/v2/TasksView";
+import { TasksView } from "./TasksView"; // Cancer-specific TasksView
 import { CalendarView } from "@/components/patient/v2/CalendarView";
-import { VisitTimeline } from "@/components/patient/v2/VisitTimeline";
 import type { Patient } from "@/lib/types/patient.types";
+import { CallHistoryWrapper } from "@/components/patient/workflows/cancer_workflow/CallHistoryWrapper";
 
 interface RightPanelProps {
   patient: Patient;
@@ -17,13 +17,11 @@ export function RightPanel({ patient, onPatientUpdate }: RightPanelProps) {
   const [activeTab, setActiveTab] = useState("tasks");
   const [calendarOpen, setCalendarOpen] = useState(false);
 
-  // Cancer workflow specific tabs
+  // Cancer workflow specific tabs (removed Visit Timeline and Escalation Details)
   const mainTabs = [
     { label: "Prescription", key: "prescription" },
     { label: "Tasks", key: "tasks" },
-    { label: "Visit Timeline", key: "visit-timeline" },
-    { label: "Call History", key: "call-history" },
-    { label: "Escalation Details", key: "escalation-details" }
+    { label: "Call History", key: "call-history" }
   ];
 
   return (
@@ -58,12 +56,12 @@ export function RightPanel({ patient, onPatientUpdate }: RightPanelProps) {
               </button>
             );
           })}
-          <button
+          {/* <button
             onClick={() => setCalendarOpen(true)}
             className="ml-auto text-slate-400 hover:text-[#13538a] transition-colors duration-200 p-1 md:p-2 rounded-lg hover:bg-[#13538a]/5 flex-shrink-0"
           >
             <Calendar className="w-4 h-4 md:w-5 md:h-5" />
-          </button>
+          </button> */}
         </div>
       </div>
 
@@ -73,19 +71,7 @@ export function RightPanel({ patient, onPatientUpdate }: RightPanelProps) {
 
         {activeTab === "tasks" && <TasksView patient={patient} onPatientUpdate={onPatientUpdate} />}
 
-        {activeTab === "visit-timeline" && <VisitTimeline patient={patient} />}
-
-        {activeTab === "call-history" && (
-          <div className="flex items-center justify-center h-96 text-slate-500 p-6">
-            Call History content will go here
-          </div>
-        )}
-
-        {activeTab === "escalation-details" && (
-          <div className="flex items-center justify-center h-96 text-slate-500 p-6">
-            Escalation Details content will go here
-          </div>
-        )}
+        {activeTab === "call-history" && <CallHistoryWrapper patient={patient} />}
       </div>
 
       {/* Calendar View */}

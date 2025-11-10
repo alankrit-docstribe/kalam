@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react";
-import { Menu } from "lucide-react";
+import { Menu, Heart, Zap, Radiation, Droplet, BedDouble, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { EditableFieldPopover } from "@/components/patient/v2/EditableFieldPopover";
@@ -14,20 +14,60 @@ interface DealHeaderProps {
   onPatientUpdate?: () => Promise<void>;
 }
 
-export function DealHeader({ patient, onMobileMenuToggle, onPatientUpdate }: DealHeaderProps) {
+export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
+  // Helper function to format text to title case and remove underscores (keep plus signs)
+  const formatToTitleCase = React.useCallback((text: string | null | undefined): string => {
+    if (!text) return "";
+    // Split by underscore, then process each part (which may contain plus signs)
+    return text
+      .split("_")
+      .map(part => {
+        // For each part, split by plus sign, capitalize each word, then rejoin with +
+        return part
+          .split("+")
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+          .join("+");
+      })
+      .join(" ");
+  }, []);
+
+  // Helper function to check if value is valid (not null, undefined, "N/A", "Unknown", etc.)
+  const isValidValue = React.useCallback((value: string | null | undefined): boolean => {
+    if (!value) return false;
+    const normalizedValue = value.toLowerCase().trim();
+    return (
+      normalizedValue !== "n/a" &&
+      normalizedValue !== "na" &&
+      normalizedValue !== "unknown" &&
+      !normalizedValue.startsWith("unknown ")
+    );
+  }, []);
+
   // Initialize patient data from API
   const [patientData, setPatientData] = React.useState({
     name: patient.phi.name || "Unknown",
-    ipPotential: "IP Potential",
-    riskLevel: patient.clinical_summary?.patient_profile?.risk_category || "Unknown",
+    riskLevel: patient.clinical_summary?.risk_category || "Unknown",
+    stage: patient.clinical_summary?.stage || null,
+    fraction: patient.clinical_summary?.fraction || null,
+    cycle: patient.clinical_summary?.cycle || null,
   });
+
+  // Get clinical flags
+  const ipPotentialFlag = patient.clinical_summary?.ip_potential?.ip_potential_flag;
+  const riskCategory = patient.clinical_summary?.risk_stratification?.risk_category;
+  const careGapFlag = patient.clinical_summary?.care_gaps_present?.care_gap_flag;
+  const hasChronicDisease = patient.clinical_summary?.chronic_flag?.has_chronic_disease;
+  const hasMultipleChronicDisease = patient.clinical_summary?.chronic_flag?.has_multiple_chronic_disease;
+  const hasCareTags = careGapFlag || hasChronicDisease || hasMultipleChronicDisease;
 
   // Update local state when patient prop changes
   React.useEffect(() => {
     setPatientData({
       name: patient.phi.name || "Unknown",
-      ipPotential: "IP Potential",
-      riskLevel: patient.clinical_summary?.patient_profile?.risk_category || "Unknown",
+      riskLevel: patient.clinical_summary?.risk_category || "Unknown",
+      stage: patient.clinical_summary?.stage || null,
+      fraction: patient.clinical_summary?.fraction || null,
+      cycle: patient.clinical_summary?.cycle || null,
     });
   }, [patient]);
 
@@ -52,11 +92,6 @@ export function DealHeader({ patient, onMobileMenuToggle, onPatientUpdate }: Dea
 
         if (response.success) {
           toast.success(`Name updated successfully`);
-
-          // Refetch patient data from server to sync with backend
-          if (onPatientUpdate) {
-            await onPatientUpdate();
-          }
         } else {
           // If API returns unsuccessful, revert the change
           setPatientData((prev) => ({
@@ -109,16 +144,107 @@ export function DealHeader({ patient, onMobileMenuToggle, onPatientUpdate }: Dea
             <h1 className="text-base md:text-xl truncate max-w-[150px] sm:max-w-none">{patientData.name}</h1>
           </EditableFieldPopover>
 
-          {/* IP Potential Badge - Read Only */}
-          <Badge variant="secondary" className="bg-[#e3f2fd] text-[#13538a] hover:bg-[#e3f2fd] text-xs">
-            {patientData.ipPotential}
-          </Badge>
-
           {/* Risk Level Badge - Read Only */}
-          <Badge variant="secondary" className="bg-[#ffebee] text-[#d32f2f] hover:bg-[#ffebee] text-xs">
-            {patientData.riskLevel}
-          </Badge>
+          {riskCategory && (
+            <Badge variant="secondary" className="bg-[#ffebee] text-[#d32f2f] hover:bg-[#ffebee] text-xs flex items-center gap-1">
+              <AlertTriangle className="w-3 h-3" />
+              Risk: {riskCategory}
+            </Badge>
+          )}
+
+          {/* IP Potential Flag */}
+          {ipPotentialFlag && (
+            <Badge variant="secondary" className="bg-[#e3f2fd] text-[#1565c0] hover:bg-[#e3f2fd] text-xs flex items-center gap-1">
+              <BedDouble className="w-3 h-3" />
+              IP Potential
+            </Badge>
+          )}
         </div>
+      </div>
+
+      {/* Clinical Flags Row */}
+      <div className="px-3 md:px-6 pb-2 flex items-center gap-2 flex-wrap">
+        {/* Care Tags */}
+        {hasCareTags && (
+          <div className="flex items-center gap-1.5 flex-wrap text-xs">
+            <span className="font-medium text-slate-600">Care Tags:</span>
+            {careGapFlag && (
+              <Badge variant="outline" className="text-xs">
+                Care Gap
+              </Badge>
+            )}
+            {hasChronicDisease && (
+              <Badge variant="outline" className="text-xs">
+                Chronic
+              </Badge>
+            )}
+            {hasMultipleChronicDisease && (
+              <Badge variant="outline" className="text-xs">
+                Multiple Chronic
+              </Badge>
+            )}
+          </div>
+        )}
+
+        {/* Operational Snapshot Badges */}
+        {patient.clinical_summary?.operational_snapshot?.badges?.map((badge, index) => (
+          <Badge
+            key={index}
+            variant="outline"
+            className="text-xs whitespace-nowrap"
+          >
+            {badge}
+          </Badge>
+        ))}
+      </div>
+
+      {/* Care Plan Info - Cancer Workflow Specific */}
+      <div className="px-3 md:px-6 pb-3 flex items-center gap-2 md:gap-3 text-xs md:text-sm overflow-x-auto md:overflow-x-visible scrollbar-hide">
+        {/* Care Plan Badge */}
+        {isValidValue(patient.clinical_summary?.care_pathway) && (
+          <>
+            <Badge variant="secondary" className="bg-[#f3e5f5] text-[#7b1fa2] hover:bg-[#f3e5f5] whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
+              <Heart className="w-3.5 h-3.5" />
+              Care Plan:
+            </Badge>
+
+            {/* Treatment Type Badge */}
+            <Badge variant="secondary" className="bg-[#e3f2fd] text-[#1976d2] hover:bg-[#e3f2fd] whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
+              <Zap className="w-3.5 h-3.5" />
+              {formatToTitleCase(patient.clinical_summary?.care_pathway)}
+            </Badge>
+          </>
+        )}
+
+        {/* Diagnosis */}
+        {isValidValue(patient.clinical_summary?.primary_diagnosis) && (
+          <span className="text-slate-700 whitespace-nowrap">
+            Disease: <span className="text-slate-900">{patient.clinical_summary?.primary_diagnosis}</span>
+          </span>
+        )}
+
+        {/* Stage Badge */}
+        {isValidValue(patientData.stage) && (
+          <Badge variant="secondary" className="bg-[#fce4ec] text-[#c2185b] hover:bg-[#fce4ec] whitespace-nowrap px-2.5 py-1">
+            Stage: <span className="ml-1">{patientData.stage}</span>
+          </Badge>
+        )}
+
+        {/* Fractions Badge */}
+        {isValidValue(patientData.fraction) && (
+          <Badge variant="secondary" className="bg-[#fff3e0] text-[#e65100] hover:bg-[#fff3e0] whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
+            <Radiation className="w-3.5 h-3.5" />
+            {patientData.fraction}
+          </Badge>
+        )}
+
+        {/* Cycle Badge */}
+        {isValidValue(patientData.cycle) && (
+          <Badge variant="secondary" className="bg-[#e1f5fe] text-[#0277bd] hover:bg-[#e1f5fe] whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
+            <Droplet className="w-3.5 h-3.5" />
+            {patientData.cycle}
+          </Badge>
+        )}
       </div>
     </div>
   );

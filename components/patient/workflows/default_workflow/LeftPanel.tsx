@@ -24,23 +24,22 @@ interface LeftPanelProps {
   onPatientUpdate?: () => Promise<void>;
 }
 
-export function LeftPanel({ patient, isMobile = false, onPatientUpdate }: LeftPanelProps) {
+export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Patient details state - initialize from API data
   const [age, setAge] = useState(patient.phi.age || "N/A");
   const [gender, setGender] = useState(patient.phi.gender || "N/A");
   const [uhid, setUhid] = useState(patient.uhid || "N/A");
+  const [clientUhid, setClientUhid] = useState(patient.client_uhid || "N/A");
   const [phone, setPhone] = useState(patient.phi.phone || "N/A");
-  const riskCategory = patient?.clinical_summary?.patient_profile?.risk_category || "High";
+  const riskCategory = patient?.clinical_summary?.risk_category || "High";
   const [secondaryPhone, setSecondaryPhone] = useState("N/A");
   const [doctorName, setDoctorName] = useState(
     patient.last_visit?.doctor_name || "N/A"
   );
   const [department, setDepartment] = useState(
-    patient?.last_visit?.department ||
-      patient?.clinical_summary?.patient_profile?.department ||
-      "N/A"
+    patient?.last_visit?.department || "N/A"
   );
 
   const [lastVisit, setLastVisit] = useState(
@@ -64,22 +63,36 @@ export function LeftPanel({ patient, isMobile = false, onPatientUpdate }: LeftPa
   const uploadedBy = "N/A";
   const [assignedTo, setAssignedTo] = useState("Unassigned");
   const [aboutPatient, setAboutPatient] = useState(
-    patient.clinical_summary?.patient_profile?.summary_note ||
-      "No summary available"
+    patient.clinical_summary?.ip_potential?.clinical_note ||
+    patient.clinical_summary?.summary_note ||
+    "No summary available"
   );
+
+  // Extract symptoms and risk factors from clinical summary
+  // Use evidence if symptoms array is empty
+  const possibleSymptoms = patient.clinical_summary?.clinical_condition?.possible_symptoms?.[0];
+  const symptomsToShow = possibleSymptoms?.symptoms && possibleSymptoms.symptoms.length > 0
+    ? possibleSymptoms.symptoms
+    : possibleSymptoms?.evidence || [];
+  const riskFactors = patient.clinical_summary?.clinical_condition?.risk_factors || [];
+
+  // Helper function to convert to title case
+  const toTitleCase = (str: string): string => {
+    return str
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
 
   // Update state when patient prop changes
   useEffect(() => {
     setAge(patient.phi.age || "N/A");
     setGender(patient.phi.gender || "N/A");
     setUhid(patient.uhid || "N/A");
+    setClientUhid(patient.client_uhid || "N/A");
     setPhone(patient.phi.phone || "N/A");
     setDoctorName(patient.last_visit?.doctor_name || "N/A");
-    setDepartment(
-      patient.last_visit?.department ||
-        patient.clinical_summary?.patient_profile?.department ||
-        "N/A"
-    );
+    setDepartment(patient.last_visit?.department || "N/A");
     setLastVisit(
       patient.last_visit?.visit_date
         ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
@@ -100,8 +113,9 @@ export function LeftPanel({ patient, isMobile = false, onPatientUpdate }: LeftPa
     );
     setAssignedTo("Unassigned");
     setAboutPatient(
-      patient.clinical_summary?.patient_profile?.summary_note ||
-        "No summary available"
+      patient.clinical_summary?.ip_potential?.clinical_note ||
+      patient.clinical_summary?.summary_note ||
+      "No summary available"
     );
   }, [patient]);
 
@@ -173,8 +187,7 @@ export function LeftPanel({ patient, isMobile = false, onPatientUpdate }: LeftPa
       return;
     }
 
-    // Store previous values for rollback
-    const previousValues = {
+    const previousState = {
       age,
       gender,
       uhid,
@@ -184,7 +197,7 @@ export function LeftPanel({ patient, isMobile = false, onPatientUpdate }: LeftPa
       department,
     };
 
-    // Optimistically update the UI first
+    // Optimistically update UI before calling API
     setAge(tempAge);
     setGender(tempGender);
     setUhid(tempUhid);
@@ -196,37 +209,22 @@ export function LeftPanel({ patient, isMobile = false, onPatientUpdate }: LeftPa
 
     try {
       const { updatePatientProfile } = await import("@/lib/services/patient.service");
-
-      // Call API with only changed fields
       const response = await updatePatientProfile(patient.patient_id, updates);
 
       if (response.success) {
         toast.success("Patient details updated successfully");
-
-        // Refetch patient data from server to sync with backend
-        if (onPatientUpdate) {
-          await onPatientUpdate();
-        }
       } else {
-        // Revert on unsuccessful response
-        setAge(previousValues.age);
-        setGender(previousValues.gender);
-        setUhid(previousValues.uhid);
-        setPhone(previousValues.phone);
-        setSecondaryPhone(previousValues.secondaryPhone);
-        setDoctorName(previousValues.doctorName);
-        setDepartment(previousValues.department);
-        toast.error("Failed to update patient details. Please try again.");
+        throw new Error("Failed to update patient details");
       }
     } catch (error) {
-      // Revert the optimistic update on error
-      setAge(previousValues.age);
-      setGender(previousValues.gender);
-      setUhid(previousValues.uhid);
-      setPhone(previousValues.phone);
-      setSecondaryPhone(previousValues.secondaryPhone);
-      setDoctorName(previousValues.doctorName);
-      setDepartment(previousValues.department);
+      // Revert to previous state if API fails
+      setAge(previousState.age);
+      setGender(previousState.gender);
+      setUhid(previousState.uhid);
+      setPhone(previousState.phone);
+      setSecondaryPhone(previousState.secondaryPhone);
+      setDoctorName(previousState.doctorName);
+      setDepartment(previousState.department);
       console.error("Failed to update patient profile:", error);
       toast.error("Failed to update patient details. Please try again.");
     }
@@ -264,12 +262,22 @@ export function LeftPanel({ patient, isMobile = false, onPatientUpdate }: LeftPa
                 </p>
               </div>
               <div className="flex justify-between items-center">
-                <span>UHID</span>
+                <span>DocstribeId</span>
                 <div className="flex items-center gap-2">
                   <span className="text-[#13538a] font-bold">{uhid}</span>
                   <Copy
                     className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
-                    onClick={() => copyToClipboard(uhid, "UHID")}
+                    onClick={() => copyToClipboard(uhid, "DocstribeId")}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span>UHID</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[#13538a] font-bold">{clientUhid}</span>
+                  <Copy
+                    className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
+                    onClick={() => copyToClipboard(clientUhid, "UHID")}
                   />
                 </div>
               </div>
@@ -322,18 +330,41 @@ export function LeftPanel({ patient, isMobile = false, onPatientUpdate }: LeftPa
             </div>
           </div>
 
-          {/* Tags */}
-          <div>
-            <h3 className="text-sm mb-3 font-bold">Tags</h3>
-            <div className="flex flex-wrap gap-2">
-              <Badge
-                variant="secondary"
-                className="bg-red-100 text-red-700 hover:bg-red-200"
-              >
-                {riskCategory}
-              </Badge>
+          {/* Possible Symptoms */}
+          {symptomsToShow.length > 0 && (
+            <div>
+              <h3 className="text-sm mb-3 font-bold">Possible Symptoms</h3>
+              <div className="flex flex-wrap gap-2">
+                {symptomsToShow.map((symptom, index) => (
+                  <Badge
+                    key={index}
+                    variant="secondary"
+                    className="bg-orange-100 text-orange-700 hover:bg-orange-200"
+                  >
+                    {toTitleCase(symptom)}
+                  </Badge>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Risk Factors */}
+          {riskFactors.length > 0 && (
+            <div>
+              <h3 className="text-sm mb-3 font-bold">Risk Factors</h3>
+              <div className="flex flex-wrap gap-2">
+                {riskFactors.map((factor, index) => (
+                  <Badge
+                    key={index}
+                    variant="secondary"
+                    className="bg-red-100 text-red-700 hover:bg-red-200"
+                  >
+                    {toTitleCase(factor)}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* About Patient */}
           <div>

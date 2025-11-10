@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     const actionType = searchParams.get("action_type") || "";
 
     // Build backend URL with query parameters
-    let backendUrl = `${apiUrl}/patients/counts?workflow=${workflow}&view_mode=task&page=${page}&page_size=${pageSize}`;
+    let backendUrl = `${apiUrl}/patients/counts?workflow=${workflow}&view_mode=${viewMode}&page=${page}&page_size=${pageSize}`;
     if (bucket) {
       backendUrl += `&bucket=${bucket}`;
     }

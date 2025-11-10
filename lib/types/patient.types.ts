@@ -116,6 +116,13 @@ export interface RiskStratification {
   overall_risk_score: number;
 }
 
+export interface IPPotential {
+  reasoning: string;
+  clinical_note: string;
+  ip_potential_flag: boolean;
+  possible_duration_days: number;
+}
+
 export interface RedFlag {
   flag: string;
   action: string;
@@ -168,6 +175,7 @@ export interface PatientProfile {
 export interface ClinicalSummary {
   meta: ClinicalMeta;
   chronic_flag: ChronicFlag;
+  ip_potential?: IPPotential;
   next_follow_up: NextFollowUp;
   care_gaps_present: CareGapsPresent;
   clinical_condition: ClinicalCondition;

@@ -1,10 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Camera, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PrescriptionUploadModal } from "../../components/upload-prescription/prescription-upload-modal"
 import { PrescriptionList } from "../../components/upload-prescription/prescription-list"
+import { useAuth } from "@/lib/context/auth-context"
 
 export default function PrescriptionsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -17,6 +18,13 @@ export default function PrescriptionsPage() {
     total: 0,
     pending_review: 0,
   })
+  const { user } = useAuth()
+
+  useEffect(() => {
+    if (user) {
+      console.log("UploadPrescriptionPage - Login response", user)
+    }
+  }, [user])
 
   const handleCameraClick = () => {
     const input = document.createElement("input")

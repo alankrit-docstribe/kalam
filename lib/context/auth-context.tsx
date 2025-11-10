@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import type { UserSession } from "@/lib/types/auth.types";
 import { setStoredPermissions, clearStoredPermissions } from "@/lib/utils/permissions-storage";
 import { refreshBucketsFromAPI, clearBucketsFromDB } from "@/lib/utils/buckets-db";
+import { clearBrowserFootprint } from "@/lib/utils/browser-storage-cleaner";
 
 interface AuthContextType {
   user: UserSession | null;
@@ -31,23 +32,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       // Check if user has valid session by calling a session endpoint
 
-      console.log('Auth Context - Calling /api/auth/me');
       const response = await fetch("/api/auth/me");
-      console.log('Auth Context - Response status:', response.status, response.ok);
 
       if (!response.ok) {
-        console.log('Auth Context - Not authenticated, response not ok');
         setIsLoading(false);
         return;
       }
 
       if (response.ok) {
         const result = await response.json();
-
-        console.log('Auth Context - checkAuth response:', result);
-        console.log('Auth Context - result.success:', result.success);
-        console.log('Auth Context - result.data:', result.data);
-        console.log('Auth Context - result.data?.user:', result.data?.user);
 
         // New structure: data contains user, permissions, config_data, workflows directly
         if (result.success && result.data?.user) {
@@ -59,9 +52,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             : Object.entries(configData?.feature_flags ?? {})
                 .filter(([, value]) => value === true)
                 .map(([key]) => key);
-
-          console.log('[checkAuth] Extracted workflows:', workflows);
-          console.log('[checkAuth] Workflows details:', JSON.stringify(workflows, null, 2));
 
           const verificationFields = configData?.verification_fields ?? null;
           const uploadFormFields = configData?.upload_form_fields ?? null;
@@ -79,14 +69,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             upload_form_fields: uploadFormFields,
           };
 
-          console.log('Auth Context - userSession:', userSession);
-          console.log('Auth Context - userSession.workflows:', userSession.workflows);
-          console.log('Auth Context - userSession.permissions length:', userSession.permissions.length);
-
           setUser(userSession);
 
           if (Array.isArray(permissions) && permissions.length > 0) {
-            console.log('Auth Context - Storing permissions:', permissions);
             setStoredPermissions(permissions);
           } else {
             console.warn('Auth Context - NOT storing permissions. Received:', permissions);
@@ -139,7 +124,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       
 
       const loginData = result.data ?? {};
-      console.log("login data", loginData)
       const permissions = Array.isArray(loginData.permissions)
         ? loginData.permissions
         : [];
@@ -151,8 +135,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .map(([key]) => key);
       const workflows =
         loginData.workflows ?? loginData.workflows_enabled ?? [];
-      console.log("workflows", workflows);
-      console.log("workflows details:", JSON.stringify(workflows, null, 2));
       const verificationFields =
         configData?.verification_fields ?? null;
       const uploadFormFields =
@@ -170,9 +152,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         verification_fields: verificationFields,
         upload_form_fields: uploadFormFields,
       };
-
-      console.log('Auth Context - Setting user session after login:', userSession);
-      console.log('Auth Context - User data:', userSession.user);
 
       setUser(userSession);
 
@@ -228,6 +207,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Clear workflow buckets from IndexedDB to ensure fresh data on next login
       await clearBucketsFromDB();
+
+      // As an extra safety net, clear client-side cache, storage, and cookies
+      await clearBrowserFootprint();
     } catch (error) {
       console.error("Logout error:", error);
     }

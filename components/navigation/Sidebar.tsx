@@ -14,15 +14,8 @@ export default function Sidebar() {
     const { user, isLoading } = useAuth()
     const effectivePermissions = user?.permissions ?? getStoredPermissions()
 
-    // Debug: Log permissions to console
-    console.log('Sidebar - user:', user)
-    console.log('Sidebar - effectivePermissions:', effectivePermissions)
-    console.log('Sidebar - stored permissions:', getStoredPermissions())
-
     // Filter navigation items based on user permissions
     const navItems = filterByPermissions(sidebarNavigationItems, effectivePermissions)
-
-    console.log('Sidebar - navItems:', navItems.map(item => item.title))
 
     // Get user display info
     const userInfo = user?.user
@@ -64,9 +57,6 @@ export default function Sidebar() {
                                             ? 'bg-primary-foreground/15 text-primary-foreground'
                                             : 'text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground'
                                         }`}
-                                    onClick={() => {
-                                        console.log('Navigating to:', item.href);
-                                    }}
                                     title={isOpen ? undefined : item.title}
                                 >
                                     <div className="flex items-center justify-center w-6 h-6 shrink-0">

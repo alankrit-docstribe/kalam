@@ -19,7 +19,7 @@ export function useAvailableWorkflows() {
 
   const availableWorkflows = useMemo(() => {
     const workflows = user?.workflows || [];
-    const tabs: WorkflowTab[] = [];
+    const workflowMap: Record<string, WorkflowTab> = {};
 
     // Map workflow codes to tab configurations
     workflows.forEach((workflow: Workflow) => {
@@ -31,32 +31,38 @@ export function useAvailableWorkflows() {
       if (workflow.workflow_entity_type !== "PATIENT") return;
 
       if (code === "OPD") {
-        tabs.push({
+        workflowMap["OPD"] = {
           code: "OPD",
           name: workflow.workflow_name || "Out Patient Department",
           label: "OPD",
-        });
+        };
       } else if (code === "IPD") {
-        tabs.push({
+        workflowMap["IPD"] = {
           code: "IPD",
           name: workflow.workflow_name || "In-Patient Department",
           label: "IPD",
-        });
+        };
       } else if (code === "CANCER_WORKFLOW") {
-        tabs.push({
+        workflowMap["CANCER"] = {
           code: "CANCER",
           name: workflow.workflow_name || "Cancer Workflow",
           label: "Cancer",
-        });
+        };
       }
     });
 
-    // Default to OPD if no workflows available (fallback)
+    // Return workflows in priority order: IPD > OPD > Cancer
+    const tabs: WorkflowTab[] = [];
+    if (workflowMap["IPD"]) tabs.push(workflowMap["IPD"]);
+    if (workflowMap["OPD"]) tabs.push(workflowMap["OPD"]);
+    if (workflowMap["CANCER"]) tabs.push(workflowMap["CANCER"]);
+
+    // Default to IPD if no workflows available (fallback)
     if (tabs.length === 0) {
       tabs.push({
-        code: "OPD",
-        name: "Out Patient Department",
-        label: "OPD",
+        code: "IPD",
+        name: "In-Patient Department",
+        label: "IPD",
       });
     }
 

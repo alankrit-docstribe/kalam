@@ -17,18 +17,11 @@ export default function Navbar() {
   // Get user display info
   const userInfo = user?.user
 
-  // Debug logging
-  console.log('Navbar - Full user object:', user)
-  console.log('Navbar - userInfo:', userInfo)
-
   const firstName = userInfo?.first_name || ""
   const lastName = userInfo?.last_name || ""
   const email = userInfo?.email || ""
   const role = userInfo?.role || "User"
   const initials = (firstName.charAt(0) + lastName.charAt(0)).toUpperCase() || "U"
-
-  console.log('Navbar - Extracted values:', { firstName, lastName, email, role, initials })
-
   // Patient search state
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");

@@ -1,7 +1,28 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Copy, Edit, X } from "lucide-react";
+import {
+  Copy,
+  Edit,
+  X,
+  ShieldAlert,
+  Phone,
+  UserCircle2,
+  Stethoscope,
+  ClipboardList,
+  CalendarDays,
+  Hash,
+  IdCard,
+  Heart,
+  Zap,
+  Radiation,
+  Droplet,
+  Activity,
+  AlertTriangle,
+  ChevronLeft,
+  MessageSquare,
+  Mail,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import {
@@ -27,6 +48,32 @@ interface LeftPanelProps {
 export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
+  // Helper function to format text to title case and remove underscores (keep plus signs)
+  const formatToTitleCase = (text: string | null | undefined): string => {
+    if (!text) return "";
+    return text
+      .split("_")
+      .map(part => {
+        return part
+          .split("+")
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+          .join("+");
+      })
+      .join(" ");
+  };
+
+  // Helper function to check if value is valid (not null, undefined, "N/A", "Unknown", etc.)
+  const isValidValue = (value: string | null | undefined): boolean => {
+    if (!value) return false;
+    const normalizedValue = value.toLowerCase().trim();
+    return (
+      normalizedValue !== "n/a" &&
+      normalizedValue !== "na" &&
+      normalizedValue !== "unknown" &&
+      !normalizedValue.startsWith("unknown ")
+    );
+  };
+
   // Patient details state - initialize from API data
   const [age, setAge] = useState(patient.phi.age || "N/A");
   const [gender, setGender] = useState(patient.phi.gender || "N/A");
@@ -34,6 +81,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const [clientUhid, setClientUhid] = useState(patient.client_uhid || "N/A");
   const [phone, setPhone] = useState(patient.phi.phone || "N/A");
   const riskCategory = patient?.clinical_summary?.risk_category || "High";
+  const currentStatus = "Missed Followup"; // This will be dynamic based on patient status
   const [secondaryPhone, setSecondaryPhone] = useState("N/A");
   const [doctorName, setDoctorName] = useState(
     patient.last_visit?.doctor_name || "N/A"
@@ -41,30 +89,48 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const [department, setDepartment] = useState(
     patient?.last_visit?.department || "N/A"
   );
+  const primaryDiagnosis = patient.clinical_summary?.primary_diagnosis || null;
 
   const [lastVisit, setLastVisit] = useState(
     patient.last_visit?.visit_date
       ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      })
       : "N/A"
   );
   const [followUpDate, setFollowUpDate] = useState(
     patient.follow_up_date
       ? new Date(patient.follow_up_date).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      })
       : "N/A"
   );
   const uploadedBy = "N/A";
   const [assignedTo, setAssignedTo] = useState("Unassigned");
-  const [aboutPatient, setAboutPatient] = useState(
-    patient.clinical_summary?.summary_note || "No summary available"
-  );
+
+  // Clinical data from patient
+  const stage = patient.clinical_summary?.stage || null;
+  const fraction = patient.clinical_summary?.fraction || null;
+  const cycle = patient.clinical_summary?.cycle || null;
+  const carePathway = patient.clinical_summary?.care_pathway || null;
+
+  // Calculate last contact (placeholder logic)
+  const calculateLastContact = () => {
+    if (patient.last_visit?.visit_date) {
+      const lastVisitDate = new Date(patient.last_visit.visit_date);
+      const now = new Date();
+      const diffTime = Math.abs(now.getTime() - lastVisitDate.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return `${diffDays} days ago`;
+    }
+    return "N/A";
+  };
+
+  const lastContact = calculateLastContact();
 
   // Update state when patient prop changes
   useEffect(() => {
@@ -78,25 +144,22 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     setLastVisit(
       patient.last_visit?.visit_date
         ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        })
         : "N/A"
     );
     setFollowUpDate(
       patient.follow_up_date
         ? new Date(patient.follow_up_date).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        })
         : "N/A"
     );
     setAssignedTo("Unassigned");
-    setAboutPatient(
-      patient.clinical_summary?.summary_note || "No summary available"
-    );
   }, [patient]);
 
   // Temporary state for drawer editing
@@ -213,122 +276,175 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   return (
     <>
       <div
-        className={`${
-          isMobile ? "w-full" : "w-[320px] border-r"
-        } bg-white overflow-y-auto h-full`}
+        className={`${isMobile ? "w-full" : "w-[320px] border-r"} bg-gradient-to-b from-slate-50 to-white overflow-y-auto overflow-x-hidden h-full`}
       >
-        <div className="p-3 md:p-4 space-y-4 md:space-y-6">
-          {/* Patient Details */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <h3 className="text-sm font-bold">Patient Details</h3>
-              <Edit
-                className="w-4 h-4 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity flex-shrink-0"
-                onClick={handleEditClick}
-              />
-            </div>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span>Age</span>
-                <span>{age}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Gender</span>
-                <p>
-                  {gender
-                    ? gender.charAt(0).toUpperCase() +
-                      gender.slice(1).toLowerCase()
-                    : "N/A"}
+        <div className="space-y-0 min-w-0">
+          {/* Header with Blue Background and Patient Name */}
+          <div className="bg-gradient-to-r from-[#0d3a61] to-[#2c82d8] px-4 py-5 text-white">
+
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1 min-w-0">
+                <h2 className="text-xl font-bold mb-1.5 truncate">{patient.phi.name || "Unknown Patient"}</h2>
+                <p className="text-blue-100 text-sm flex items-center gap-1.5 truncate">
+                  <Hash className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span className="truncate">ID: {uhid}</span>
                 </p>
-              </div>
-              <div className="flex justify-between items-center">
-                <span>DocstribeId</span>
-                <div className="flex items-center gap-2">
-                  <span className="text-[#13538a] font-bold">{uhid}</span>
-                  <Copy
-                    className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
-                    onClick={() => copyToClipboard(uhid, "DocstribeId")}
-                  />
-                </div>
-              </div>
-              <div className="flex justify-between items-center">
-                <span>UHID</span>
-                <div className="flex items-center gap-2">
-                  <span className="text-[#13538a] font-bold">{clientUhid}</span>
-                  <Copy
-                    className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
-                    onClick={() => copyToClipboard(clientUhid, "UHID")}
-                  />
-                </div>
-              </div>
-              <div className="flex justify-between items-center">
-                <span>Phone</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold">{phone}</span>
-                  <Copy
-                    className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
-                    onClick={() => copyToClipboard(phone, "Phone")}
-                  />
-                </div>
-              </div>
-              <div className="flex justify-between items-center">
-                <span>Secondary Phone</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold">{secondaryPhone}</span>
-                  <Copy
-                    className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
-                    onClick={() =>
-                      copyToClipboard(secondaryPhone, "Secondary Phone")
-                    }
-                  />
-                </div>
-              </div>
-              <div className="flex justify-between">
-                <span>Doctor Name</span>
-                <span className="text-[#3f51b5] font-bold">{doctorName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Department</span>
-                <span>{department}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Last Visit</span>
-                <span>{lastVisit}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Follow Up Date</span>
-                <span>{followUpDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Uploaded By</span>
-                <span>{uploadedBy}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Assigned To</span>
-                <span>{assignedTo}</span>
               </div>
             </div>
           </div>
 
-          {/* Tags */}
-          {/* <div>
-            <h3 className="text-sm mb-3 font-bold">Tags</h3>
-            <div className="flex flex-wrap gap-2">
-              <Badge
-                variant="secondary"
-                className="bg-red-100 text-red-700 hover:bg-red-200"
-              >
-                {riskCategory}
-              </Badge>
+          {/* Risk & Status Section */}
+          <div className="px-4 py-4 border-b bg-white">
+            <h3 className="text-xs font-semibold text-slate-500 mb-3  tracking-wide">Risk & Status</h3>
+            <div className="space-y-3">
+              <div>
+                <p className="text-xs text-slate-500 mb-1">Risk Level</p>
+                <div className="flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0" />
+                  <span className="text-sm font-semibold text-red-600">{riskCategory}</span>
+                </div>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500 mb-1">Current Status</p>
+                <p className="text-sm font-medium text-red-600">{currentStatus}</p>
+              </div>
             </div>
-          </div> */}
+          </div>
 
-          {/* About Patient */}
-          <div>
-            <h3 className="text-sm mb-3 font-bold">About Patient</h3>
-            <p className="text-sm leading-relaxed">
-              {aboutPatient}
-            </p>
+          {/* Demographics Section */}
+          <div className="px-4 py-4 border-b bg-white">
+            <h3 className="text-xs font-semibold text-slate-500 mb-3  tracking-wide">Demographics</h3>
+            <div className="space-y-3">
+              <div className="flex items-start gap-2">
+                <UserCircle2 className="w-4 h-4 text-teal-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-xs text-slate-500 mb-1">Age / Gender</p>
+                  <p className="text-sm font-medium text-slate-900">
+                    {age} yrs / {gender ? gender.charAt(0).toUpperCase() + gender.slice(1).toLowerCase() : "N/A"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2">
+                <Phone className="w-4 h-4 text-teal-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-xs text-slate-500 mb-1">Phone</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-sm font-medium text-[#1976d2]">{phone}</p>
+                    <Copy
+                      className="w-3.5 h-3.5 text-slate-400 cursor-pointer hover:text-[#1976d2] transition-colors flex-shrink-0"
+                      onClick={() => copyToClipboard(phone, "Phone")}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Clinical Info Section */}
+          <div className="px-4 py-4 border-b bg-white">
+            <h3 className="text-xs font-semibold text-slate-500 mb-3  tracking-wide">Clinical Info</h3>
+            <div className="space-y-3">
+              {isValidValue(department) && (
+                <div className="flex items-start gap-2">
+                  <Stethoscope className="w-4 h-4 text-purple-600 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs text-slate-500 mb-1">Specialty</p>
+                    <p className="text-sm font-medium text-slate-900">{department}</p>
+                  </div>
+                </div>
+              )}
+
+              {isValidValue(primaryDiagnosis) && (
+                <div className="flex items-start gap-2">
+                  <Activity className="w-4 h-4 text-purple-600 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs text-slate-500 mb-1">Primary Diagnosis</p>
+                    <p className="text-sm font-medium text-slate-900">{primaryDiagnosis}</p>
+                  </div>
+                </div>
+              )}
+
+              {isValidValue(doctorName) && (
+                <div className="flex items-start gap-2">
+                  <UserCircle2 className="w-4 h-4 text-purple-600 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs text-slate-500 mb-1">Attending Physician</p>
+                    <p className="text-sm font-medium text-[#1976d2]">{doctorName}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Care Plan Tags from DealHeader */}
+            {(isValidValue(carePathway) || isValidValue(stage) || isValidValue(fraction) || isValidValue(cycle)) && (
+              <div className="mt-4 pt-3 border-t border-slate-100">
+                <div className="flex flex-wrap gap-1.5">
+                  {isValidValue(carePathway) && (
+                    <Badge variant="secondary" className="bg-[#e3f2fd] text-[#1976d2] hover:bg-[#e3f2fd] text-[10px] flex items-center gap-1 px-2 py-0.5 max-w-full">
+                      <Zap className="w-3 h-3 flex-shrink-0" />
+                      <span className="truncate">{formatToTitleCase(carePathway)}</span>
+                    </Badge>
+                  )}
+
+                  {isValidValue(stage) && (
+                    <Badge variant="secondary" className="bg-[#fce4ec] text-[#c2185b] hover:bg-[#fce4ec] text-[10px] px-2 py-0.5">
+                      Stage: {stage}
+                    </Badge>
+                  )}
+
+                  {isValidValue(fraction) && (
+                    <Badge variant="secondary" className="bg-[#fff3e0] text-[#e65100] hover:bg-[#fff3e0] text-[10px] flex items-center gap-1 px-2 py-0.5">
+                      <Radiation className="w-3 h-3 flex-shrink-0" />
+                      Frac: {fraction}
+                    </Badge>
+                  )}
+
+                  {isValidValue(cycle) && (
+                    <Badge variant="secondary" className="bg-[#e1f5fe] text-[#0277bd] hover:bg-[#e1f5fe] text-[10px] flex items-center gap-1 px-2 py-0.5">
+                      <Droplet className="w-3 h-3 flex-shrink-0" />
+                      Cyc: {cycle}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Timeline Section */}
+          <div className="px-4 py-4 bg-white">
+            <h3 className="text-xs font-semibold text-slate-500 mb-3  tracking-wide">Timeline</h3>
+            <div className="space-y-3">
+              {isValidValue(lastVisit) && lastVisit !== "N/A" && (
+                <div className="flex items-start gap-2">
+                  <CalendarDays className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs text-slate-500 mb-1">Discharge Date</p>
+                    <p className="text-sm font-medium text-slate-900">{lastVisit}</p>
+                  </div>
+                </div>
+              )}
+
+              {isValidValue(followUpDate) && followUpDate !== "N/A" && (
+                <div className="flex items-start gap-2">
+                  <CalendarDays className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs text-slate-500 mb-1">Next Follow-up</p>
+                    <p className="text-sm font-medium text-slate-900">{followUpDate}</p>
+                  </div>
+                </div>
+              )}
+
+              {lastContact && lastContact !== "N/A" && (
+                <div className="flex items-start gap-2">
+                  <Activity className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs text-slate-500 mb-1">Last Contact</p>
+                    <p className="text-sm font-medium text-slate-900">{lastContact}</p>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

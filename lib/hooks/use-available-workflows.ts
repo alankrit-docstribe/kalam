@@ -48,14 +48,21 @@ export function useAvailableWorkflows() {
           name: workflow.workflow_name || "Cancer Workflow",
           label: "Cancer",
         };
+      } else if (code === "GYNAE_WORKFLOW") {
+        workflowMap["GYNAE"] = {
+          code: "GYNAE",
+          name: workflow.workflow_name || "Gynae Workflow",
+          label: "Gynae",
+        };
       }
     });
 
-    // Return workflows in priority order: IPD > OPD > Cancer
+    // Return workflows in priority order: IPD > OPD > Cancer > Gynae
     const tabs: WorkflowTab[] = [];
     if (workflowMap["IPD"]) tabs.push(workflowMap["IPD"]);
     if (workflowMap["OPD"]) tabs.push(workflowMap["OPD"]);
     if (workflowMap["CANCER"]) tabs.push(workflowMap["CANCER"]);
+    if (workflowMap["GYNAE"]) tabs.push(workflowMap["GYNAE"]);
 
     // Default to IPD if no workflows available (fallback)
     if (tabs.length === 0) {

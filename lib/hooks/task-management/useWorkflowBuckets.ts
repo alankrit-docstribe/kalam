@@ -8,6 +8,7 @@ export function useWorkflowBuckets() {
         opd: [],
         ipd: [],
         cancer: [],
+        gynae: [],
     })
 
     useEffect(() => {
@@ -31,7 +32,7 @@ export function useWorkflowBuckets() {
 
                 if (aborted) return
 
-                // Split by workflow type (OPD/IPD/CANCER) and sort by display_order
+                // Split by workflow type (OPD/IPD/CANCER/GYNAE) and sort by display_order
                 const visible = (data || []).filter(b => b.is_visible !== false && b.is_active !== false)
                 const byOrder = (arr: Bucket[]) => arr.slice().sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
 
@@ -39,6 +40,7 @@ export function useWorkflowBuckets() {
                     opd: byOrder(visible.filter(b => b.workflow_type === "OPD" || b.workflow_type === "opd")),
                     ipd: byOrder(visible.filter(b => b.workflow_type === "IPD" || b.workflow_type === "ipd")),
                     cancer: byOrder(visible.filter(b => b.workflow_type === "CANCER" || b.workflow_type === "cancer_workflow")),
+                    gynae: byOrder(visible.filter(b => b.workflow_type === "GYNAE" || b.workflow_type === "gynae_workflow")),
                 }
 
                 setWorkflowBuckets(bucketsByWorkflow)

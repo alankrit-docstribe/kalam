@@ -1,7 +1,7 @@
 // Task Management Types
 // Extracted from page.tsx and advanced-task-table.tsx
 
-export type WorkflowType = "OPD" | "IPD" | "CANCER" | "opd" | "ipd" | "cancer_workflow"
+export type WorkflowType = "OPD" | "IPD" | "CANCER" | "GYNAE" | "opd" | "ipd" | "cancer_workflow" | "gynae_workflow"
 
 export type SubBucket = {
     sub_bucket_name: string

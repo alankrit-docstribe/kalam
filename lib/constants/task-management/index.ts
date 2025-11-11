@@ -10,6 +10,7 @@ export const WORKFLOW_CODE_MAP: Record<string, string[]> = {
     opd: ["opd", "OPD"],
     ipd: ["ipd", "IPD"],
     cancer: ["cancer_workflow", "CANCER_WORKFLOW", "cancer", "CANCER"],
+    gynae: ["gynae_workflow", "GYNAE_WORKFLOW", "gynae", "GYNAE"],
 }
 
 export const BUCKET_PRIORITY = ["TODAYS", "NEW", "PENDING"]

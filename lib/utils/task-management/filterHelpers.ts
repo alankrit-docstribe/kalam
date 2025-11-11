@@ -21,7 +21,14 @@ export function computeStatusItems(
     counts: WorkflowCounts | null,
     tab: string
 ): ChipItem[] {
-    if (workflowKey !== "opd") return []
+    // Only show status items for workflows in patient view without task categories
+    // OPD shows status items in patient view, Gynae/IPD/Cancer show them for patient view
+    const showStatusItems = (workflowKey === "opd" && tab === "patient") ||
+                           (workflowKey === "gynae" && tab === "patient") ||
+                           (workflowKey === "ipd" && tab === "patient") ||
+                           (workflowKey === "cancer" && tab === "patient")
+
+    if (!showStatusItems) return []
 
     const isPatientView = tab === "patient"
     let bucketCounts: Record<string, number> = {}
@@ -41,7 +48,12 @@ export function computeStatusItems(
     return buckets.map(b => {
         const bucketCode = (b.bucket_code || b.name)?.toUpperCase()
         const count = bucketCounts[bucketCode] ?? 0
-        return { label: b.name, value: b.id, count }
+        // Use b.id for OPD, bucket_code/name for others (consistent with statusesForCategory)
+        return {
+            label: b.name,
+            value: workflowKey === "opd" ? b.id : (b.bucket_code || b.name),
+            count
+        }
     })
 }
 
@@ -137,9 +149,10 @@ export function computeStatusesForCategory(
                 })
             })
         } else {
-            // OPD, Cancer, or IPD with specific task type selected
+            // OPD, Cancer, IPD, or Gynae with specific task type selected
             const codes = workflowKey === "ipd" ? ["ipd", "IPD"] :
                 workflowKey === "opd" ? ["opd", "OPD"] :
+                workflowKey === "gynae" ? ["gynae_workflow", "GYNAE_WORKFLOW", "gynae", "GYNAE"] :
                 ["cancer_workflow", "CANCER_WORKFLOW", "cancer", "CANCER"]
 
             const workflow = workflows?.find(w => {

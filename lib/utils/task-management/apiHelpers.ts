@@ -4,6 +4,7 @@ export function mapWorkflowKeyToParam(workflowKey: string): string {
     if (workflowKey === "opd") return "opd"
     if (workflowKey === "ipd") return "ipd"
     if (workflowKey === "cancer") return "cancer_workflow"
+    if (workflowKey === "gynae") return "gynae_workflow"
     return ""
 }
 

@@ -25,6 +25,13 @@ const DefaultWorkflowProfile = dynamic(
   }
 );
 
+const GynaeWorkflowProfile = dynamic(
+  () => import("./gynae_workflow").then((mod) => mod.GynaeWorkflowProfile),
+  {
+    loading: () => <div className="flex items-center justify-center h-screen">Loading Profile...</div>,
+  }
+);
+
 /**
  * WorkflowResolver Component
  *
@@ -59,7 +66,8 @@ export function WorkflowResolver({ patient, onPatientUpdate }: WorkflowResolverP
     switch (detectedWorkflow) {
       case "cancer_workflow":
         return CancerWorkflowProfile;
-
+      case "gynae_workflow":
+        return GynaeWorkflowProfile;
       case "default_workflow":
       default:
         return DefaultWorkflowProfile;

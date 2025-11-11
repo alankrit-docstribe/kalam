@@ -5,6 +5,7 @@ import type { Patient } from "@/lib/types/patient.types";
  */
 export type WorkflowType =
   | "cancer_workflow"
+  | "gynae_workflow"
   | "default_workflow"
   | string; // Allow extensibility
 
@@ -54,6 +55,10 @@ function normalizeWorkflowType(workflowType: string): WorkflowType {
   // Handle variations
   if (normalized.includes("cancer") || normalized.includes("oncology")) {
     return "cancer_workflow";
+  }
+
+  if (normalized.includes("gynae") || normalized.includes("obs")) {
+    return "gynae_workflow";
   }
 
   if (normalized === "default" || normalized === "default_workflow") {
@@ -168,6 +173,10 @@ export function isCancerWorkflow(patient: Patient): boolean {
   return detectWorkflowType(patient) === "cancer_workflow";
 }
 
+export function isGynaeWorkflow(patient: Patient): boolean {
+  return detectWorkflowType(patient) === "gynae_workflow";
+}
+
 /**
  * Check if patient is in default workflow
  */
@@ -181,6 +190,7 @@ export function isDefaultWorkflow(patient: Patient): boolean {
 export function getWorkflowDisplayName(workflowType: WorkflowType): string {
   const displayNames: Record<string, string> = {
     cancer_workflow: "Cancer Workflow",
+    gynae_workflow: "Gynae Workflow",
     default_workflow: "Default Workflow",
   };
 

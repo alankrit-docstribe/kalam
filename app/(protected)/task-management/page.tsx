@@ -119,6 +119,7 @@ export default function Page() {
             opd: ["opd", "OPD"],
             ipd: ["ipd", "IPD"],
             cancer: ["cancer_workflow", "CANCER_WORKFLOW", "cancer", "CANCER"],
+            gynae: ["gynae_workflow", "GYNAE_WORKFLOW", "gynae", "GYNAE"],
         }
         const codes = codeMap[workflowKey] || []
         return workflows.find(w =>
@@ -197,8 +198,9 @@ export default function Page() {
     // Handle workflow/tab interaction
     useEffect(() => {
         const workflowKey = departmentType.toLowerCase()
-        // When switching to IPD or Cancer from OPD task view, switch to patient view
-        if ((workflowKey === "ipd" || workflowKey === "cancer") && tab === "task") {
+        // When switching to IPD, Cancer, or Gynae from OPD task view, switch to patient view
+        // Gynae workflow only supports patient view
+        if ((workflowKey === "ipd" || workflowKey === "cancer" || workflowKey === "gynae") && tab === "task") {
             setTab("patient")
         }
     }, [departmentType, tab, setTab])
@@ -239,7 +241,7 @@ export default function Page() {
                     <TaskManagementFilters
                         departmentType={departmentType}
                         tab={tab}
-                        statusItems={departmentType === "opd" && tab === "patient" ? statusItems : statusesForCategory}
+                        statusItems={tab === "patient" ? statusItems : statusesForCategory}
                         categoryItems={categoryItems}
                         activeStatusTab={activeStatusTab}
                         activeTaskCategory={activeTaskCategory}
@@ -307,7 +309,7 @@ export default function Page() {
                                     <TaskManagementFilters
                                         departmentType={departmentType}
                                         tab={tab}
-                                        statusItems={departmentType === "opd" && tab === "patient" ? statusItems : statusesForCategory}
+                                        statusItems={tab === "patient" ? statusItems : statusesForCategory}
                                         categoryItems={categoryItems}
                                         activeStatusTab={activeStatusTab}
                                         activeTaskCategory={activeTaskCategory}

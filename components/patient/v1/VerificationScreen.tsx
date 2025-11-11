@@ -385,10 +385,11 @@ export function VerificationScreen({
 
   // Helper function to check if a file is a PDF
   const isPDF = (url: string): boolean => {
+    if (!url) return false;
     return url.toLowerCase().includes('.pdf') || url.toLowerCase().includes('application/pdf');
   };
 
-  const currentImageIsPDF = isPDF(prescriptionImages[currentImageIndex]);
+  const currentImageIsPDF = isPDF(prescriptionImages?.[currentImageIndex]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart(e.targetTouches[0].clientX);

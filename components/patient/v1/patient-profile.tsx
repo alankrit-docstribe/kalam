@@ -66,7 +66,7 @@ function formatGenderValue(gender?: string | null): string {
 export default function PatientProfile({ patientId }: PatientProfileProps) {
   const { patient, loading, error, refetch } = usePatientProfile(patientId);
   const { user } = useAuth();
-  console.log("users",user)
+  // console.log("users",user)
   const {
     isMobile,
     leftPanelVisible,
@@ -145,17 +145,17 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
     // Get all prescription images from visits
     const allPrescriptionImages: string[] = [];
     patient.visits?.forEach(visit => {
-      console.log('[PatientProfile] Processing visit:', {
-        visit_id: visit.visit_id,
-        prescription_ids: visit.prescription_ids,
-        prescription_images_count: visit.prescription_images?.length
-      });
+      // console.log('[PatientProfile] Processing visit:', {
+      //   visit_id: visit.visit_id,
+      //   prescription_ids: visit.prescription_ids,
+      //   prescription_images_count: visit.prescription_images?.length
+      // });
 
       visit.prescription_images?.forEach(prescription => {
-        console.log('[PatientProfile] Prescription images:', {
-          prescription_id: prescription.prescription_id,
-          image_urls: prescription.image_urls
-        });
+        // console.log('[PatientProfile] Prescription images:', {
+        //   prescription_id: prescription.prescription_id,
+        //   image_urls: prescription.image_urls
+        // });
         prescription.image_urls.forEach(url => {
           allPrescriptionImages.push(url);
         });
@@ -166,25 +166,25 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
     // Use prescription_id from API response (NOT file_id from prescription_ids array)
     const firstPrescriptionId = patient.visits?.[0]?.prescription_images?.[0]?.prescription_id || null;
 
-    console.log('[PatientProfile] Showing verification screen', {
-      patientId,
-      firstPrescriptionId,
-      'file_id (from prescription_ids)': patient.visits?.[0]?.prescription_ids?.[0],
-      'prescription_id (from API)': patient.visits?.[0]?.prescription_images?.[0]?.prescription_id,
-      userId: user?.user,
-      parsedData,
-      verificationPatientData,
-      allPrescriptionImages,
-      totalImages: allPrescriptionImages.length,
-      patient: {
-        uhid: patient.uhid,
-        is_verified: patient.is_verified,
-        visits: patient.visits?.length
-      }
-    });
+    // console.log('[PatientProfile] Showing verification screen', {
+    //   patientId,
+    //   firstPrescriptionId,
+    //   'file_id (from prescription_ids)': patient.visits?.[0]?.prescription_ids?.[0],
+    //   'prescription_id (from API)': patient.visits?.[0]?.prescription_images?.[0]?.prescription_id,
+    //   userId: user?.user,
+    //   parsedData,
+    //   verificationPatientData,
+    //   allPrescriptionImages,
+    //   totalImages: allPrescriptionImages.length,
+    //   patient: {
+    //     uhid: patient.uhid,
+    //     is_verified: patient.is_verified,
+    //     visits: patient.visits?.length
+    //   }
+    // });
 
     const handleVerification = async () => {
-      console.log('[PatientProfile] Verification completed, refetching patient data');
+      // console.log('[PatientProfile] Verification completed, refetching patient data');
       // After successful verification (handled by VerificationScreen), refetch the patient data
       await refetch();
     };
@@ -192,18 +192,18 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
     // Get user ID - user.user is directly the user ID string
     const userId = typeof user?.user === 'string' ? user.user : user?.user?.id;
 
-    console.log('[PatientProfile] User ID for verification:', {
-      'user.user (direct ID)': user?.user,
-      'typeof user.user': typeof user?.user,
-      'userId (final)': userId
-    });
+    // console.log('[PatientProfile] User ID for verification:', {
+    //   'user.user (direct ID)': user?.user,
+    //   'typeof user.user': typeof user?.user,
+    //   'userId (final)': userId
+    // });
 
     // Get workflow_code from patient's workflow_code field
     const workflowCode = patient.workflow_code || undefined;
-    console.log('[PatientProfile] Workflow code for verification:', {
-      workflowCode,
-      fromWorkflowCode: patient.workflow_code
-    });
+    // console.log('[PatientProfile] Workflow code for verification:', {
+    //   workflowCode,
+    //   fromWorkflowCode: patient.workflow_code
+    // });
 
     return (
       <VerificationScreen
@@ -250,7 +250,7 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
 
   const handleCallClick = () => {
     // Handle call functionality
-    console.log('Call clicked');
+    // console.log('Call clicked');
     // Hide prescription when other actions are taken on mobile
     if (isMobile) {
       hideLeftPanel();
@@ -275,7 +275,7 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
 
   const handleNegativeFeedbackClick = () => {
     // Handle negative feedback functionality
-    console.log('Negative feedback clicked');
+    // console.log('Negative feedback clicked');
     // In real app, you would open a feedback form modal
     toast.success('Negative feedback form would open here');
     // Hide prescription when other actions are taken on mobile
@@ -293,7 +293,7 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
   };
 
   const handleFollowUpSubmit = (data: FollowUpData) => {
-    console.log('Follow-up data submitted:', data);
+    // console.log('Follow-up data submitted:', data);
     // In real app, this would update the patient status
     toast.success('Patient follow-up status updated successfully');
   };

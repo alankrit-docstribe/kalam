@@ -38,7 +38,7 @@ export async function PATCH(
     const body = await request.json();
     const backendUrl = `${apiUrl}/visit-actions/${actionId}/title`;
 
-    console.log(`[Visit Actions API] Updating visit action: ${actionId}`);
+    // console.log(`[Visit Actions API] Updating visit action: ${actionId}`);
 
     const response = await fetch(backendUrl, {
       method: "PATCH",

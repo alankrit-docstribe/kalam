@@ -205,7 +205,7 @@ export function ScheduleDrawer({
           },
         };
 
-        console.log("[ScheduleDrawer] Creating booking via call history:", payload);
+        // console.log("[ScheduleDrawer] Creating booking via call history:", payload);
         await createCallHistory(payload);
 
         toast.success("Appointment booked successfully", {
@@ -322,11 +322,11 @@ export function ScheduleDrawer({
         notes: advancedRemarks.trim(),
       };
 
-      console.log("[ScheduleDrawer] Creating schedule:", scheduleRequest);
+      // console.log("[ScheduleDrawer] Creating schedule:", scheduleRequest);
 
       const response = await createSchedule(scheduleRequest);
 
-      console.log("[ScheduleDrawer] Schedule created successfully:", response);
+      // console.log("[ScheduleDrawer] Schedule created successfully:", response);
 
       toast.success("Schedule created successfully", {
         description: `Created ${response.data.total_sessions} sessions starting from ${formattedDate}`,

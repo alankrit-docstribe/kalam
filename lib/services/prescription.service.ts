@@ -129,11 +129,11 @@ export async function uploadPrescription(
   workflowCode?: string
 ): Promise<UploadPrescriptionResponse> {
   try {
-    console.log("[Prescription Upload] Starting upload process", {
-      fileCount: files.length,
-      formValues,
-      workflowCode,
-    });
+    // console.log("[Prescription Upload] Starting upload process", {
+    //   fileCount: files.length,
+    //   formValues,
+    //   workflowCode,
+    // });
 
     // Validate and filter files by allowed types
     const allowed = new Set((cfg.allowedFileTypes || []) as string[]);
@@ -159,14 +159,14 @@ export async function uploadPrescription(
       file_size: file.size,
     }));
 
-    console.log("[Prescription Upload] File metadata prepared:", fileMetadata);
+    // console.log("[Prescription Upload] File metadata prepared:", fileMetadata);
 
     const requestBody: UploadPrescriptionRequest = {
       files: fileMetadata,
     };
 
     // Step 2: Get upload URLs from backend
-    console.log("[Prescription Upload] Requesting upload URLs from backend");
+    // console.log("[Prescription Upload] Requesting upload URLs from backend");
     const response = await fetchWithAuth("/api/prescriptions/upload", {
       method: "POST",
       headers: {
@@ -190,10 +190,10 @@ export async function uploadPrescription(
     }
 
     const uploadUrlResponse: UploadUrlResponse = await response.json();
-    console.log("[Prescription Upload] Received upload URLs:", {
-      fileCount: uploadUrlResponse.data?.files?.length,
-      expiresIn: uploadUrlResponse.data?.files?.[0]?.expires_in,
-    });
+    // console.log("[Prescription Upload] Received upload URLs:", {
+    //   fileCount: uploadUrlResponse.data?.files?.length,
+    //   expiresIn: uploadUrlResponse.data?.files?.[0]?.expires_in,
+    // });
 
     if (!uploadUrlResponse.success || !uploadUrlResponse.data?.files) {
       console.error(
@@ -204,9 +204,9 @@ export async function uploadPrescription(
     }
 
     // Step 3: Upload each file to GCS using the signed URLs
-    console.log(
-      `[Prescription Upload] Starting GCS uploads for ${files.length} files`
-    );
+    // console.log(
+    //   `[Prescription Upload] Starting GCS uploads for ${files.length} files`
+    // );
     const fileIds: string[] = [];
     const uploadPromises = filteredFiles.map(async (file, index) => {
       const uploadUrlData = uploadUrlResponse.data.files[index];
@@ -236,9 +236,9 @@ export async function uploadPrescription(
       // Upload using selected provider
       try {
         await uploader.upload(file, uploadUrlData.upload_url);
-        console.log(
-          `[Upload] Successfully uploaded: ${file.name} via ${storageProvider}`
-        );
+        // console.log(
+        //   `[Upload] Successfully uploaded: ${file.name} via ${storageProvider}`
+        // );
       } catch (e) {
         console.error(
           `[Upload] Failed uploading ${file.name} via ${storageProvider}`,
@@ -250,7 +250,7 @@ export async function uploadPrescription(
 
     // Wait for all uploads to complete
     await Promise.all(uploadPromises);
-    console.log("[Prescription Upload] All files uploaded successfully");
+    // console.log("[Prescription Upload] All files uploaded successfully");
 
     // Step 4: Confirm upload with backend, sending file_ids and form data
     const confirmPayload: ConfirmUploadRequest = {
@@ -262,20 +262,20 @@ export async function uploadPrescription(
       ],
     };
 
-    console.log("[Prescription Upload] workflowCode parameter:", workflowCode);
-    console.log("[Prescription Upload] workflowCode is truthy?", !!workflowCode);
+    // console.log("[Prescription Upload] workflowCode parameter:", workflowCode);
+    // console.log("[Prescription Upload] workflowCode is truthy?", !!workflowCode);
 
     if (workflowCode) {
       confirmPayload.workflow_code = workflowCode;
-      console.log("[Prescription Upload] Added workflow_code to payload:", workflowCode);
+      // console.log("[Prescription Upload] Added workflow_code to payload:", workflowCode);
     } else {
       console.warn("[Prescription Upload] No workflow_code provided - will not be sent!");
     }
 
-    console.log(
-      "[Prescription Upload] Final confirm payload:",
-      JSON.stringify(confirmPayload, null, 2)
-    );
+    // console.log(
+    //   "[Prescription Upload] Final confirm payload:",
+    //   JSON.stringify(confirmPayload, null, 2)
+    // );
 
     const confirmRes = await fetchWithAuth(
       "/api/prescriptions/confirm-upload",
@@ -303,7 +303,7 @@ export async function uploadPrescription(
     }
 
     const confirmData: ConfirmUploadResponse = await confirmRes.json();
-    console.log("[Prescription Upload] Confirm upload success:", confirmData);
+    // console.log("[Prescription Upload] Confirm upload success:", confirmData);
 
     // Step 5: Return success
     return {
@@ -335,7 +335,7 @@ export async function getPrescriptions(filters?: {
   offset?: number;
 }): Promise<GetPrescriptionsResponse> {
   try {
-    console.log("[Prescription Service] Fetching prescriptions", filters);
+    // console.log("[Prescription Service] Fetching prescriptions", filters);
 
     // Build query string
     const qs = new URLSearchParams();
@@ -373,10 +373,10 @@ export async function getPrescriptions(filters?: {
 
     const data: GetPrescriptionsResponse = await response.json();
 
-    console.log(
-      "[Prescription Service] Raw API response:",
-      JSON.stringify(data, null, 2)
-    );
+    // console.log(
+    //   "[Prescription Service] Raw API response:",
+    //   JSON.stringify(data, null, 2)
+    // );
 
     // Normalize the response to handle multiple backend formats
     let prescriptions: Prescription[] = [];
@@ -384,16 +384,16 @@ export async function getPrescriptions(filters?: {
 
     if (data.data?.prescriptions) {
       // Format 1: { success: true, data: { prescriptions: [], total: n } }
-      console.log(
-        "[Prescription Service] Using Format 1 (data.data.prescriptions)"
-      );
-      prescriptions = data.data.prescriptions;
+      // console.log(
+      //   "[Prescription Service] Using Format 1 (data.data.prescriptions)"
+      // );
+      // prescriptions = data.data.prescriptions;
       total = data.data.total || prescriptions.length;
     } else if (data.data?.patient_visits) {
       // Format 1b: { success: true, data: { patient_visits: [] } }
-      console.log(
-        "[Prescription Service] Using Format 1b (data.data.patient_visits)"
-      );
+      // console.log(
+      //   "[Prescription Service] Using Format 1b (data.data.patient_visits)"
+      // );
       prescriptions = (data.data.patient_visits || []).map((v) => ({
         id: v.id,
         // We don't have a separate patient_id in this format, use uhid as a stable identifier
@@ -411,14 +411,14 @@ export async function getPrescriptions(filters?: {
       total = data.data.counts?.total || prescriptions.length;
     } else if (data.prescriptions) {
       // Format 2: { success: true, prescriptions: [], total: n }
-      console.log("[Prescription Service] Using Format 2 (data.prescriptions)");
+      // console.log("[Prescription Service] Using Format 2 (data.prescriptions)");
       prescriptions = data.prescriptions;
       total = data.total || data.count || prescriptions.length;
     } else if (data.patient_visits) {
       // Format 2b: { success: true, patient_visits: [] }
-      console.log(
-        "[Prescription Service] Using Format 2b (data.patient_visits)"
-      );
+      // console.log(
+      //   "[Prescription Service] Using Format 2b (data.patient_visits)"
+      // );
       prescriptions = (data.patient_visits || []).map((v) => ({
         id: v.id,
         patient_id: v.uhid || "unknown",
@@ -439,11 +439,11 @@ export async function getPrescriptions(filters?: {
       );
     }
 
-    console.log("[Prescription Service] Prescriptions fetched successfully:", {
-      total,
-      count: prescriptions.length,
-      prescriptions: prescriptions,
-    });
+    // console.log("[Prescription Service] Prescriptions fetched successfully:", {
+    //   total,
+    //   count: prescriptions.length,
+    //   prescriptions: prescriptions,
+    // });
 
     // Return normalized format
     return {
@@ -494,10 +494,10 @@ export async function getPrescriptionImageUrls(
   fileIds: string[]
 ): Promise<GetPrescriptionImageUrlsResponse> {
   try {
-    console.log("[Prescription Service] Fetching prescription image URLs", {
-      patientId,
-      fileIds,
-    });
+    // console.log("[Prescription Service] Fetching prescription image URLs", {
+    //   patientId,
+    //   fileIds,
+    // });
 
     const response = await fetchWithAuth(`/api/patients/${patientId}/prescriptions`, {
       method: "POST",
@@ -526,9 +526,9 @@ export async function getPrescriptionImageUrls(
 
     const data: GetPrescriptionImageUrlsResponse = await response.json();
 
-    console.log("[Prescription Service] Image URLs fetched successfully:", {
-      fileCount: data.data?.files?.length,
-    });
+    // console.log("[Prescription Service] Image URLs fetched successfully:", {
+    //   fileCount: data.data?.files?.length,
+    // });
 
     return data;
   } catch (error) {

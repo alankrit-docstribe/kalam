@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     // Build backend URL with query params
     const backendUrl = `${apiUrl}/patients/search?${queryParams.toString()}`;
 
-    console.log("[Patient Search API] Fetching from:", backendUrl);
+    // console.log("[Patient Search API] Fetching from:", backendUrl);
 
     const response = await fetch(backendUrl, {
       method: "GET",

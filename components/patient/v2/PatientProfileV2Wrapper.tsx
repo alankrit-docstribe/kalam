@@ -115,17 +115,17 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
     // Get all prescription images from visits
     const allPrescriptionImages: string[] = [];
     patient.visits?.forEach(visit => {
-      console.log('[PatientProfileV2Wrapper] Processing visit:', {
-        visit_id: visit.visit_id,
-        prescription_ids: visit.prescription_ids,
-        prescription_images_count: visit.prescription_images?.length
-      });
+      // console.log('[PatientProfileV2Wrapper] Processing visit:', {
+      //   visit_id: visit.visit_id,
+      //   prescription_ids: visit.prescription_ids,
+      //   prescription_images_count: visit.prescription_images?.length
+      // });
 
       visit.prescription_images?.forEach(prescription => {
-        console.log('[PatientProfileV2Wrapper] Prescription images:', {
-          prescription_id: prescription.prescription_id,
-          image_urls: prescription.image_urls
-        });
+        // console.log('[PatientProfileV2Wrapper] Prescription images:', {
+        //   prescription_id: prescription.prescription_id,
+        //   image_urls: prescription.image_urls
+        // });
         prescription.image_urls.forEach(url => {
           allPrescriptionImages.push(url);
         });
@@ -135,18 +135,18 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
     // Get the first prescription ID from the fetched prescription images
     const firstPrescriptionId = patient.visits?.[0]?.prescription_images?.[0]?.prescription_id || null;
 
-    console.log('[PatientProfileV2Wrapper] Showing verification screen', {
-      patientId,
-      firstPrescriptionId,
-      userId: user?.user,
-      parsedData,
-      verificationPatientData,
-      allPrescriptionImages,
-      totalImages: allPrescriptionImages.length
-    });
+    // console.log('[PatientProfileV2Wrapper] Showing verification screen', {
+    //   patientId,
+    //   firstPrescriptionId,
+    //   userId: user?.user,
+    //   parsedData,
+    //   verificationPatientData,
+    //   allPrescriptionImages,
+    //   totalImages: allPrescriptionImages.length
+    // });
 
     const handleVerification = async () => {
-      console.log('[PatientProfileV2Wrapper] Verification completed, refetching patient data');
+      // console.log('[PatientProfileV2Wrapper] Verification completed, refetching patient data');
       // After successful verification, refetch the patient data
       await refetch();
     };
@@ -156,10 +156,10 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
 
     // Get workflow_code from patient's workflow_code field
     const workflowCode = patient.workflow_code || undefined;
-    console.log('[PatientProfileV2Wrapper] Workflow code for verification:', {
-      workflowCode,
-      fromWorkflowCode: patient.workflow_code
-    });
+    // console.log('[PatientProfileV2Wrapper] Workflow code for verification:', {
+    //   workflowCode,
+    //   fromWorkflowCode: patient.workflow_code
+    // });
 
     return (
       <VerificationScreen

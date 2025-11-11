@@ -18,9 +18,9 @@ export async function createSchedule(
   scheduleData: CreateScheduleRequest
 ): Promise<CreateScheduleResponse> {
   try {
-    console.log("[Schedule Service] Creating schedule", {
-      scheduleData,
-    });
+    // console.log("[Schedule Service] Creating schedule", {
+    //   scheduleData,
+    // });
 
     const response = await fetchWithAuth(`/api/schedules`, {
       method: "POST",
@@ -46,7 +46,7 @@ export async function createSchedule(
 
     const data: CreateScheduleResponse = await response.json();
 
-    console.log("[Schedule Service] Schedule created successfully:", data);
+    // console.log("[Schedule Service] Schedule created successfully:", data);
 
     return data;
   } catch (error) {

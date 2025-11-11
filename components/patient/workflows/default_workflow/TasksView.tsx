@@ -260,11 +260,11 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   // Determine workflow metadata (statuses + configured task types)
   const matchedWorkflow = useMemo(() => {
     if (!patient.workflow_code || !user?.workflows) {
-      console.log("[DefaultWorkflow TasksView] Missing workflow_code or user workflows:", {
-        workflow_code: patient.workflow_code,
-        hasUserWorkflows: !!user?.workflows,
-        workflowsCount: user?.workflows?.length,
-      });
+      // console.log("[DefaultWorkflow TasksView] Missing workflow_code or user workflows:", {
+      //   workflow_code: patient.workflow_code,
+      //   hasUserWorkflows: !!user?.workflows,
+      //   workflowsCount: user?.workflows?.length,
+      // });
       return null;
     }
 
@@ -274,16 +274,16 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         item.workflow_entity_type?.toLowerCase() === "patient"
     );
 
-    console.log("[DefaultWorkflow TasksView] Workflow matching result:", {
-      patient_workflow_code: patient.workflow_code,
-      matchedWorkflow: workflow?.workflow_name,
-      statusesCount: workflow?.statuses?.length,
-      taskTypesCount: workflow?.task_types?.length,
-      allWorkflows: user.workflows.map((w) => ({
-        code: w.workflow_code,
-        entity: w.workflow_entity_type,
-      })),
-    });
+    // console.log("[DefaultWorkflow TasksView] Workflow matching result:", {
+    //   patient_workflow_code: patient.workflow_code,
+    //   matchedWorkflow: workflow?.workflow_name,
+    //   statusesCount: workflow?.statuses?.length,
+    //   taskTypesCount: workflow?.task_types?.length,
+    //   allWorkflows: user.workflows.map((w) => ({
+    //     code: w.workflow_code,
+    //     entity: w.workflow_entity_type,
+    //   })),
+    // });
 
     return workflow || null;
   }, [patient.workflow_code, user?.workflows]);
@@ -475,12 +475,12 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   };
 
   const handleDeleteConfirm = async (remarks: string) => {
-    console.log(
-      "Delete task:",
-      selectedTask?.title,
-      "with remarks:",
-      remarks
-    );
+    // console.log(
+    //   "Delete task:",
+    //   selectedTask?.title,
+    //   "with remarks:",
+    //   remarks
+    // );
     // Add delete API logic here
   };
 
@@ -807,7 +807,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                   <AccordionContent className="px-3 md:px-4 py-2.5 bg-slate-50/30 border-t border-slate-100">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-2.5">
                                       {group.tasks.map((task) => {
-                                        console.log("Tasks",task)
+                                        // console.log("Tasks",task)
                                         const TaskIcon = task.icon;
                                         const spanClass = shouldSpanFullWidth
                                           ? "md:col-span-2"

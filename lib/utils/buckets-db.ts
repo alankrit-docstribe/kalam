@@ -91,7 +91,7 @@ export async function clearBucketsFromDB(): Promise<void> {
       const store = tx.objectStore(STORE);
       const deleteReq = store.delete(KEY);
       deleteReq.onsuccess = () => {
-        console.log("Buckets cleared from IndexedDB");
+        // console.log("Buckets cleared from IndexedDB");
         resolve();
       };
       deleteReq.onerror = () =>
@@ -124,7 +124,7 @@ export async function refreshBucketsFromAPI(): Promise<WorkflowBucket[] | null> 
     // Save to IndexedDB for offline access
     await saveBucketsToDB(buckets);
 
-    console.log("Buckets refreshed from API and saved to IndexedDB");
+    // console.log("Buckets refreshed from API and saved to IndexedDB");
     return buckets;
   } catch (error) {
     console.warn("Failed to refresh buckets from API:", error);

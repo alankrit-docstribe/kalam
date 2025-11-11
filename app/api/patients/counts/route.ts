@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       backendUrl += `&action_type=${actionType}`;
     }
 
-    console.log("[Patients Counts API] Calling backend:", backendUrl);
+    // console.log("[Patients Counts API] Calling backend:", backendUrl);
 
     const upstream = await fetch(backendUrl, {
       method: "GET",
@@ -69,10 +69,10 @@ export async function GET(request: Request) {
     }
 
     const data = await upstream.json();
-    console.log(
-      "[Patients Counts API] Response:",
-      JSON.stringify(data, null, 2)
-    );
+    // console.log(
+    //   "[Patients Counts API] Response:",
+    //   JSON.stringify(data, null, 2)
+    // );
 
     return NextResponse.json(data);
   } catch (error) {

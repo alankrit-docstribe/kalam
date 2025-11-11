@@ -26,10 +26,10 @@ export async function updatePatientProfile(
   profileData: UpdatePatientProfileRequest
 ): Promise<UpdatePatientProfileResponse> {
   try {
-    console.log("[Patient Service] Updating patient profile", {
-      patientId,
-      profileData,
-    });
+    // console.log("[Patient Service] Updating patient profile", {
+    //   patientId,
+    //   profileData,
+    // });
 
     const response = await fetchWithAuth(`/api/patients/${patientId}/profile`, {
       method: "PATCH",
@@ -55,10 +55,10 @@ export async function updatePatientProfile(
 
     const data: UpdatePatientProfileResponse = await response.json();
 
-    console.log(
-      "[Patient Service] Patient profile updated successfully:",
-      data
-    );
+    // console.log(
+    //   "[Patient Service] Patient profile updated successfully:",
+    //   data
+    // );
 
     return data;
   } catch (error) {
@@ -81,10 +81,10 @@ export async function updateVisitAction(
   actionData: UpdateVisitActionRequest
 ): Promise<UpdateVisitActionResponse> {
   try {
-    console.log("[Patient Service] Updating visit action", {
-      actionId,
-      actionData,
-    });
+    // console.log("[Patient Service] Updating visit action", {
+    //   actionId,
+    //   actionData,
+    // });
 
     const response = await fetchWithAuth(`/api/visit-actions/${actionId}`, {
       method: "PATCH",
@@ -110,10 +110,10 @@ export async function updateVisitAction(
 
     const data: UpdateVisitActionResponse = await response.json();
 
-    console.log(
-      "[Patient Service] Visit action updated successfully:",
-      data
-    );
+    // console.log(
+    //   "[Patient Service] Visit action updated successfully:",
+    //   data
+    // );
 
     return data;
   } catch (error) {
@@ -134,7 +134,7 @@ export async function createVisitAction(
   actionData: CreateVisitActionRequest
 ): Promise<CreateVisitActionResponse> {
   try {
-    console.log("[Patient Service] Creating visit action", actionData);
+    // console.log("[Patient Service] Creating visit action", actionData);
 
     const response = await fetchWithAuth(`/api/visit-actions`, {
       method: "POST",
@@ -160,10 +160,10 @@ export async function createVisitAction(
 
     const data: CreateVisitActionResponse = await response.json();
 
-    console.log(
-      "[Patient Service] Visit action created successfully:",
-      data
-    );
+    // console.log(
+    //   "[Patient Service] Visit action created successfully:",
+    //   data
+    // );
 
     return data;
   } catch (error) {
@@ -187,14 +187,14 @@ export async function searchPatients(
       throw new Error("Search query is required");
     }
 
-    console.log("[Patient Service] Searching patients", {
-      query: q,
-      page,
-      page_size,
-      workflow,
-      bucket,
-      action_type,
-    });
+    // console.log("[Patient Service] Searching patients", {
+    //   query: q,
+    //   page,
+    //   page_size,
+    //   workflow,
+    //   bucket,
+    //   action_type,
+    // });
 
     // Build query string
     const queryParams = new URLSearchParams({
@@ -233,11 +233,11 @@ export async function searchPatients(
 
     const data: PatientSearchResponse = await response.json();
 
-    console.log("[Patient Service] Patient search completed successfully:", {
-      totalCount: data.data?.total_count,
-      resultsCount: data.data?.patients.length,
-      page: data.data?.page,
-    });
+    // console.log("[Patient Service] Patient search completed successfully:", {
+    //   totalCount: data.data?.total_count,
+    //   resultsCount: data.data?.patients.length,
+    //   page: data.data?.page,
+    // });
 
     return data;
   } catch (error) {

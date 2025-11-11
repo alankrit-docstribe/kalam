@@ -43,78 +43,78 @@ export function VerificationScreen({
 
   // Log component mount and props
   useEffect(() => {
-    console.log('[VerificationScreen] Component mounted with props:', {
-      patientId,
-      prescriptionId,
-      verifiedBy,
-      workflowCode,
-      prescriptionImagesCount: prescriptionImages.length,
-      prescriptionImages,
-      patientData: initialPatientData
-    });
+    // console.log('[VerificationScreen] Component mounted with props:', {
+    //   patientId,
+    //   prescriptionId,
+    //   verifiedBy,
+    //   workflowCode,
+    //   prescriptionImagesCount: prescriptionImages.length,
+    //   prescriptionImages,
+    //   patientData: initialPatientData
+    // });
 
     // Log state after mount
-    console.log('[VerificationScreen] Initial state:', {
-      patientData,
-      tempData,
-      hasEdits,
-      editingField
-    });
+    // console.log('[VerificationScreen] Initial state:', {
+    //   patientData,
+    //   tempData,
+    //   hasEdits,
+    //   editingField
+    // });
   }, []);
 
   const prevInitialDataRef = useRef(initialPatientData);
 
   useEffect(() => {
     if (prevInitialDataRef.current !== initialPatientData) {
-      console.log('[VerificationScreen] Initial patient data changed, syncing state', initialPatientData);
+      // console.log('[VerificationScreen] Initial patient data changed, syncing state', initialPatientData);
       prevInitialDataRef.current = initialPatientData;
       setPatientData(initialPatientData);
 
       if (!hasEdits) {
         setTempData(initialPatientData);
       } else {
-        console.log('[VerificationScreen] Keeping user edits despite prop change');
+        // console.log('[VerificationScreen] Keeping user edits despite prop change');
       }
     }
   }, [initialPatientData, hasEdits]);
 
   const handleVerify = async () => {
-    console.log('[VerificationScreen] handleVerify called - START', {
-      hasEdits,
-      patientData,
-      tempData,
-      noPhoneNumber,
-      showNoPhoneConfirm
-    });
+    // console.log('[VerificationScreen] handleVerify called - START', {
+    //   hasEdits,
+    //   patientData,
+    //   tempData,
+    //   noPhoneNumber,
+    //   showNoPhoneConfirm
+    // });
 
     // Determine which data to use (tempData if there are edits, otherwise patientData)
     const dataToVerify = hasEdits ? tempData : patientData;
-    console.log('[VerificationScreen] Using data for verification:', {
-      hasEdits,
-      dataToVerify,
-      patientData,
-      tempData
-    });
+    // console.log('[VerificationScreen] Using data for verification:', {
+    //   hasEdits,
+    //   dataToVerify,
+    //   patientData,
+    //   tempData
+    // });
 
     // Check if phone number is empty
     if (!dataToVerify.phone || dataToVerify.phone.trim() === '') {
-      console.log('[VerificationScreen] Blocked: phone is empty');
+      // console.log('[VerificationScreen] Blocked: phone is empty');
       toast.error('Please enter a phone number or select "No Number"');
       return;
     }
-    console.log('[VerificationScreen] Passed phone empty check');
+    // console.log('[VerificationScreen] Passed phone empty check');
 
     // Validate phone number is 10 digits
     if (dataToVerify.phone !== 'No Number' && dataToVerify.phone.length !== 10) {
-      console.log('[VerificationScreen] Blocked: phone is not 10 digits', dataToVerify.phone.length);
+      // console.log('[VerificationScreen] Blocked: phone is not 10 digits', dataToVerify.phone.length);
       toast.error('Phone number must be exactly 10 digits');
       return;
     }
-    console.log('[VerificationScreen] Passed phone length check');
+    // console.log('[VerificationScreen] Passed phone length check');
 
     // Check if no phone number is marked
     if (noPhoneNumber || dataToVerify.phone === 'No Number') {
-      console.log('[VerificationScreen] Blocked: noPhoneNumber or No Number selected');
+      // console.log('[VerificationScreen] Blocked: noPhoneNumber or No Number selected');
       // Show failure animation and escalation
       setIsVerifying(true);
 
@@ -126,23 +126,23 @@ export function VerificationScreen({
       }, 2500);
       return;
     }
-    console.log('[VerificationScreen] Passed all validation checks');
+    // console.log('[VerificationScreen] Passed all validation checks');
 
     // Start success animation
     setIsVerifying(true);
 
     // Debug logging
-    console.log('[VerificationScreen] About to check API params', {
-      patientId,
-      prescriptionId,
-      verifiedBy,
-      dataToVerify
-    });
+    // console.log('[VerificationScreen] About to check API params', {
+    //   patientId,
+    //   prescriptionId,
+    //   verifiedBy,
+    //   dataToVerify
+    // });
 
     // Call API if patientId, prescriptionId, and verifiedBy are provided
     if (patientId && prescriptionId && verifiedBy) {
-      console.log('[VerificationScreen] All params present - Making API call to verify patient');
-      console.log('[VerificationScreen] API URL:', `/api/patients/${patientId}/verify`);
+      // console.log('[VerificationScreen] All params present - Making API call to verify patient');
+      // console.log('[VerificationScreen] API URL:', `/api/patients/${patientId}/verify`);
       try {
         const payload: {
           form_data: Array<{
@@ -168,10 +168,10 @@ export function VerificationScreen({
         // Add workflow_code if provided
         if (workflowCode) {
           payload.workflow_code = workflowCode;
-          console.log('[VerificationScreen] Added workflow_code to payload:', workflowCode);
+          // console.log('[VerificationScreen] Added workflow_code to payload:', workflowCode);
         }
 
-        console.log('[VerificationScreen] Sending API request with payload:', payload);
+        // console.log('[VerificationScreen] Sending API request with payload:', payload);
 
         const response = await fetch(`/api/patients/${patientId}/verify`, {
           method: 'POST',
@@ -181,14 +181,14 @@ export function VerificationScreen({
           body: JSON.stringify(payload)
         });
 
-        console.log('[VerificationScreen] API Response received:', {
-          status: response.status,
-          ok: response.ok,
-          statusText: response.statusText
-        });
+        // console.log('[VerificationScreen] API Response received:', {
+        //   status: response.status,
+        //   ok: response.ok,
+        //   statusText: response.statusText
+        // });
 
         const data = await response.json();
-        console.log('[VerificationScreen] API Response data:', data);
+        // console.log('[VerificationScreen] API Response data:', data);
 
         if (!response.ok) {
           setIsVerifying(false);
@@ -233,12 +233,12 @@ export function VerificationScreen({
   };
 
   const handleFieldClick = (field: string) => {
-    console.log('[VerificationScreen] Field clicked:', { field, hasEdits, tempData, patientData });
+    // console.log('[VerificationScreen] Field clicked:', { field, hasEdits, tempData, patientData });
     setEditingField(field);
     // Don't reset tempData if we already have edits - keep the current tempData
     if (!hasEdits) {
       setTempData(patientData);
-      console.log('[VerificationScreen] No edits yet, initializing tempData from patientData');
+      // console.log('[VerificationScreen] No edits yet, initializing tempData from patientData');
     } else {
       console.log('[VerificationScreen] Has edits, keeping current tempData');
     }
@@ -684,9 +684,9 @@ export function VerificationScreen({
                         src={prescriptionImages[currentImageIndex]}
                         className="w-full min-h-[300px] md:min-h-[500px] border-0 rounded"
                         title={`Prescription ${currentImageIndex + 1}`}
-                        onLoad={() => {
-                          console.log('[VerificationScreen] PDF loaded successfully:', prescriptionImages[currentImageIndex]);
-                        }}
+                        // onLoad={() => {
+                        //   console.log('[VerificationScreen] PDF loaded successfully:', prescriptionImages[currentImageIndex]);
+                        // }}
                       />
                     ) : (
                       // Image Viewer with zoom and rotation
@@ -698,9 +698,9 @@ export function VerificationScreen({
                           transform: `scale(${zoom}) rotate(${rotation}deg)`,
                           transition: 'transform 0.2s ease-out'
                         }}
-                        onLoad={() => {
-                          console.log('[VerificationScreen] Image loaded successfully:', prescriptionImages[currentImageIndex]);
-                        }}
+                        // onLoad={() => {
+                        //   console.log('[VerificationScreen] Image loaded successfully:', prescriptionImages[currentImageIndex]);
+                        // }}
                         onError={(e) => {
                           console.error('[VerificationScreen] Image failed to load:', prescriptionImages[currentImageIndex]);
                           e.currentTarget.src = 'https://via.placeholder.com/400x600?text=Image+Not+Available';

@@ -21,6 +21,12 @@ export default function Navbar() {
   const lastName = userInfo?.last_name || ""
   const email = userInfo?.email || ""
   const role = userInfo?.role || "User"
+  // Format role: remove underscores and convert to title case
+  const formattedRole = role
+    .replace(/_/g, ' ')
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ')
   const initials = (firstName.charAt(0) + lastName.charAt(0)).toUpperCase() || "U"
   // Patient search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -211,7 +217,7 @@ export default function Navbar() {
             </div>
             <div className="flex flex-col">
               <span className="text-sm font-medium leading-tight">{firstName} {lastName}</span>
-              <span className="text-[10px] text-primary-foreground/70 leading-tight capitalize">{role}</span>
+              <span className="text-[10px] text-primary-foreground/70 leading-tight">{formattedRole}</span>
             </div>
 
             {/* Logout Button */}

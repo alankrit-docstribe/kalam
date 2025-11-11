@@ -134,15 +134,34 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
             <Menu className="h-5 w-5" />
           </Button>
 
-          <EditableFieldPopover
-            title="Change Patient Name"
-            label="Patient Name"
-            value={patientData.name}
-            fieldType="text"
-            onSave={(value) => handleFieldUpdate("name", value)}
-          >
-            <h1 className="text-base md:text-xl truncate max-w-[150px] sm:max-w-none">{patientData.name}</h1>
-          </EditableFieldPopover>
+          <div className="flex flex-col gap-1">
+            <EditableFieldPopover
+              title="Change Patient Name"
+              label="Patient Name"
+              value={patientData.name}
+              fieldType="text"
+              onSave={(value) => handleFieldUpdate("name", value)}
+            >
+              <h1 className="text-base md:text-xl truncate max-w-[150px] sm:max-w-none">{patientData.name}</h1>
+            </EditableFieldPopover>
+
+            {/* Doctor and Department Info */}
+            <div className="flex items-center gap-2 text-xs text-slate-600">
+              {patient.last_visit?.doctor_name && (
+                <span>
+                  {patient.last_visit.doctor_name}
+                </span>
+              )}
+              {patient.last_visit?.doctor_name && patient.last_visit?.department && (
+                <span>•</span>
+              )}
+              {patient.last_visit?.department && (
+                <span>
+                  {patient.last_visit.department}
+                </span>
+              )}
+            </div>
+          </div>
 
           {/* Risk Level Badge - Read Only */}
           {riskCategory && (

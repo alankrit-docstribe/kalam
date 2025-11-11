@@ -115,8 +115,8 @@ export default function TaskCard(props: TaskCardProps) {
 
             {/* Action buttons - parallel to patient info */}
             <div className="flex items-center gap-1 sm:gap-1 shrink-0">
-              <IconCall />
-              <IconBookmark active={bookmarked} onClick={onBookmark} />
+              <IconCall phone={props.phone} />
+              {/* <IconBookmark active={bookmarked} onClick={onBookmark} /> */}
             </div>
           </div>
         </div>
@@ -127,9 +127,21 @@ export default function TaskCard(props: TaskCardProps) {
 
 //
 
-function IconCall({ }: { size?: number }) {
+function IconCall({ phone }: { phone?: string; size?: number }) {
+  const handleCall = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (phone) {
+      window.location.href = `tel:${phone}`;
+    }
+  };
+
   return (
-    <button aria-label="Call" className="rounded-full bg-white hover:bg-gray-50 p-1.5 sm:p-1 transition-colors border border-gray-300">
+    <button
+      aria-label="Call"
+      onClick={handleCall}
+      disabled={!phone}
+      className="rounded-full bg-white hover:bg-gray-50 p-1.5 sm:p-1 transition-colors border border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+    >
       <svg className="w-5 h-5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="currentColor">
         <path d="M6.62 10.79a15.09 15.09 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V21a1 1 0 0 1-1 1C11.85 22 2 12.15 2 1a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.2 2.2z" />
       </svg>

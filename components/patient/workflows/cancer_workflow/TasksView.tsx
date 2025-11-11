@@ -433,12 +433,16 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
       const { updateVisitAction } = await import(
         "@/lib/services/patient.service"
       );
-      await updateVisitAction(taskId, {
+      const response = await updateVisitAction(taskId, {
         title: newTitle,
       });
 
+      console.log("Task update response:", response);
+
       // Success! Keep the optimistic update - no need to refetch
       // The data is now correct both locally and on the server
+      const { toast } = await import("sonner");
+      toast.success("Task updated successfully");
     } catch (error) {
       console.error("Failed to update task:", error);
       // On error, remove optimistic update and re-enter edit mode

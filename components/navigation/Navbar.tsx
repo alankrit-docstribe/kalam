@@ -220,7 +220,7 @@ export default function Navbar() {
               size="sm"
               onClick={async () => {
                 await logout();
-                router.push("/login");
+                window.location.href = "/login";
               }}
               className="ml-2 text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground p-2"
               title="Logout"

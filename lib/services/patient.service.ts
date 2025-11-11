@@ -81,10 +81,10 @@ export async function updateVisitAction(
   actionData: UpdateVisitActionRequest
 ): Promise<UpdateVisitActionResponse> {
   try {
-    // console.log("[Patient Service] Updating visit action", {
-    //   actionId,
-    //   actionData,
-    // });
+    console.log("[Patient Service] Updating visit action", {
+      actionId,
+      actionData,
+    });
 
     const response = await fetchWithAuth(`/api/visit-actions/${actionId}`, {
       method: "PATCH",
@@ -110,10 +110,10 @@ export async function updateVisitAction(
 
     const data: UpdateVisitActionResponse = await response.json();
 
-    // console.log(
-    //   "[Patient Service] Visit action updated successfully:",
-    //   data
-    // );
+    console.log(
+      "[Patient Service] Visit action updated successfully:",
+      data
+    );
 
     return data;
   } catch (error) {

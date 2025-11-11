@@ -7,6 +7,7 @@ import {
   X,
   ShieldAlert,
   Phone,
+  PhoneCall,
   UserCircle2,
   Stethoscope,
   ClipboardList,
@@ -176,6 +177,14 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     toast.success(`${label} copied to clipboard`);
   };
 
+  const handleCallClick = (phoneNumber: string) => {
+    if (phoneNumber && phoneNumber !== "N/A") {
+      window.location.href = `tel:${phoneNumber}`;
+    } else {
+      toast.error("Phone number not available");
+    }
+  };
+
   const handleEditClick = () => {
     setTempAge(age);
     setTempGender(gender);
@@ -331,6 +340,11 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                   <p className="text-xs text-slate-500 mb-1">Phone</p>
                   <div className="flex items-center gap-1.5">
                     <p className="text-sm font-medium text-[#1976d2]">{phone}</p>
+                    <PhoneCall
+                      className="w-3.5 h-3.5 text-green-600 cursor-pointer hover:text-green-700 transition-colors flex-shrink-0"
+                      onClick={() => handleCallClick(phone)}
+                      title="Call this number"
+                    />
                     <Copy
                       className="w-3.5 h-3.5 text-slate-400 cursor-pointer hover:text-[#1976d2] transition-colors flex-shrink-0"
                       onClick={() => copyToClipboard(phone, "Phone")}

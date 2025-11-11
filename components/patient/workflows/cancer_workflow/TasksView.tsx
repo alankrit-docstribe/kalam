@@ -738,16 +738,47 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                         </div>
                                       </div>
                                     </div>
-                                  </AccordionTrigger>
-
-                                  <AccordionContent className="px-3 md:px-4 py-2.5 bg-slate-50/30 border-t border-slate-100">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-2.5">
-                                      {group.tasks.map((task) => {
-                                        // console.log("Tasks",task)
-                                        const TaskIcon = task.icon;
-                                        const spanClass = shouldSpanFullWidth
-                                          ? "md:col-span-2"
-                                          : "";
+                                    {task.description &&
+                                      task.description !==
+                                      task.title && (
+                                        <div className="text-[11px] text-slate-600 mt-1">
+                                          {task.description}
+                                        </div>
+                                      )}
+                                    {task.followUpDate && (
+                                      <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+                                        <span className="font-medium">
+                                          Follow-up:
+                                        </span>
+                                        <span>
+                                          {task.followUpDate.toLocaleDateString()}
+                                        </span>
+                                      </div>
+                                    )}
+                                    {(() => {
+                                      const schedule =
+                                        findScheduleForTask(
+                                          task.title
+                                        );
+                                      if (
+                                        schedule?.occurrences &&
+                                        schedule.occurrences
+                                          .length > 0
+                                      ) {
+                                        const isExpanded =
+                                          expandedSchedules.get(
+                                            task.id
+                                          ) || false;
+                                        const selectedOccurrenceId =
+                                          selectedOccurrences.get(
+                                            task.id
+                                          );
+                                        const selectedOccurrence =
+                                          schedule.occurrences.find(
+                                            (occ) =>
+                                              occ.id ===
+                                              selectedOccurrenceId
+                                          );
 
                                         return (
                                           <div className="mt-2">

@@ -1,4 +1,5 @@
 import type { TaskData } from "@/lib/types/task-management"
+import { formatDateDDMMMYYYY } from "@/lib/utils"
 
 export function normalizeCreatedAt(value: unknown): string | undefined {
     const toIsoFromMs = (ms: number) => {
@@ -39,6 +40,7 @@ export function mapPatientToTask(item: Record<string, unknown>, index: number): 
     const meta = (clinical["meta"] as Record<string, unknown>) || {}
     const riskStrat = (clinical["risk_stratification"] as Record<string, unknown>) || {}
     const diffs = (clinical["differential_diagnoses"] as unknown[]) || []
+    const visit = (item["visit"] as Record<string, unknown>) || {}
 
     // Display UHID in the ID column
     const id = String((item["uhid"] ?? item["patient_id"] ?? index + 1) as string | number)
@@ -52,12 +54,17 @@ export function mapPatientToTask(item: Record<string, unknown>, index: number): 
     const sex = String(phi["gender"] || "").toLowerCase()
     const gender = sex.startsWith("m") ? "Male" : sex.startsWith("f") ? "Female" : ("Male" as const)
 
-    const lastVisit = (meta["last_visit_date"] as string) || (item["created_at"] as string) || "-"
+    // Use visit.visit_date if available, otherwise fall back to meta or created_at
+    const lastVisitRaw = (visit["visit_date"] as string) || (meta["last_visit_date"] as string) || (item["created_at"] as string) || null
+    const lastVisit = lastVisitRaw ? formatDateDDMMMYYYY(lastVisitRaw) : "-"
     const createdAt = normalizeCreatedAt(item["created_at"])
-    const doctor = (meta["primary_provider"] as string) || "-"
 
+    // Use visit.doctor_name if available, otherwise fall back to meta.primary_provider
+    const doctor = (visit["doctor_name"] as string) || (meta["primary_provider"] as string) || "-"
+
+    // Use visit.department if available, otherwise fall back to differential_diagnoses
     const firstDiff = (Array.isArray(diffs) && diffs.length > 0 ? (diffs[0] as Record<string, unknown>) : undefined)
-    const specialty = (firstDiff?.["department"] as string) || "-"
+    const specialty = (visit["department"] as string) || (firstDiff?.["department"] as string) || "-"
     const diseaseCohort = (firstDiff?.["disease_name"] as string) || "-"
 
     const riskCategory = String(riskStrat["risk_category"] || "").toLowerCase()
@@ -95,5 +102,6 @@ export function mapPatientToTask(item: Record<string, unknown>, index: number): 
         doctor,
         lastVisit,
         createdAt,
+        is_verified: (item["is_verified"] as boolean) || false,
     }
 }

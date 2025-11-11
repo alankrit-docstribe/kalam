@@ -45,6 +45,7 @@ export type TaskData = {
   doctor: string
   lastVisit: string
   createdAt?: string
+  is_verified?: boolean
 }
 
 type SortDirection = "asc" | "desc" | null
@@ -59,13 +60,14 @@ type ColumnDef = {
   filterable?: boolean
 }
 
-const JUST_CREATED_WINDOW_MINUTES = 5
+const JUST_CREATED_WINDOW_MINUTES = 5 // 24 hours for testing
 
 const isJustCreated = (createdAt?: string) => {
   if (!createdAt) return false
   const createdDate = new Date(createdAt)
   if (Number.isNaN(createdDate.getTime())) return false
   const diffInMinutes = Math.abs(Date.now() - createdDate.getTime()) / (1000 * 60)
+  console.log('isJustCreated check:', { createdAt, createdDate, diffInMinutes, threshold: JUST_CREATED_WINDOW_MINUTES })
   return diffInMinutes <= JUST_CREATED_WINDOW_MINUTES
 }
 
@@ -75,13 +77,13 @@ const DEFAULT_COLUMNS: ColumnDef[] = [
   { id: "clientUhid", label: "Client UHID", width: 130, visible: true, sortable: true, filterable: true },
   { id: "phone", label: "Phone", width: 130, visible: true, sortable: false, filterable: true },
   { id: "age", label: "Age/Gender", width: 110, visible: true, sortable: true },
-  { id: "riskLevel", label: "Risk", width: 110, visible: true, sortable: true, filterable: true },
   { id: "status", label: "Status", width: 110, visible: true, sortable: true, filterable: true },
+  { id: "verified", label: "Verified", width: 100, visible: true, sortable: true },
+  { id: "doctor", label: "Doctor", width: 160, visible: true, sortable: true, filterable: true },
   { id: "specialty", label: "Specialty", width: 140, visible: true, sortable: true, filterable: true },
   { id: "diseaseCohort", label: "Disease Cohort", width: 160, visible: false, sortable: true, filterable: true },
   { id: "patientTrajectory", label: "Trajectory", width: 120, visible: false, sortable: true, filterable: true },
   { id: "patientTimeline", label: "Timeline", width: 120, visible: false, sortable: true, filterable: true },
-  { id: "doctor", label: "Doctor", width: 160, visible: true, sortable: true, filterable: true },
   { id: "lastVisit", label: "Last Visit", width: 120, visible: true, sortable: true },
 ]
 
@@ -114,10 +116,10 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
   } | null>(null)
 
   // Filters
-  const [riskFilters, setRiskFilters] = React.useState<string[]>([])
-  const [statusFilters, setStatusFilters] = React.useState<string[]>([])
-  const [specialtyFilters, setSpecialtyFilters] = React.useState<string[]>([])
-  const [doctorFilters, setDoctorFilters] = React.useState<string[]>([])
+  // const [riskFilters, setRiskFilters] = React.useState<string[]>([])
+  // const [statusFilters, setStatusFilters] = React.useState<string[]>([])
+  // const [specialtyFilters, setSpecialtyFilters] = React.useState<string[]>([])
+  // const [doctorFilters, setDoctorFilters] = React.useState<string[]>([])
 
   // Navigation handler
   const handlePatientClick = (patientId: string) => {
@@ -125,38 +127,39 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
   };
 
   // Get unique values for filters
-  const uniqueRisks: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.riskLevel))).map(r => ({
-    label: r,
-    value: r,
-  }))
+  // const uniqueRisks: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.riskLevel))).map(r => ({
+  //   label: r,
+  //   value: r,
+  // }))
 
-  const uniqueStatuses: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.status))).map(s => ({
-    label: s,
-    value: s,
-  }))
+  // const uniqueStatuses: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.status))).map(s => ({
+  //   label: s,
+  //   value: s,
+  // }))
 
-  const uniqueSpecialties: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.specialty))).map(s => ({
-    label: s,
-    value: s,
-  }))
+  // const uniqueSpecialties: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.specialty))).map(s => ({
+  //   label: s,
+  //   value: s,
+  // }))
 
-  const uniqueDoctors: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.doctor))).map(d => ({
-    label: d,
-    value: d,
-  }))
+  // const uniqueDoctors: MultiSelectOption[] = Array.from(new Set(tasks.map(t => t.doctor))).map(d => ({
+  //   label: d,
+  //   value: d,
+  // }))
 
   // Filtering logic (search is now handled by parent via backend API)
-  const filteredTasks = React.useMemo(() => {
-    return tasks.filter(task => {
-      // Multi-select filters only (search is handled by parent component)
-      if (riskFilters.length > 0 && !riskFilters.includes(task.riskLevel)) return false
-      if (statusFilters.length > 0 && !statusFilters.includes(task.status)) return false
-      if (specialtyFilters.length > 0 && !specialtyFilters.includes(task.specialty)) return false
-      if (doctorFilters.length > 0 && !doctorFilters.includes(task.doctor)) return false
+  // const filteredTasks = React.useMemo(() => {
+  //   return tasks.filter(task => {
+  //     // Multi-select filters only (search is handled by parent component)
+  //     if (riskFilters.length > 0 && !riskFilters.includes(task.riskLevel)) return false
+  //     if (statusFilters.length > 0 && !statusFilters.includes(task.status)) return false
+  //     if (specialtyFilters.length > 0 && !specialtyFilters.includes(task.specialty)) return false
+  //     if (doctorFilters.length > 0 && !doctorFilters.includes(task.doctor)) return false
 
-      return true
-    })
-  }, [tasks, riskFilters, statusFilters, specialtyFilters, doctorFilters])
+  //     return true
+  //   })
+  // }, [tasks, riskFilters, statusFilters, specialtyFilters, doctorFilters])
+  const filteredTasks = tasks
 
   // Sorting logic
   const sortedTasks = React.useMemo(() => {
@@ -248,10 +251,10 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
   }
 
   const resetFilters = () => {
-    setRiskFilters([])
-    setStatusFilters([])
-    setSpecialtyFilters([])
-    setDoctorFilters([])
+    // setRiskFilters([])
+    // setStatusFilters([])
+    // setSpecialtyFilters([])
+    // setDoctorFilters([])
     onSearchQueryChange?.("")
   }
 
@@ -290,8 +293,9 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
   }
 
   const visibleColumns = columns.filter(col => col.visible)
-  const hasActiveFilters = riskFilters.length > 0 || statusFilters.length > 0 ||
-    specialtyFilters.length > 0 || doctorFilters.length > 0
+  // const hasActiveFilters = riskFilters.length > 0 || statusFilters.length > 0 ||
+  //   specialtyFilters.length > 0 || doctorFilters.length > 0
+  const hasActiveFilters = false
 
   return (
     <div className="flex flex-col gap-4 ml-8">
@@ -349,7 +353,7 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
         </div>
 
         {/* Filters */}
-        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        {/* <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Filter className="h-3.5 w-3.5" />
         </div>
 
@@ -389,17 +393,17 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
           <Button variant="ghost" size="sm" onClick={resetFilters} className="text-xs h-9 px-2">
             Clear
           </Button>
-        )}
+        )} */}
 
         {/* Divider */}
-        <div className="h-6 w-px bg-border mx-1" />
+        {/* <div className="h-6 w-px bg-border mx-1" /> */}
 
         {/* Stats */}
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        {/* <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span>
             <strong className="text-foreground">{sortedTasks.length}</strong>/{tasks.length}
           </span>
-        </div>
+        </div> */}
 
         {/* Actions removed: Export and Columns buttons */}
       </div>
@@ -418,7 +422,7 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                   key={column.id}
                   style={{ width: column.width, minWidth: column.width }}
                   className={cn(
-                    "relative group px-3 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border last:border-r-0",
+                    "relative group px-3 py-3 text-left font-semibold text-xs tracking-wider border-r border-border last:border-r-0",
                     column.sortable && "cursor-pointer hover:bg-muted/80 select-none"
                   )}
                   onClick={() => column.sortable && handleSort(column.id)}
@@ -521,6 +525,18 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                         )}
                       >
                         {task.status}
+                      </span>
+                    )}
+                    {column.id === "verified" && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap",
+                          task.is_verified
+                            ? "bg-green-100 text-green-700"
+                            : "bg-gray-100 text-gray-700"
+                        )}
+                      >
+                        {task.is_verified ? "True" : "False"}
                       </span>
                     )}
                     {column.id === "taskCount" && (

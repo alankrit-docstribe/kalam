@@ -97,9 +97,11 @@ export default function TaskCard(props: TaskCardProps) {
             </div>
 
             {/* Time - parallel to chips */}
-            <div className="text-[11px] sm:text-[10px] text-gray-500 shrink-0">
-              {timeAgo}
-            </div>
+            {timeAgo && (
+              <div className="text-[11px] sm:text-[10px] text-gray-500 shrink-0">
+                {timeAgo}
+              </div>
+            )}
           </div>
 
           {/* Bottom row: Patient info and action buttons */}

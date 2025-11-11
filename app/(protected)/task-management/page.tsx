@@ -252,7 +252,7 @@ export default function Page() {
                 <div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border"></div>
 
                 {/* Content */}
-                <section className="px-4 flex-1 bg-gray-50 min-w-0 overflow-hidden">
+                <section className="px-4 flex-1 bg-gray-50 min-w-0 overflow-hidden pb-20 md:pb-0">
                     <Suspense
                         fallback={
                             <Card>
@@ -285,7 +285,7 @@ export default function Page() {
                                     tasks={`${task.taskCount} tasks`}
                                     doctor={task.doctor}
                                     date={task.lastVisit}
-                                    timeAgo="16 minutes ago"
+                                    timeAgo=""
                                     patientId={task.patientId}
                                 />
                             ))}

@@ -40,6 +40,7 @@ export type TaskData = {
     doctor: string
     lastVisit: string
     createdAt?: string
+    is_verified?: boolean
 }
 
 export type TaskViewCounts = {

@@ -223,28 +223,28 @@ export function TaskActionDrawer({
               <p className="text-slate-500 text-sm">No actions found</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2 md:gap-3">
+            <div className="grid grid-cols-3 gap-2 md:gap-3">
               {filteredActions.map((action) => {
                 const Icon = action.icon;
                 return (
                   <button
                     key={action.id}
                     onClick={() => handleActionClick(action.id)}
-                    className={`p-3 md:p-4 bg-white border-2 ${action.borderColor} rounded-lg ${action.hoverBorderColor} ${action.hoverBgColor} transition-all group flex flex-col items-center text-center h-full`}
+                    className={`aspect-square p-1.5 md:p-2 bg-white border-2 ${action.borderColor} rounded-lg ${action.hoverBorderColor} ${action.hoverBgColor} transition-all group flex flex-col items-center justify-center text-center`}
                   >
                     <div
-                      className={`w-10 h-10 md:w-12 md:h-12 ${action.iconBgColor} rounded-lg flex items-center justify-center ${action.hoverIconBgColor} transition-colors mb-2 md:mb-3`}
+                      className={`w-6 h-6 md:w-8 md:h-8 ${action.iconBgColor} rounded-md flex items-center justify-center ${action.hoverIconBgColor} transition-colors mb-1 md:mb-1.5`}
                     >
                       <Icon
-                        className={`w-5 h-5 md:w-6 md:h-6 ${action.iconColor} group-hover:text-white transition-colors`}
+                        className={`w-3 h-3 md:w-4 md:h-4 ${action.iconColor} group-hover:text-white transition-colors`}
                       />
                     </div>
                     <h3
-                      className={`text-xs md:text-sm font-medium text-slate-900 ${action.hoverTitleColor} transition-colors mb-1`}
+                      className={`text-[10px] md:text-[12px] font-medium text-slate-900 ${action.hoverTitleColor} transition-colors mb-0.5 leading-tight`}
                     >
                       {action.title}
                     </h3>
-                    <p className="text-[10px] md:text-xs text-slate-500 line-clamp-2 leading-tight">
+                    <p className="text-[10px] md:text-[12px] text-slate-500 line-clamp-2 leading-tight">
                       {action.description}
                     </p>
                   </button>

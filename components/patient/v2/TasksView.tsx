@@ -437,11 +437,10 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                             e.stopPropagation();
                             handleToggleSelectionMode(category.id);
                           }}
-                          className={`h-7 px-2 md:px-3 text-xs flex-shrink-0 ${
-                            selectionMode === category.id
-                              ? "bg-[#13538a] hover:bg-[#0f4470] text-white"
-                              : "border-slate-300 hover:border-[#13538a]"
-                          }`}
+                          className={`h-7 px-2 md:px-3 text-xs flex-shrink-0 ${selectionMode === category.id
+                            ? "bg-[#13538a] hover:bg-[#0f4470] text-white"
+                            : "border-slate-300 hover:border-[#13538a]"
+                            }`}
                         >
                           {selectionMode === category.id ? (
                             <>
@@ -520,11 +519,10 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                 handleTaskClick(task);
                               }
                             }}
-                            className={`p-2 md:p-3 bg-slate-50 rounded-md border transition-all cursor-pointer ${
-                              isSelected
-                                ? "bg-blue-50 border-blue-300 shadow-sm"
-                                : "hover:bg-white hover:border-[#13538a] hover:shadow-sm"
-                            }`}
+                            className={`p-2 md:p-3 bg-slate-50 rounded-md border transition-all cursor-pointer ${isSelected
+                              ? "bg-blue-50 border-blue-300 shadow-sm"
+                              : "hover:bg-white hover:border-[#13538a] hover:shadow-sm"
+                              }`}
                           >
                             {editingTaskId === task.id ? (
                               <div className="mb-1">

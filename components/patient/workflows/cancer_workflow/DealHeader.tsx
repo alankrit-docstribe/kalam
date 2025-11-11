@@ -166,7 +166,10 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
         {/* Diagnosis */}
         {isValidValue(patient.clinical_summary?.primary_diagnosis) && (
           <span className="text-slate-700 whitespace-nowrap">
-            Disease: <span className="text-slate-900">{patient.clinical_summary?.primary_diagnosis}</span>
+            <Badge variant="secondary" className="bg-[#fce4ec] text-[#c2185b] hover:bg-[#fce4ec] whitespace-nowrap px-2.5 py-1">
+              Disease: <span className="text-slate-900">{patient.clinical_summary?.primary_diagnosis}</span>
+            </Badge>
+
           </span>
         )}
 
@@ -181,7 +184,7 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
         {isValidValue(patientData.fraction) && (
           <Badge variant="secondary" className="bg-[#fff3e0] text-[#e65100] hover:bg-[#fff3e0] whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
             <Radiation className="w-3.5 h-3.5" />
-            {patientData.fraction}
+            Fraction: {patientData.fraction} {patientData.fraction}
           </Badge>
         )}
 
@@ -189,7 +192,7 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
         {isValidValue(patientData.cycle) && (
           <Badge variant="secondary" className="bg-[#e1f5fe] text-[#0277bd] hover:bg-[#e1f5fe] whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
             <Droplet className="w-3.5 h-3.5" />
-            {patientData.cycle}
+            Cycle: {patientData.fraction}   {patientData.cycle}
           </Badge>
         )}
       </div>

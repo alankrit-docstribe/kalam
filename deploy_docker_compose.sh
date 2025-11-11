@@ -30,8 +30,8 @@ fi
 : "${NEXT_PUBLIC_CLIENT:?NEXT_PUBLIC_CLIENT environment variable is required.}"
 
 # Define the service and repository names
-APP_SERVICE_NAME="kalam-frontend-app-$CLIENT_NAME"
-REPO_NAME="kalam_frontend-$CLIENT_NAME"
+APP_SERVICE_NAME="kalam-frontend-app"
+REPO_NAME="kalaam-new"
 
 # Decode and save the GCP service account key
 echo "Decoding the Google Cloud key..."
@@ -46,7 +46,7 @@ gcloud auth activate-service-account --key-file gcp-key.json
 # Configure Docker for GCP Artifact Registry
 echo "Configuring Docker for GCP Artifact Registry..."
 gcloud config set project "$project_id"
-gcloud auth configure-docker asia-south2-docker.pkg.dev
+gcloud auth configure-docker asia-south1-docker.pkg.dev
 
 # Build and push Docker images
 echo "Building Docker image..."
@@ -55,11 +55,11 @@ docker build \
   --no-cache \
   --build-arg NEXT_PUBLIC_APP_URL="$NEXT_PUBLIC_APP_URL" \
   --build-arg NEXT_PUBLIC_CLIENT="$NEXT_PUBLIC_CLIENT" \
-  -t asia-south2-docker.pkg.dev/"$project_id"/"$REPO_NAME"/"$APP_SERVICE_NAME":latest \
+  -t asia-south1-docker.pkg.dev/"$project_id"/"$REPO_NAME"/"$APP_SERVICE_NAME":latest \
   -f Dockerfile .
 
 echo "Pushing Docker image..."
-docker push asia-south2-docker.pkg.dev/"$project_id"/"$REPO_NAME"/"$APP_SERVICE_NAME":latest
+docker push asia-south1-docker.pkg.dev/"$project_id"/"$REPO_NAME"/"$APP_SERVICE_NAME":latest
 
 # Cleanup
 echo "Cleaning up..."

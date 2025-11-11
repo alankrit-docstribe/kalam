@@ -40,7 +40,7 @@ export async function PATCH(
 
     // Map 'title' from frontend to 'task_name' for backend
     const backendBody = {
-      task_name: body.title || body.task_name,
+      title: body.title || body.task_name,
     };
 
     console.log(`[Visit Actions API] Updating visit action: ${actionId}`, backendBody);

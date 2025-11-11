@@ -60,14 +60,13 @@ type ColumnDef = {
   filterable?: boolean
 }
 
-const JUST_CREATED_WINDOW_MINUTES = 5 // 24 hours for testing
+const JUST_CREATED_WINDOW_MINUTES = 5
 
 const isJustCreated = (createdAt?: string) => {
   if (!createdAt) return false
   const createdDate = new Date(createdAt)
   if (Number.isNaN(createdDate.getTime())) return false
   const diffInMinutes = Math.abs(Date.now() - createdDate.getTime()) / (1000 * 60)
-  console.log('isJustCreated check:', { createdAt, createdDate, diffInMinutes, threshold: JUST_CREATED_WINDOW_MINUTES })
   return diffInMinutes <= JUST_CREATED_WINDOW_MINUTES
 }
 
@@ -99,15 +98,48 @@ interface AdvancedTaskTableProps {
   // Backend search props
   searchQuery?: string
   onSearchQueryChange?: (v: string) => void
+  // Current bucket/status for conditional column display
+  activeStatusTab?: string
+  // All buckets for the current workflow to match bucket codes
+  workflowBuckets?: Array<{ id: string; bucket_code?: string; name?: string }>
 }
 
-export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentTypeChange, viewTab, onViewTabChange, secondaryRow, searchQuery = "", onSearchQueryChange }: AdvancedTaskTableProps) {
+export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentTypeChange, viewTab, onViewTabChange, secondaryRow, searchQuery = "", onSearchQueryChange, activeStatusTab, workflowBuckets }: AdvancedTaskTableProps) {
   const router = useRouter();
   const availableWorkflows = useAvailableWorkflows();
-  const [columns, setColumns] = React.useState<ColumnDef[]>(DEFAULT_COLUMNS)
+
+  // Dynamically adjust columns based on activeStatusTab
+  const adjustedColumns = React.useMemo(() => {
+    // Find the matching bucket
+    const currentBucket = workflowBuckets?.find(b =>
+      b.id === activeStatusTab ||
+      b.bucket_code === activeStatusTab ||
+      b.name === activeStatusTab
+    )
+
+    // Check if this is the "new" bucket by checking bucket_code or name
+    const isNewBucket = currentBucket?.bucket_code?.toUpperCase() === "NEW" ||
+                       currentBucket?.name?.toUpperCase() === "NEW" ||
+                       activeStatusTab?.toUpperCase() === "NEW"
+
+    return DEFAULT_COLUMNS.map(col => {
+      // Only show verified column when activeStatusTab is "new"
+      if (col.id === "verified") {
+        return { ...col, visible: isNewBucket }
+      }
+      return col
+    })
+  }, [activeStatusTab, workflowBuckets])
+
+  const [columns, setColumns] = React.useState<ColumnDef[]>(adjustedColumns)
   const [sortColumn, setSortColumn] = React.useState<string | null>(null)
   const [sortDirection, setSortDirection] = React.useState<SortDirection>(null)
   const [density] = React.useState<Density>("comfortable")
+
+  // Update columns when activeStatusTab changes
+  React.useEffect(() => {
+    setColumns(adjustedColumns)
+  }, [adjustedColumns])
   // Column resizing state
   const [resizing, setResizing] = React.useState<{
     id: string

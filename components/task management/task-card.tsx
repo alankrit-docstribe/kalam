@@ -111,7 +111,7 @@ export default function TaskCard(props: TaskCardProps) {
               <h3 className="font-semibold text-[14px] sm:text-[13px] text-gray-900 leading-tight">{name}</h3>
               {/* Doctor and Date info */}
               <div className="text-[12px] sm:text-[10px] text-gray-600 leading-tight">
-                {doctor} | {date}
+                {date}
               </div>
             </div>
 

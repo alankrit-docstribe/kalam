@@ -301,6 +301,8 @@ export default function Page() {
                                 onViewTabChange={setTab}
                                 searchQuery={searchQuery}
                                 onSearchQueryChange={setSearchQuery}
+                                activeStatusTab={activeStatusTab}
+                                workflowBuckets={currentWorkflowBuckets}
                                 secondaryRow={
                                     <TaskManagementFilters
                                         departmentType={departmentType}

@@ -26,6 +26,16 @@ interface Prescription {
   fileIds: string[]
 }
 
+// Helper function to convert string to title case
+function toTitleCase(str: string): string {
+  if (!str) return str
+  return str
+    .toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+}
+
 // Helper function to convert UTC to IST
 function convertToIST(utcDate: Date): Date {
   // IST is UTC + 5:30
@@ -34,24 +44,27 @@ function convertToIST(utcDate: Date): Date {
 }
 
 // Helper function to format upload date
-function formatUploadDate(utcDate: Date): string {
-  // Convert UTC to IST
-  const istDate = convertToIST(utcDate)
-  const now = convertToIST(new Date()) // Current time in IST
-  const hoursDiff = differenceInHours(now, istDate)
+function formatUploadDate(utcDateString: string): string {
+  // Parse the UTC date string from API
+  const utcDate = new Date(utcDateString)
+  const now = new Date()
+  const hoursDiff = differenceInHours(now, utcDate)
 
   // If more than 24 hours, show the actual date in IST
   if (hoursDiff >= 24) {
+    // Convert to IST for display
+    const istDate = convertToIST(utcDate)
     return format(istDate, "MMM dd, yyyy • hh:mm a")
   }
 
   // Otherwise show relative time (e.g., "2 hours ago", "23 hours ago")
-  return formatDistanceToNow(istDate, { addSuffix: true })
+  // formatDistanceToNow works correctly with UTC timestamps
+  return formatDistanceToNow(utcDate, { addSuffix: true })
 }
 
 // Helper function to transform API prescription data to component format
 function transformPrescription(apiPrescription: APIPrescription): Prescription {
-  // API returns UTC time, convert to IST
+  // API returns UTC time, convert to IST for storage
   const createdDateUTC = new Date(apiPrescription.created_at)
   const createdDateIST = convertToIST(createdDateUTC)
 
@@ -71,14 +84,18 @@ function transformPrescription(apiPrescription: APIPrescription): Prescription {
 
   const uiStatus = mapStatus(apiPrescription.status || "uploaded")
 
+  // Convert patient name to title case
+  const rawName = apiPrescription.name || (uiStatus === "processing" ? "Processing..." : "Unknown Patient")
+  const patientName = toTitleCase(rawName)
+
   return {
     id: apiPrescription.id,
     patientNumber: apiPrescription.uhid || apiPrescription.patient_number || apiPrescription.patient_id || "N/A",
-    patientName: apiPrescription.name || (uiStatus === "processing" ? "Processing..." : "Unknown Patient"),
+    patientName: patientName,
     mobileNumber: apiPrescription.mobile || "",
     status: uiStatus,
     admissionAdvised: apiPrescription.admission_advised || false,
-    uploadedAt: formatUploadDate(createdDateUTC),
+    uploadedAt: formatUploadDate(apiPrescription.created_at),
     uploadedDate: createdDateIST,
     thumbnailUrl: apiPrescription.files?.[0]?.file_url || "",
     fileIds: "file_ids" in apiPrescription ? (apiPrescription as APIPrescription & { file_ids?: string[] }).file_ids || [] : [],
@@ -356,14 +373,14 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
               <table className="w-full text-sm table-fixed">
                 <thead className="bg-muted/50 border-b border-border sticky top-0">
                   <tr>
-                    <th className="w-[80px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">ID</th>
-                    <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Patient Name</th>
-                    <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Patient No.</th>
-                    <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Mobile</th>
-                    <th className="w-[90px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Status</th>
-                    <th className="w-[120px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Admission</th>
-                    <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs uppercase tracking-wider border-r border-border">Uploaded</th>
-                    <th className="w-[80px] px-2 py-3 text-center font-semibold text-xs uppercase tracking-wider">Actions</th>
+                    <th className="w-[80px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Id</th>
+                    <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Patient Name</th>
+                    <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Patient No.</th>
+                    <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Mobile</th>
+                    <th className="w-[90px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Status</th>
+                    <th className="w-[120px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Admission</th>
+                    <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Uploaded</th>
+                    <th className="w-[80px] px-2 py-3 text-center font-semibold text-xs tracking-wider">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

@@ -1,0 +1,116 @@
+services:
+  # Redis Cache and Message Broker
+  redis:
+    image: redis:7-alpine
+    container_name: kalam-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    networks:
+      - kalam-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Main API Server
+  api:
+    user: root
+    build: 
+      context: .
+      dockerfile: docker/Dockerfile
+    image: "${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/kalaam-server:latest"
+    container_name: kalam-api
+    restart: unless-stopped
+    expose:
+      - "8000"   # Expose internally (not bind to host)
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/logs
+      - ./uploads:/app/uploads
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - kalam-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Celery Worker
+  prescription-worker:
+    user: root
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: "${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/kalaam-server:latest"
+    container_name: kalam-prescription-worker
+    restart: unless-stopped
+    command: celery -A app.core.celery worker --loglevel=INFO --queues=${CELERY_QUEUE:-prescription_processing} --concurrency=${WORKER_CONCURRENCY:-2} -n worker@%h
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - CELERY_QUEUE=prescription_processing
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - kalam-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+
+  # Frontend App
+  frontend:
+    image: "${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/kalam-frontend-app:latest"
+    container_name: kalam-frontend-app
+    restart: unless-stopped
+    expose:
+      - "3000"  # Expose internally, no public bind
+    networks:
+      - kalam-network
+    depends_on:
+      - api
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: kalam-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - api
+      - frontend
+    networks:
+      - kalam-network
+
+volumes:
+  redis_data:
+    driver: local
+
+networks:
+  kalam-network:
+    driver: bridge

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Check, ZoomIn, ZoomOut, RotateCw, Save, Edit3, ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
+import { Check, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
 // import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -250,14 +250,14 @@ export function VerificationScreen({
       const numericValue = value.replace(/\D/g, '').slice(0, 10);
       setTempData(prev => ({ ...prev, [field]: numericValue }));
       setHasEdits(true);
-      
+
       if (numericValue.trim() !== '') {
         setNoPhoneNumber(false);
         setShowNoPhoneConfirm(false);
       }
       return;
     }
-    
+
     // Age validation: only numbers
     if (field === 'age') {
       const numericValue = value.replace(/\D/g, '');
@@ -265,7 +265,7 @@ export function VerificationScreen({
       setHasEdits(true);
       return;
     }
-    
+
     setTempData(prev => ({ ...prev, [field]: value }));
     setHasEdits(true);
   };
@@ -287,7 +287,7 @@ export function VerificationScreen({
   const handleNoPhoneToggle = () => {
     const newValue = !noPhoneNumber;
     setNoPhoneNumber(newValue);
-    
+
     if (newValue) {
       setShowNoPhoneConfirm(true);
       setTempData(prev => ({ ...prev, phone: 'No Number' }));
@@ -306,9 +306,9 @@ export function VerificationScreen({
     setEditingField(null);
     setHasEdits(false);
     setShowNoPhoneConfirm(false);
-    
+
     setIsVerifying(true);
-    
+
     setTimeout(() => {
       setIsVerifying(false);
       toast.error('Verification incomplete: Phone number required', {
@@ -317,25 +317,6 @@ export function VerificationScreen({
     }, 2500);
   };
 
-  const handleSave = () => {
-    // Validate phone number if entered
-    if (tempData.phone && tempData.phone !== 'No Number' && tempData.phone.length !== 10) {
-      toast.error('Phone number must be exactly 10 digits');
-      return;
-    }
-    
-    setPatientData(tempData);
-    setEditingField(null);
-    setHasEdits(false);
-    toast.success('Patient details updated successfully');
-  };
-
-  const handleCancel = () => {
-    setTempData(patientData);
-    setEditingField(null);
-    setHasEdits(false);
-    setShowNoPhoneConfirm(false);
-  };
 
   const handleZoomIn = () => {
     setZoom(prev => Math.min(prev + 0.25, 3));
@@ -418,7 +399,7 @@ export function VerificationScreen({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center"
-            style={{ 
+            style={{
               background: (noPhoneNumber || patientData.phone === 'No Number')
                 ? 'linear-gradient(135deg, rgba(220, 38, 38, 0.95) 0%, rgba(239, 68, 68, 0.95) 100%)'
                 : 'linear-gradient(135deg, rgba(19, 83, 138, 0.95) 0%, rgba(26, 107, 168, 0.95) 100%)'
@@ -430,7 +411,7 @@ export function VerificationScreen({
                   <motion.div
                     initial={{ scale: 0, rotate: -180 }}
                     animate={{ scale: 1, rotate: 0 }}
-                    transition={{ 
+                    transition={{
                       type: "spring",
                       stiffness: 200,
                       damping: 15,
@@ -441,7 +422,7 @@ export function VerificationScreen({
                     <motion.div
                       initial={{ scale: 0 }}
                       animate={{ scale: [0, 1.2, 1] }}
-                      transition={{ 
+                      transition={{
                         duration: 0.5,
                         delay: 0.3
                       }}
@@ -477,7 +458,7 @@ export function VerificationScreen({
                       key={i}
                       className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 md:w-32 md:h-32 rounded-full border-2 border-white/40"
                       initial={{ scale: 1, opacity: 0.6 }}
-                      animate={{ 
+                      animate={{
                         scale: [1, 2.5],
                         opacity: [0.6, 0]
                       }}
@@ -495,7 +476,7 @@ export function VerificationScreen({
                   <motion.div
                     initial={{ scale: 0, rotate: -180 }}
                     animate={{ scale: 1, rotate: 0 }}
-                    transition={{ 
+                    transition={{
                       type: "spring",
                       stiffness: 200,
                       damping: 15,
@@ -506,7 +487,7 @@ export function VerificationScreen({
                     <motion.div
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
-                      transition={{ 
+                      transition={{
                         type: "spring",
                         stiffness: 200,
                         damping: 10,
@@ -589,15 +570,15 @@ export function VerificationScreen({
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-3 md:px-8 py-2 md:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-8">
-          
+
           {/* Left: Prescription Image Viewer (Desktop) / First on Mobile */}
-          <motion.div 
+          <motion.div
             className="bg-white rounded-xl md:rounded-2xl shadow-lg overflow-hidden border border-gray-200 lg:order-1 order-2"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
           >
-            <div 
+            <div
               className="px-3 md:px-6 py-2.5 md:py-4 border-b flex items-center justify-between gap-2"
               style={{ backgroundColor: '#f8fafc' }}
             >
@@ -605,7 +586,7 @@ export function VerificationScreen({
                 <div className="flex items-center gap-2">
                   <h3 className="text-base md:text-lg text-gray-900 truncate">Prescription Image</h3>
                   {prescriptionImages.length > 1 && (
-                    <span 
+                    <span
                       className="text-xs md:text-sm px-2 py-0.5 rounded-full text-white flex-shrink-0"
                       style={{ backgroundColor: '#13538a' }}
                     >
@@ -614,13 +595,13 @@ export function VerificationScreen({
                   )}
                 </div>
                 <p className="text-xs md:text-sm text-gray-500 hidden sm:block">
-                  {prescriptionImages.length > 1 
+                  {prescriptionImages.length > 1
                     ? 'Use arrows to navigate • Verify against prescriptions'
                     : 'Verify against this prescription'
                   }
                 </p>
               </div>
-              
+
               {/* Image Controls */}
               <div className="flex items-center gap-0.5 md:gap-1 flex-shrink-0">
                 <button
@@ -652,9 +633,9 @@ export function VerificationScreen({
                 </button>
               </div>
             </div>
-            
+
             <div className="p-3 md:p-6 relative">
-              <div 
+              <div
                 className="bg-gray-100 rounded-lg shadow-inner min-h-[300px] md:min-h-[400px] flex items-center justify-center relative overflow-hidden"
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
@@ -685,9 +666,9 @@ export function VerificationScreen({
                         src={prescriptionImages[currentImageIndex]}
                         className="w-full min-h-[300px] md:min-h-[500px] border-0 rounded"
                         title={`Prescription ${currentImageIndex + 1}`}
-                        // onLoad={() => {
-                        //   console.log('[VerificationScreen] PDF loaded successfully:', prescriptionImages[currentImageIndex]);
-                        // }}
+                      // onLoad={() => {
+                      //   console.log('[VerificationScreen] PDF loaded successfully:', prescriptionImages[currentImageIndex]);
+                      // }}
                       />
                     ) : (
                       // Image Viewer with zoom and rotation
@@ -759,7 +740,7 @@ export function VerificationScreen({
           </motion.div>
 
           {/* Right: Patient Verification Form (Desktop) / Second on Mobile */}
-          <motion.div 
+          <motion.div
             className="bg-white rounded-xl md:rounded-2xl shadow-xl p-3 md:p-8 border border-gray-200 relative overflow-hidden lg:order-2 order-1"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -796,7 +777,7 @@ export function VerificationScreen({
                       {editingField ? 'Editing...' : 'Review and confirm information'}
                     </p>
                   </div>
-                  {editingField && (
+                  {/* {editingField && (
                     <motion.div
                       initial={{ scale: 0, rotate: -180 }}
                       animate={{ scale: 1, rotate: 0 }}
@@ -806,7 +787,7 @@ export function VerificationScreen({
                         <Edit3 className="w-3.5 h-3.5 md:w-5 md:h-5" style={{ color: '#13538a' }} />
                       </div>
                     </motion.div>
-                  )}
+                  )} */}
                 </div>
               </div>
 
@@ -823,7 +804,7 @@ export function VerificationScreen({
                       type="button"
                       onClick={handleAgeDecrement}
                       className="p-2 md:p-2.5 rounded-lg transition-all flex-shrink-0 shadow-sm hover:shadow-md"
-                      style={{ 
+                      style={{
                         backgroundColor: '#f8fafc',
                         border: '2px solid #e2e8f0'
                       }}
@@ -854,7 +835,7 @@ export function VerificationScreen({
                       type="button"
                       onClick={handleAgeIncrement}
                       className="p-2 md:p-2.5 rounded-lg transition-all flex-shrink-0 shadow-sm hover:shadow-md"
-                      style={{ 
+                      style={{
                         backgroundColor: '#f8fafc',
                         border: '2px solid #e2e8f0'
                       }}
@@ -948,7 +929,7 @@ export function VerificationScreen({
                     )}
                   </div>
                   {tempData.phone && tempData.phone !== 'No Number' && tempData.phone.length < 10 && (
-                    <motion.p 
+                    <motion.p
                       initial={{ opacity: 0, y: -5 }}
                       animate={{ opacity: 1, y: 0 }}
                       className="text-[10px] md:text-xs mt-1 flex items-center gap-1"
@@ -961,7 +942,7 @@ export function VerificationScreen({
                 </div>
 
                 {/* No Phone Number Checkbox */}
-                <motion.div
+                {/* <motion.div
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 }}
@@ -999,7 +980,7 @@ export function VerificationScreen({
                       </span>
                     </div>
                   </button>
-                </motion.div>
+                </motion.div> */}
 
                 {/* No Phone Confirmation (Step 2) */}
                 <AnimatePresence>
@@ -1050,80 +1031,43 @@ export function VerificationScreen({
 
               {/* Action Buttons */}
               <div className="mt-3 md:mt-8">
-                <AnimatePresence mode="wait">
-                  {hasEdits && !showNoPhoneConfirm ? (
-                    <motion.div
-                      key="save-cancel"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="flex gap-2 md:gap-3"
-                    >
-                      <button
-                        onClick={handleCancel}
-                        className="flex-1 flex items-center justify-center gap-1.5 md:gap-2 px-3 md:px-6 py-2 md:py-3.5 rounded-lg border-2 transition-all duration-200 hover:shadow-md text-xs md:text-base"
-                        style={{ 
-                          backgroundColor: 'white',
-                          color: '#dc2626',
-                          borderColor: '#dc2626'
-                        }}
-                      >
-                        <span>Cancel</span>
-                      </button>
-                      <button
-                        onClick={handleSave}
-                        className="flex-1 flex items-center justify-center gap-1.5 md:gap-2 px-3 md:px-6 py-2 md:py-3.5 text-white rounded-lg border-2 transition-all duration-200 shadow-md hover:shadow-lg text-xs md:text-base"
-                        style={{ 
-                          backgroundColor: '#10b981',
-                          borderColor: '#059669'
-                        }}
-                      >
-                        <Save className="w-3.5 h-3.5 md:w-5 md:h-5" />
-                        <span>Save Changes</span>
-                      </button>
-                    </motion.div>
-                  ) : (
-                    <motion.button
-                      key="verify"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      onClick={handleVerify}
-                      disabled={isVerifying || showNoPhoneConfirm}
-                      className="w-full flex items-center justify-center gap-1.5 md:gap-2 px-3 md:px-6 py-2 md:py-3.5 text-white rounded-lg border-2 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed text-xs md:text-base relative overflow-hidden"
-                      style={{ 
-                        backgroundColor: isVerifying ? '#10b981' : '#13538a',
-                        borderColor: isVerifying ? '#059669' : '#0d3f6b'
-                      }}
-                      whileHover={!isVerifying && !showNoPhoneConfirm ? { scale: 1.02 } : {}}
-                      whileTap={!isVerifying && !showNoPhoneConfirm ? { scale: 0.98 } : {}}
-                    >
-                      {/* Shimmer effect on hover */}
-                      <motion.div
-                        className="absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent opacity-0 hover:opacity-20"
-                        initial={{ x: '-100%' }}
-                        whileHover={{ x: '100%' }}
-                        transition={{ duration: 0.6 }}
-                      />
-                      <motion.div
-                        animate={isVerifying ? { 
-                          rotate: 360,
-                          scale: [1, 1.2, 1]
-                        } : {}}
-                        transition={isVerifying ? {
-                          rotate: { duration: 0.6, repeat: Infinity, ease: "linear" },
-                          scale: { duration: 0.6, repeat: Infinity }
-                        } : {}}
-                        className="relative z-10"
-                      >
-                        <Check className="w-3.5 h-3.5 md:w-5 md:h-5" />
-                      </motion.div>
-                      <span className="relative z-10">
-                        {isVerifying ? 'Verifying...' : 'Verify & Continue'}
-                      </span>
-                    </motion.button>
-                  )}
-                </AnimatePresence>
+                <motion.button
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  onClick={handleVerify}
+                  disabled={isVerifying || showNoPhoneConfirm}
+                  className="w-full flex items-center justify-center gap-1.5 md:gap-2 px-3 md:px-6 py-2 md:py-3.5 text-white rounded-lg border-2 transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed text-xs md:text-base relative overflow-hidden"
+                  style={{
+                    backgroundColor: isVerifying ? '#10b981' : '#13538a',
+                    borderColor: isVerifying ? '#059669' : '#0d3f6b'
+                  }}
+                  whileHover={!isVerifying && !showNoPhoneConfirm ? { scale: 1.02 } : {}}
+                  whileTap={!isVerifying && !showNoPhoneConfirm ? { scale: 0.98 } : {}}
+                >
+                  {/* Shimmer effect on hover */}
+                  <motion.div
+                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent opacity-0 hover:opacity-20"
+                    initial={{ x: '-100%' }}
+                    whileHover={{ x: '100%' }}
+                    transition={{ duration: 0.6 }}
+                  />
+                  <motion.div
+                    animate={isVerifying ? {
+                      rotate: 360,
+                      scale: [1, 1.2, 1]
+                    } : {}}
+                    transition={isVerifying ? {
+                      rotate: { duration: 0.6, repeat: Infinity, ease: "linear" },
+                      scale: { duration: 0.6, repeat: Infinity }
+                    } : {}}
+                    className="relative z-10"
+                  >
+                    <Check className="w-3.5 h-3.5 md:w-5 md:h-5" />
+                  </motion.div>
+                  <span className="relative z-10">
+                    {isVerifying ? 'Verifying...' : 'Verify & Continue'}
+                  </span>
+                </motion.button>
               </div>
             </div>
           </motion.div>

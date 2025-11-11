@@ -38,7 +38,12 @@ export async function PATCH(
     const body = await request.json();
     const backendUrl = `${apiUrl}/visit-actions/${actionId}/title`;
 
-    // console.log(`[Visit Actions API] Updating visit action: ${actionId}`);
+    // Map 'title' from frontend to 'task_name' for backend
+    const backendBody = {
+      task_name: body.title || body.task_name,
+    };
+
+    console.log(`[Visit Actions API] Updating visit action: ${actionId}`, backendBody);
 
     const response = await fetch(backendUrl, {
       method: "PATCH",
@@ -47,10 +52,12 @@ export async function PATCH(
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(backendBody),
     });
 
     const data = await response.json().catch(() => ({}));
+
+    console.log(`[Visit Actions API] Backend response status: ${response.status}`, data);
 
     if (!response.ok) {
       console.error(
@@ -63,6 +70,7 @@ export async function PATCH(
       );
     }
 
+    console.log(`[Visit Actions API] Successfully updated visit action: ${actionId}`);
     return NextResponse.json({ success: true, ...data }, { status: 200 });
   } catch (error) {
     console.error("[Visit Actions API] Error:", error);

@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Copy, Edit, X } from "lucide-react";
+import { Copy, Edit, X, PhoneCall } from "lucide-react";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import {
@@ -131,6 +131,14 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
     toast.success(`${label} copied to clipboard`);
+  };
+
+  const handleCallClick = (phoneNumber: string) => {
+    if (phoneNumber && phoneNumber !== "N/A") {
+      window.location.href = `tel:${phoneNumber}`;
+    } else {
+      toast.error("Phone number not available");
+    }
   };
 
   const handleEditClick = () => {
@@ -285,6 +293,11 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                 <span>Phone</span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold">{phone}</span>
+                  <PhoneCall
+                    className="w-3.5 h-3.5 text-green-600 cursor-pointer hover:text-green-700 transition-colors"
+                    onClick={() => handleCallClick(phone)}
+                    title="Call this number"
+                  />
                   <Copy
                     className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
                     onClick={() => copyToClipboard(phone, "Phone")}
@@ -295,6 +308,11 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                 <span>Secondary Phone</span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold">{secondaryPhone}</span>
+                  <PhoneCall
+                    className="w-3.5 h-3.5 text-green-600 cursor-pointer hover:text-green-700 transition-colors"
+                    onClick={() => handleCallClick(secondaryPhone)}
+                    title="Call this number"
+                  />
                   <Copy
                     className="w-3.5 h-3.5 text-[#13538a] cursor-pointer hover:opacity-70 transition-opacity"
                     onClick={() =>

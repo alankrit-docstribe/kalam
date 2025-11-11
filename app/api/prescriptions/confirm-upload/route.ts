@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
 
     const backendUrl = `${apiUrl}/prescriptions/confirm-upload`;
-    console.log("[Confirm Upload API] Calling backend:", backendUrl);
+    // console.log("[Confirm Upload API] Calling backend:", backendUrl);
 
     const response = await fetch(backendUrl, {
       method: "POST",
@@ -39,10 +39,10 @@ export async function POST(request: Request) {
       body: JSON.stringify(body),
     });
 
-    console.log(
-      "[Confirm Upload API] Backend response status:",
-      response.status
-    );
+    // console.log(
+    //   "[Confirm Upload API] Backend response status:",
+    //   response.status
+    // );
 
     const data = await response.json().catch(() => ({}));
 
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       );
     }
 
-    console.log("[Confirm Upload API] Confirm successful");
+    // console.log("[Confirm Upload API] Confirm successful");
 
     return NextResponse.json({ success: true, ...data }, { status: 200 });
   } catch (error) {

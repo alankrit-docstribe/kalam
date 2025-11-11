@@ -72,8 +72,8 @@ export async function POST(
 
     const backendUrl = `${apiUrl}/patients/${patientId}/verify`;
 
-    console.log(`[Patient Verify API] Verifying patient: ${patientId}`);
-    console.log(`[Patient Verify API] Payload:`, JSON.stringify(body, null, 2));
+    // console.log(`[Patient Verify API] Verifying patient: ${patientId}`);
+    // console.log(`[Patient Verify API] Payload:`, JSON.stringify(body, null, 2));
 
     const response = await fetch(backendUrl, {
       method: "POST",
@@ -98,7 +98,7 @@ export async function POST(
       );
     }
 
-    console.log(`[Patient Verify API] Patient verified successfully: ${patientId}`);
+    // console.log(`[Patient Verify API] Patient verified successfully: ${patientId}`);
     return NextResponse.json({ success: true, ...data }, { status: 200 });
   } catch (error) {
     console.error("[Patient Verify API] Error:", error);

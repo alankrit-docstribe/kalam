@@ -63,11 +63,11 @@ export function FollowUpDrawer({
   // Filter to get only active main call reasons (statuses without parent)
   const callReasons = workflowStatuses.filter(status => status.is_active);
 
-  console.log('[FollowUpDrawer] Workflow statuses:', {
-    totalStatuses: workflowStatuses.length,
-    activeStatuses: callReasons.length,
-    statuses: callReasons.map(s => ({ code: s.status_code, name: s.status_name, hasChildren: !!s.child_statuses?.length }))
-  });
+  // console.log('[FollowUpDrawer] Workflow statuses:', {
+  //   totalStatuses: workflowStatuses.length,
+  //   activeStatuses: callReasons.length,
+  //   statuses: callReasons.map(s => ({ code: s.status_code, name: s.status_name, hasChildren: !!s.child_statuses?.length }))
+  // });
 
   // Get sub-reasons (child_statuses) based on selected call reason
   const getSubReasons = (reasonCode: string) => {
@@ -77,11 +77,11 @@ export function FollowUpDrawer({
     const selectedStatus = workflowStatuses.find(status => status.status_code === reasonCode);
     const children = selectedStatus?.child_statuses?.filter(child => child.is_active) || [];
 
-    console.log('[FollowUpDrawer] Sub-reasons for', reasonCode, ':', {
-      selectedStatus: selectedStatus?.status_name,
-      childCount: children.length,
-      children: children.map(c => ({ code: c.status_code, name: c.status_name }))
-    });
+    // console.log('[FollowUpDrawer] Sub-reasons for', reasonCode, ':', {
+    //   selectedStatus: selectedStatus?.status_name,
+    //   childCount: children.length,
+    //   children: children.map(c => ({ code: c.status_code, name: c.status_name }))
+    // });
 
     return children;
   };
@@ -191,10 +191,10 @@ export function FollowUpDrawer({
       // Add appointment_data for booking call reason
       const isBookingReason = callReason.toLowerCase().includes("booking");
       if (isBookingReason && followUpDateTime) {
-        console.log("[FollowUpDrawer] Adding appointment_data:", {
-          visit_action_id: selectedTaskIds,
-          appointment_date: followUpDateTime
-        });
+        // console.log("[FollowUpDrawer] Adding appointment_data:", {
+        //   visit_action_id: selectedTaskIds,
+        //   appointment_date: followUpDateTime
+        // });
         metaData.appointment_data = {
           visit_action_id: selectedTaskIds,
           appointment_date: followUpDateTime
@@ -212,7 +212,7 @@ export function FollowUpDrawer({
         meta_data: metaData
       };
 
-      console.log("[FollowUpDrawer] Submitting call history:", payload);
+      // console.log("[FollowUpDrawer] Submitting call history:", payload);
       await createCallHistory(payload);
 
       toast.success("Follow-up has been saved successfully.");

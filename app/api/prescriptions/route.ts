@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     }
 
     const backendUrl = `${apiUrl}/prescriptions`;
-    console.log("[Prescriptions API] Calling backend:", backendUrl);
+    // console.log("[Prescriptions API] Calling backend:", backendUrl);
 
     const response = await fetch(backendUrl, {
       method: "GET",
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
       },
     });
 
-    console.log("[Prescriptions API] Backend response status:", response.status);
+    // console.log("[Prescriptions API] Backend response status:", response.status);
 
     const data = await response.json();
 
@@ -52,7 +52,7 @@ export async function GET(request: Request) {
       );
     }
 
-    console.log("[Prescriptions API] Fetch successful", JSON.stringify(data, null, 2));
+    // console.log("[Prescriptions API] Fetch successful", JSON.stringify(data, null, 2));
 
     // If backend returns new structure with data wrapper, pass it through
     // Otherwise maintain backward compatibility

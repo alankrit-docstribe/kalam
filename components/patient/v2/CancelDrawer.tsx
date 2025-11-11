@@ -40,7 +40,7 @@ export function CancelDrawer({
     (apt) => apt.status === "scheduled"
   );
 
-  console.log('[CancelDrawer] Rendered with:', { open, taskTitle, scheduledAppointmentsCount: scheduledAppointments.length });
+  // console.log('[CancelDrawer] Rendered with:', { open, taskTitle, scheduledAppointmentsCount: scheduledAppointments.length });
 
   const handleCancel = async () => {
     // Validation
@@ -59,16 +59,16 @@ export function CancelDrawer({
     try {
       setIsSubmitting(true);
 
-      console.log("[CancelDrawer] Cancelling appointment:", {
-        appointmentId: selectedAppointmentId,
-        remarks: trimmedRemarks,
-      });
+      // console.log("[CancelDrawer] Cancelling appointment:", {
+      //   appointmentId: selectedAppointmentId,
+      //   remarks: trimmedRemarks,
+      // });
 
       const response = await cancelAppointment(selectedAppointmentId, {
         remarks: trimmedRemarks,
       });
 
-      console.log("[CancelDrawer] Appointment cancelled successfully:", response);
+      // console.log("[CancelDrawer] Appointment cancelled successfully:", response);
 
       toast.success("Appointment cancelled successfully");
 

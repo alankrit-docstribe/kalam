@@ -43,7 +43,7 @@ export async function GET(request: Request) {
       backendUrl += `&action_type=${actionType}`;
     }
 
-    console.log("[Workflow Counts API] Calling backend:", backendUrl);
+    // console.log("[Workflow Counts API] Calling backend:", backendUrl);
 
     const upstream = await fetch(backendUrl, {
       method: "GET",
@@ -55,10 +55,10 @@ export async function GET(request: Request) {
       cache: "no-store",
     });
 
-    console.log(
-      "[Workflow Counts API] Backend response status:",
-      upstream.status
-    );
+    // console.log(
+    //   "[Workflow Counts API] Backend response status:",
+    //   upstream.status
+    // );
 
     const data = await upstream.json().catch(() => ({}));
 
@@ -76,7 +76,7 @@ export async function GET(request: Request) {
       );
     }
 
-    console.log("[Workflow Counts API] Fetch successful");
+    // console.log("[Workflow Counts API] Fetch successful");
 
     return NextResponse.json(data, { status: upstream.status });
   } catch (err) {

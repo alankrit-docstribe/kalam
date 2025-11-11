@@ -375,12 +375,12 @@ export function TaskManager({ patient, onFollowUpClick, onTimelineTaskClick }: T
         setIsBookingModalOpen(true);
         break;
       case 'billed':
-        console.log('Marking as billed:', selectedTasks);
+        // console.log('Marking as billed:', selectedTasks);
         toast.success(`${selectedTasks.length} task(s) marked as billed`);
         exitSelectionMode();
         break;
       case 'declined':
-        console.log('Declining tasks:', selectedTasks);
+        // console.log('Declining tasks:', selectedTasks);
         toast.success(`${selectedTasks.length} task(s) declined`);
         exitSelectionMode();
         break;

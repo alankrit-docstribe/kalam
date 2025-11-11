@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     }
 
     const backendUrl = `${apiUrl}/prescriptions/upload`;
-    console.log("[Upload API] Calling backend:", backendUrl);
+    // console.log("[Upload API] Calling backend:", backendUrl);
 
     const response = await fetch(backendUrl, {
       method: "POST",
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       body: body,
     });
 
-    console.log("[Upload API] Backend response status:", response.status);
+    // console.log("[Upload API] Backend response status:", response.status);
 
     const data = await response.json();
 
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
       );
     }
 
-    console.log("[Upload API] Upload successful");
+    // console.log("[Upload API] Upload successful");
 
     return NextResponse.json(
       {

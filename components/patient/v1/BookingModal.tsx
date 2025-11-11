@@ -30,13 +30,13 @@ export function BookingModal({ isOpen, onClose, isRescheduling = false, selected
     }
 
     // Submit booking
-    console.log({
-      status,
-      date,
-      time,
-      remarks,
-      tasksCount: selectedTasksCount
-    });
+    // console.log({
+    //   status,
+    //   date,
+    //   time,
+    //   remarks,
+    //   tasksCount: selectedTasksCount
+    // });
 
     toast.success(
       isRescheduling 

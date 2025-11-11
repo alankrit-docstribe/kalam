@@ -22,7 +22,7 @@ export default function PrescriptionsPage() {
 
   useEffect(() => {
     if (user) {
-      console.log("UploadPrescriptionPage - Login response", user)
+      // console.log("UploadPrescriptionPage - Login response", user)
     }
   }, [user])
 

@@ -52,7 +52,7 @@ export async function createCallHistory(
   callData: CreateCallHistoryRequest
 ): Promise<CreateCallHistoryResponse> {
   try {
-    console.log("[Call History Service] Creating call history entry", callData);
+    // console.log("[Call History Service] Creating call history entry", callData);
 
     const response = await fetchWithAuth("/api/call_history", {
       method: "POST",
@@ -78,10 +78,10 @@ export async function createCallHistory(
 
     const data: CreateCallHistoryResponse = await response.json();
 
-    console.log(
-      "[Call History Service] Call history created successfully:",
-      data
-    );
+    // console.log(
+    //   "[Call History Service] Call history created successfully:",
+    //   data
+    // );
 
     return data;
   } catch (error) {
@@ -102,7 +102,7 @@ export async function getCallHistory(
   filters?: CallHistoryFilters
 ): Promise<GetCallHistoryResponse> {
   try {
-    console.log("[Call History Service] Fetching call history", filters);
+    // console.log("[Call History Service] Fetching call history", filters);
 
     // Build query string
     const qs = new URLSearchParams();
@@ -149,10 +149,10 @@ export async function getCallHistory(
 
     const data: GetCallHistoryResponse = await response.json();
 
-    console.log(
-      "[Call History Service] Raw API response:",
-      JSON.stringify(data, null, 2)
-    );
+    // console.log(
+    //   "[Call History Service] Raw API response:",
+    //   JSON.stringify(data, null, 2)
+    // );
 
     // Normalize the response to handle multiple backend formats
     let callHistory: CallHistory[] = [];
@@ -160,14 +160,14 @@ export async function getCallHistory(
 
     if (data.data?.call_history) {
       // Format 1: { success: true, data: { call_history: [], total: n } }
-      console.log(
-        "[Call History Service] Using Format 1 (data.data.call_history)"
-      );
+      // console.log(
+      //   "[Call History Service] Using Format 1 (data.data.call_history)"
+      // );
       callHistory = data.data.call_history;
       total = data.data.total || callHistory.length;
     } else if (data.call_history) {
       // Format 2: { success: true, call_history: [], total: n }
-      console.log("[Call History Service] Using Format 2 (data.call_history)");
+      // console.log("[Call History Service] Using Format 2 (data.call_history)");
       callHistory = data.call_history;
       total = data.total || callHistory.length;
     } else {

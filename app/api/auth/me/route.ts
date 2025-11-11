@@ -39,7 +39,7 @@ export async function GET() {
     const backendResponse = await response.json();
 
     // Debug: Log what backend returns
-    console.log("[/api/auth/me] Backend response:", JSON.stringify(backendResponse, null, 2));
+    // console.log("[/api/auth/me] Backend response:", JSON.stringify(backendResponse, null, 2));
 
     // New structure: backend returns { success, message, data: { user, token, permissions, config_data, workflows } }
     if (backendResponse.success && backendResponse.data) {
@@ -49,7 +49,7 @@ export async function GET() {
         .filter(([, value]) => value === true)
         .map(([key]) => key);
 
-      console.log("[/api/auth/me] Workflows from backend:", workflows);
+      // console.log("[/api/auth/me] Workflows from backend:", workflows);
 
       return NextResponse.json(
         {

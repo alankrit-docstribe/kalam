@@ -42,11 +42,11 @@ export async function POST(
     // Build the backend URL - the correct endpoint is /prescriptions/urls
     const backendUrl = `${apiUrl}/prescriptions/urls`;
 
-    console.log(`[Prescription Images API] Fetching prescription URLs`, {
-      patientId,
-      fileIdsCount: file_ids.length,
-      file_ids
-    });
+    // console.log(`[Prescription Images API] Fetching prescription URLs`, {
+    //   patientId,
+    //   fileIdsCount: file_ids.length,
+    //   file_ids
+    // });
 
     const response = await fetch(backendUrl, {
       method: "POST",
@@ -74,11 +74,11 @@ export async function POST(
       );
     }
 
-    console.log(`[Prescription Images API] Successfully fetched URLs`, {
-      totalCount: data.data?.total_count,
-      cachedCount: data.data?.cached_count,
-      generatedCount: data.data?.generated_count
-    });
+    // console.log(`[Prescription Images API] Successfully fetched URLs`, {
+    //   totalCount: data.data?.total_count,
+    //   cachedCount: data.data?.cached_count,
+    //   generatedCount: data.data?.generated_count
+    // });
 
     return NextResponse.json(data, { status: 200 });
   } catch (error) {

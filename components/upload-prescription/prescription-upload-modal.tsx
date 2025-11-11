@@ -69,8 +69,8 @@ export function PrescriptionUploadModal({
   const { user } = useAuth();
 
   // Debug: Log user object to see what workflows we have
-  console.log("[Upload Modal] user object:", user);
-  console.log("[Upload Modal] user.workflows:", user?.workflows);
+  // console.log("[Upload Modal] user object:", user);
+  // console.log("[Upload Modal] user.workflows:", user?.workflows);
 
   const fallbackFields = useMemo<WorkflowFormField[]>(
     () => [
@@ -86,22 +86,22 @@ export function PrescriptionUploadModal({
   const dynamicFields = user?.upload_form_fields?.form_fields ?? [];
   const rawWorkflows = user?.workflows ?? [];
 
-  console.log("[Upload Modal] rawWorkflows:", rawWorkflows);
-  console.log("[Upload Modal] rawWorkflows length:", rawWorkflows.length);
-  console.log(
-    "[Upload Modal] rawWorkflows details:",
-    JSON.stringify(rawWorkflows, null, 2)
-  );
+  // console.log("[Upload Modal] rawWorkflows:", rawWorkflows);
+  // console.log("[Upload Modal] rawWorkflows length:", rawWorkflows.length);
+  // console.log(
+  //   "[Upload Modal] rawWorkflows details:",
+  //   JSON.stringify(rawWorkflows, null, 2)
+  // );
 
   const uploadWorkflows = useMemo(() => {
-    console.log(
-      "[Upload Modal] Looking for UPLOAD workflows in:",
-      rawWorkflows.map((w) => ({
-        name: w.workflow_name,
-        entity_type: w.workflow_entity_type,
-        code: w.workflow_code,
-      }))
-    );
+    // console.log(
+    //   "[Upload Modal] Looking for UPLOAD workflows in:",
+    //   rawWorkflows.map((w) => ({
+    //     name: w.workflow_name,
+    //     entity_type: w.workflow_entity_type,
+    //     code: w.workflow_code,
+    //   }))
+    // );
     return rawWorkflows.filter(
       (workflow) => workflow.workflow_entity_type?.toUpperCase() === "UPLOAD"
     );
@@ -113,14 +113,14 @@ export function PrescriptionUploadModal({
     );
   }, [rawWorkflows]);
   const patientWorkflow = useMemo(() => {
-    console.log(
-      "[Upload Modal] Looking for PATIENT workflow in:",
-      rawWorkflows.map((w) => ({
-        name: w.workflow_name,
-        entity_type: w.workflow_entity_type,
-        code: w.workflow_code,
-      }))
-    );
+    // console.log(
+    //   "[Upload Modal] Looking for PATIENT workflow in:",
+    //   rawWorkflows.map((w) => ({
+    //     name: w.workflow_name,
+    //     entity_type: w.workflow_entity_type,
+    //     code: w.workflow_code,
+    //   }))
+    // );
     return rawWorkflows.find(
       (workflow) => workflow.workflow_entity_type?.toUpperCase() === "PATIENT"
     );
@@ -270,12 +270,12 @@ export function PrescriptionUploadModal({
     }
 
     // Debug workflow codes
-    console.log("[Upload Modal] Workflow codes:", {
-      selectedWorkflowCode,
-      uploadWorkflow: uploadWorkflow?.workflow_code,
-      patientWorkflow: patientWorkflow?.workflow_code,
-      allWorkflows: rawWorkflows,
-    });
+    // console.log("[Upload Modal] Workflow codes:", {
+    //   selectedWorkflowCode,
+    //   uploadWorkflow: uploadWorkflow?.workflow_code,
+    //   patientWorkflow: patientWorkflow?.workflow_code,
+    //   allWorkflows: rawWorkflows,
+    // });
 
     const errors: Record<string, string> = {};
     const normalizedForm: Record<string, string | number> = {};
@@ -324,7 +324,7 @@ export function PrescriptionUploadModal({
     try {
       // Use selected workflow code if available, otherwise fall back to first UPLOAD workflow
       const workflowCodeToUse = selectedWorkflowCode || uploadWorkflow?.workflow_code;
-      console.log("[Upload Modal] Using workflow code:", workflowCodeToUse);
+      // console.log("[Upload Modal] Using workflow code:", workflowCodeToUse);
 
       await uploadPrescription(
         attachedFiles,

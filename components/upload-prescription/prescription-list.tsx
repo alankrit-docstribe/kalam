@@ -127,13 +127,13 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
           offset: offset,
         })
 
-        console.log("[PrescriptionList] API Response:", response)
-        console.log("[PrescriptionList] Response data:", response.data)
-        console.log("[PrescriptionList] Prescriptions array:", response.data?.prescriptions)
+        // console.log("[PrescriptionList] API Response:", response)
+        // console.log("[PrescriptionList] Response data:", response.data)
+        // console.log("[PrescriptionList] Prescriptions array:", response.data?.prescriptions)
 
         if (response.success && response.data?.prescriptions) {
           const transformed = response.data.prescriptions.map(transformPrescription)
-          console.log("[PrescriptionList] Transformed prescriptions:", transformed)
+          // console.log("[PrescriptionList] Transformed prescriptions:", transformed)
           setPrescriptions(transformed)
 
           // Update total items for pagination
@@ -197,12 +197,12 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
   }
 
   const handleViewPrescription = (prescription: Prescription) => {
-    console.log("[PrescriptionList] View prescription clicked:", {
-      id: prescription.id,
-      patientName: prescription.patientName,
-      fileIds: prescription.fileIds,
-      fileIdsLength: prescription.fileIds.length,
-    })
+    // console.log("[PrescriptionList] View prescription clicked:", {
+    //   id: prescription.id,
+    //   patientName: prescription.patientName,
+    //   fileIds: prescription.fileIds,
+    //   fileIdsLength: prescription.fileIds.length,
+    // })
 
     if (prescription.fileIds.length === 0) {
       toast.error("No prescription images available")

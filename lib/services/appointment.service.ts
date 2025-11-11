@@ -24,10 +24,10 @@ export async function rescheduleAppointment(
   rescheduleData: RescheduleAppointmentRequest
 ): Promise<RescheduleAppointmentResponse> {
   try {
-    console.log("[Appointment Service] Rescheduling appointment", {
-      appointmentId,
-      rescheduleData,
-    });
+    // console.log("[Appointment Service] Rescheduling appointment", {
+    //   appointmentId,
+    //   rescheduleData,
+    // });
 
     const response = await fetchWithAuth(
       `/api/v1/appointments/${appointmentId}/reschedule`,
@@ -56,10 +56,10 @@ export async function rescheduleAppointment(
 
     const data: RescheduleAppointmentResponse = await response.json();
 
-    console.log(
-      "[Appointment Service] Appointment rescheduled successfully:",
-      data
-    );
+    // console.log(
+    //   "[Appointment Service] Appointment rescheduled successfully:",
+    //   data
+    // );
 
     return data;
   } catch (error) {
@@ -82,10 +82,10 @@ export async function cancelAppointment(
   cancelData: CancelAppointmentRequest
 ): Promise<CancelAppointmentResponse> {
   try {
-    console.log("[Appointment Service] Cancelling appointment", {
-      appointmentId,
-      cancelData,
-    });
+    // console.log("[Appointment Service] Cancelling appointment", {
+    //   appointmentId,
+    //   cancelData,
+    // });
 
     const response = await fetchWithAuth(
       `/api/v1/appointments/${appointmentId}/cancel`,
@@ -114,10 +114,10 @@ export async function cancelAppointment(
 
     const data: CancelAppointmentResponse = await response.json();
 
-    console.log(
-      "[Appointment Service] Appointment cancelled successfully:",
-      data
-    );
+    // console.log(
+    //   "[Appointment Service] Appointment cancelled successfully:",
+    //   data
+    // );
 
     return data;
   } catch (error) {
@@ -138,9 +138,9 @@ export async function createSchedule(
   scheduleData: CreateScheduleRequest
 ): Promise<CreateScheduleResponse> {
   try {
-    console.log("[Appointment Service] Creating schedule", {
-      scheduleData,
-    });
+    // console.log("[Appointment Service] Creating schedule", {
+    //   scheduleData,
+    // });
 
     const response = await fetchWithAuth(
       `/api/v1/scheduling/schedules`,
@@ -169,10 +169,10 @@ export async function createSchedule(
 
     const data: CreateScheduleResponse = await response.json();
 
-    console.log(
-      "[Appointment Service] Schedule created successfully:",
-      data
-    );
+    // console.log(
+    //   "[Appointment Service] Schedule created successfully:",
+    //   data
+    // );
 
     return data;
   } catch (error) {

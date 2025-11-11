@@ -22,26 +22,26 @@ export type WorkflowType =
 export function detectWorkflowType(patient: Patient): WorkflowType {
   // Priority 1: Use workflow_type if available and not empty
   if (patient.workflow_code && patient.workflow_code.trim() !== "") {
-    console.log("✅ Using workflow_type:", patient.workflow_code);
+    // console.log("✅ Using workflow_type:", patient.workflow_code);
     return normalizeWorkflowType(patient.workflow_code);
   }
 
   // Priority 2: Detect from clinical data
   const detectedWorkflow = detectFromClinicalData(patient);
   if (detectedWorkflow) {
-    console.log("✅ Detected from clinical data:", detectedWorkflow);
+    // console.log("✅ Detected from clinical data:", detectedWorkflow);
     return detectedWorkflow;
   }
 
   // Priority 3: Detect from department
   const departmentWorkflow = detectFromDepartment(patient);
   if (departmentWorkflow) {
-    console.log("✅ Detected from department:", departmentWorkflow);
+    // console.log("✅ Detected from department:", departmentWorkflow);
     return departmentWorkflow;
   }
 
   // Default fallback
-  console.log("⚠️ Using default workflow (fallback)");
+  // console.log("⚠️ Using default workflow (fallback)");
   return "default_workflow";
 }
 

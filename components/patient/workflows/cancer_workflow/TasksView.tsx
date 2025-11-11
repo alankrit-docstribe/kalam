@@ -1140,104 +1140,105 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
 
       {/* Schedule Drawer */}
       <ScheduleDrawer
-  open={scheduleDrawerOpen}
-  onClose={() => setScheduleDrawerOpen(false)}
-  taskTitle={selectedTask?.title || ""}
-  onBack={handleBackToActionSelect}
-  patientId={patient.patient_id}
-  visitActionId={selectedTask?.actionId || ""}
-  taskTypeId={selectedTask?.taskTypeId}
-  workflowId={selectedTask?.workflowId}
-  actionType={selectedTask?.actionType}
-  onScheduleCreated={onPatientUpdate}
+        open={scheduleDrawerOpen}
+        onClose={() => setScheduleDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        patientId={patient.patient_id}
+        visitActionId={selectedTask?.actionId || ""}
+        taskTypeId={selectedTask?.taskTypeId}
+        workflowId={selectedTask?.workflowId}
+        actionType={selectedTask?.actionType}
+        onScheduleCreated={onPatientUpdate}
         taskActions={patient.task_actions || []}
       />
 
       {/* Bill Drawer */}
       <BillDrawer
-  open={billDrawerOpen}
-  onClose={() => setBillDrawerOpen(false)}
-  taskTitle={selectedTask?.title || ""}
-  onBack={handleBackToActionSelect}
-  patientId={patient.patient_id}
-  taskId={selectedTask?.actionId}
-  taskName={selectedTask?.title}
+        open={billDrawerOpen}
+        onClose={() => setBillDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
         taskActions={patient.task_actions || []}
       />
 
       {/* Declined Drawer */}
       <DeclinedDrawer
-  open={declinedDrawerOpen}
-  onClose={() => setDeclinedDrawerOpen(false)}
-  taskTitle={selectedTask?.title || ""}
-  patientId={patient.patient_id}
-  taskId={selectedTask?.actionId}
-  taskName={selectedTask?.title}
-  taskActions={patient.task_actions || []}
+        open={declinedDrawerOpen}
+        onClose={() => setDeclinedDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
+        taskActions={patient.task_actions || []}
         onBack={handleBackToActionSelect}
       />
 
       {/* Negative Feedback Drawer */}
       <NegativeFeedbackDrawer
-  open={negativeFeedbackDrawerOpen}
-  onClose={() => setNegativeFeedbackDrawerOpen(false)}
-  taskTitle={selectedTask?.title || ""}
+        open={negativeFeedbackDrawerOpen}
+        onClose={() => setNegativeFeedbackDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
         onBack={handleBackToActionSelect}
       />
 
       {/* Follow Up Drawer */}
       <FollowUpDrawer
-  open={followUpDrawerOpen}
-  onClose={() => setFollowUpDrawerOpen(false)}
-  taskTitle={selectedTask?.title || ""}
-  onBack={handleBackToActionSelect}
-  workflowStatuses={workflowStatuses}
-  patientId={patient.patient_id}
-  taskId={selectedTask?.actionId}
-  taskName={selectedTask?.title}
+        open={followUpDrawerOpen}
+        onClose={() => setFollowUpDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        workflowStatuses={workflowStatuses}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
+        taskName={selectedTask?.title}
         taskActions={patient.task_actions || []}
       />
 
       {/* Delete Drawer */}
       <DeleteDrawer
-  open={deleteDrawerOpen}
-  onClose={() => setDeleteDrawerOpen(false)}
-  taskTitle={selectedTask?.title || ""}
-  onDelete={handleDeleteConfirm}
-  patientId={patient.patient_id}
-  taskId={selectedTask?.actionId}
+        open={deleteDrawerOpen}
+        onClose={() => setDeleteDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onDelete={handleDeleteConfirm}
+        patientId={patient.patient_id}
+        taskId={selectedTask?.actionId}
         taskName={selectedTask?.title}
       />
 
       {/* Reschedule Drawer */}
       <RescheduleDrawer
-  open={rescheduleDrawerOpen}
-  onClose={() => setRescheduleDrawerOpen(false)}
-  taskTitle={selectedTask?.title || ""}
-  onBack={handleBackToActionSelect}
-  appointments={patient.appointments || []}
+        open={rescheduleDrawerOpen}
+        onClose={() => setRescheduleDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        appointments={patient.appointments || []}
         onRescheduled={onPatientUpdate}
       />
 
       {/* Cancel Drawer */}
       <CancelDrawer
-  open={cancelDrawerOpen}
-  onClose={() => setCancelDrawerOpen(false)}
-  taskTitle={selectedTask?.title || ""}
-  onBack={handleBackToActionSelect}
-  appointments={patient.appointments || []}
+        open={cancelDrawerOpen}
+        onClose={() => setCancelDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        appointments={patient.appointments || []}
         onCancelled={onPatientUpdate}
       />
 
       {/* Complete Appointment Drawer */}
       <CompleteAppointmentDrawer
-  open={completeAppointmentDrawerOpen}
-  onClose={() => setCompleteAppointmentDrawerOpen(false)}
-  taskTitle={selectedTask?.title || ""}
-  onBack={handleBackToActionSelect}
-  appointments={patient.appointments || []}
-  patientId={patient.patient_id}
+        open={completeAppointmentDrawerOpen}
+        onClose={() => setCompleteAppointmentDrawerOpen(false)}
+        taskTitle={selectedTask?.title || ""}
+        onBack={handleBackToActionSelect}
+        appointments={patient.appointments || []}
+        patientId={patient.patient_id}
         onCompleted={onPatientUpdate}
+
       />
     </>
   );

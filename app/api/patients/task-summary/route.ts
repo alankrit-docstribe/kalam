@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     const qs = searchParams.toString();
     const backendUrl = `${apiUrl}/patients/task-summary${qs ? `?${qs}` : ""}`;
 
-    console.log("[Task Summary API] Fetching from:", backendUrl);
+    // console.log("[Task Summary API] Fetching from:", backendUrl);
 
     const response = await fetch(backendUrl, {
       method: "GET",
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
       );
     }
 
-    console.log("[Task Summary API] Success:", data);
+    // console.log("[Task Summary API] Success:", data);
     return NextResponse.json(data, { status: 200 });
   } catch (error) {
     console.error("[Task Summary API] Error:", error);

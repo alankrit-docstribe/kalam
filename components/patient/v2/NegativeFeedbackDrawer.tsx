@@ -28,11 +28,11 @@ export function NegativeFeedbackDrawer({ open, onClose, taskTitle, onBack }: Neg
       toast.error("Feedback details are required");
       return;
     }
-    console.log({
-      taskTitle,
-      feedbackType,
-      feedback,
-    });
+    // console.log({
+    //   taskTitle,
+    //   feedbackType,
+    //   feedback,
+    // });
     // Reset form
     setFeedbackType("patient-concern");
     setFeedback("");

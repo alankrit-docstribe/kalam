@@ -37,7 +37,7 @@ export async function GET(
 
     const backendUrl = `${apiUrl}/patients/${patientId}/profile`;
 
-    console.log(`[Patient Profile API] Fetching profile for patient: ${patientId}`);
+    // console.log(`[Patient Profile API] Fetching profile for patient: ${patientId}`);
 
     const response = await fetch(backendUrl, {
       method: "GET",
@@ -110,7 +110,7 @@ export async function PATCH(
     const body = await request.json();
     const backendUrl = `${apiUrl}/patients/${patientId}/profile`;
 
-    console.log(`[Patient Profile API] Updating profile for patient: ${patientId}`);
+    // console.log(`[Patient Profile API] Updating profile for patient: ${patientId}`);
 
     const response = await fetch(backendUrl, {
       method: "PATCH",

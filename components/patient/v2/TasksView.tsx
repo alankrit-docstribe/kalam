@@ -82,11 +82,11 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   // Get workflow statuses from auth context based on patient's workflow_code
   const workflowStatuses = useMemo(() => {
     if (!patient.workflow_code || !user?.workflows) {
-      console.log('[TasksView] Missing workflow_code or user workflows:', {
-        workflow_code: patient.workflow_code,
-        hasUserWorkflows: !!user?.workflows,
-        workflowsCount: user?.workflows?.length
-      });
+      // console.log('[TasksView] Missing workflow_code or user workflows:', {
+      //   workflow_code: patient.workflow_code,
+      //   hasUserWorkflows: !!user?.workflows,
+      //   workflowsCount: user?.workflows?.length
+      // });
       return [];
     }
 
@@ -97,12 +97,12 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         workflow.workflow_entity_type?.toLowerCase() === "patient"
     );
 
-    console.log('[TasksView] Workflow matching result:', {
-      patient_workflow_code: patient.workflow_code,
-      matchedWorkflow: matchedWorkflow?.workflow_name,
-      statusesCount: matchedWorkflow?.statuses?.length,
-      allWorkflows: user.workflows.map(w => ({ code: w.workflow_code, entity: w.workflow_entity_type }))
-    });
+    // console.log('[TasksView] Workflow matching result:', {
+    //   patient_workflow_code: patient.workflow_code,
+    //   matchedWorkflow: matchedWorkflow?.workflow_name,
+    //   statusesCount: matchedWorkflow?.statuses?.length,
+    //   allWorkflows: user.workflows.map(w => ({ code: w.workflow_code, entity: w.workflow_entity_type }))
+    // });
 
     return matchedWorkflow?.statuses || [];
   }, [patient.workflow_code, user?.workflows]);
@@ -216,10 +216,10 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     setDeleteDrawerOpen(true);
   };
 
-  const handleDeleteConfirm = async (remarks: string) => {
-    console.log("Delete task:", selectedTask?.title, "with remarks:", remarks);
-    // Add delete API logic here
-  };
+  // const handleDeleteConfirm = async (remarks: string) => {
+  //   console.log("Delete task:", selectedTask?.title, "with remarks:", remarks);
+  //   // Add delete API logic here
+  // };
 
   const handleEditTask = (e: React.MouseEvent, task: Task) => {
     e.stopPropagation();
@@ -315,26 +315,26 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
 
   const handleBulkDelete = () => {
     // Handle bulk delete
-    console.log("Bulk delete tasks:", Array.from(selectedTaskIds));
+    // console.log("Bulk delete tasks:", Array.from(selectedTaskIds));
     // You can open delete drawer with multiple task IDs
   };
 
   const handleBulkSchedule = () => {
     // Handle bulk schedule
-    console.log("Bulk schedule tasks:", Array.from(selectedTaskIds));
+    // console.log("Bulk schedule tasks:", Array.from(selectedTaskIds));
     // You can open schedule drawer with multiple task IDs
   };
 
   const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel' | 'complete-appointment') => {
-    console.log('[TasksView] Action selected:', action);
-    console.log('[TasksView] Selected task:', selectedTask);
+    // console.log('[TasksView] Action selected:', action);
+    // console.log('[TasksView] Selected task:', selectedTask);
 
     // Close the action drawer first
     setTaskActionDrawerOpen(false);
 
     // Use setTimeout to ensure the action drawer closes before opening the next one
     setTimeout(() => {
-      console.log('[TasksView] Timeout fired for action:', action);
+      // console.log('[TasksView] Timeout fired for action:', action);
       if (action === 'schedule') {
         setScheduleDrawerOpen(true);
       } else if (action === 'bill') {
@@ -346,15 +346,15 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
       } else if (action === 'follow-up') {
         setFollowUpDrawerOpen(true);
       } else if (action === 'reschedule') {
-        console.log('[TasksView] Opening reschedule drawer');
+        // console.log('[TasksView] Opening reschedule drawer');
         setRescheduleDrawerOpen(true);
       } else if (action === 'cancel') {
-        console.log('[TasksView] Opening cancel drawer');
+        // console.log('[TasksView] Opening cancel drawer');
         setCancelDrawerOpen(true);
       } else if (action === 'complete-appointment') {
-        console.log('[TasksView] Setting completeAppointmentDrawerOpen to TRUE');
+        // console.log('[TasksView] Setting completeAppointmentDrawerOpen to TRUE');
         setCompleteAppointmentDrawerOpen(true);
-        console.log('[TasksView] Called setCompleteAppointmentDrawerOpen(true)');
+        // console.log('[TasksView] Called setCompleteAppointmentDrawerOpen(true)');
       }
     }, 150);
   };

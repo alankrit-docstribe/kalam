@@ -100,18 +100,18 @@ export function RescheduleDrawer({
       // Format as ISO 8601 datetime string
       const rescheduleAt = selectedDateTime.toISOString();
 
-      console.log("[RescheduleDrawer] Rescheduling appointment:", {
-        appointmentId: selectedAppointmentId,
-        rescheduleAt,
-        remarks,
-      });
+      // console.log("[RescheduleDrawer] Rescheduling appointment:", {
+      //   appointmentId: selectedAppointmentId,
+      //   rescheduleAt,
+      //   remarks,
+      // });
 
       const response = await rescheduleAppointment(selectedAppointmentId, {
         reschedule_at: rescheduleAt,
         remarks: remarks.trim(),
       });
 
-      console.log("[RescheduleDrawer] Appointment rescheduled successfully:", response);
+      // console.log("[RescheduleDrawer] Appointment rescheduled successfully:", response);
 
       toast.success("Appointment rescheduled successfully", {
         description: `Rescheduled to ${selectedDateTime.toLocaleString()}`,

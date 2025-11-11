@@ -7,7 +7,6 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { email, password } = body;
 
-    console.log("[Login API] Received login request for:", email);
 
     // Validate required fields
     if (!email || !password) {
@@ -36,7 +35,7 @@ export async function POST(request: Request) {
     }
 
     const backendUrl = `${apiUrl}/auth/login`;
-    console.log("[Login API] Calling backend:", backendUrl);
+    // console.log("[Login API] Calling backend:", backendUrl);
 
     const response = await fetch(backendUrl, {
       method: "POST",
@@ -49,7 +48,7 @@ export async function POST(request: Request) {
       }),
     });
 
-    console.log("[Login API] Backend response status:", response.status);
+    // console.log("[Login API] Backend response status:", response.status);
 
     const data: LoginResponse = await response.json();
 
@@ -70,7 +69,7 @@ export async function POST(request: Request) {
       );
     }
 
-    console.log("[Login API] Login successful for:", email);
+    // console.log("[Login API] Login successful for:", email);
 
     // Extract tokens from response
     const { access_token, refresh_token, expires_in } = data.data.token;
@@ -78,8 +77,8 @@ export async function POST(request: Request) {
     const config = data.data.config_data;
 
     // Debug: Log what backend returns
-    console.log("[/api/login] Backend data.data:", JSON.stringify(data.data, null, 2));
-    console.log("[/api/login] Workflows from backend:", data.data.workflows);
+    // console.log("[/api/login] Backend data.data:", JSON.stringify(data.data, null, 2));
+    // console.log("[/api/login] Workflows from backend:", data.data.workflows);
 
     const featureFlags = Object.entries(config?.feature_flags || {})
       .filter(([, value]) => value === true)

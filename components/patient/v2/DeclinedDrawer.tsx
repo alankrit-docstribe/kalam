@@ -66,9 +66,9 @@ export function DeclinedDrawer({ open, onClose, taskTitle, patientId, taskId, ta
 
       // Add declined_data if tasks are selected
       if (selectedTaskIds.length > 0) {
-        console.log("[DeclinedDrawer] Adding declined_data:", {
-          visit_action_id: selectedTaskIds
-        });
+        // console.log("[DeclinedDrawer] Adding declined_data:", {
+        //   visit_action_id: selectedTaskIds
+        // });
         metaData.declined_data = {
           visit_action_id: selectedTaskIds
         };
@@ -83,7 +83,7 @@ export function DeclinedDrawer({ open, onClose, taskTitle, patientId, taskId, ta
         meta_data: metaData
       };
 
-      console.log("[DeclinedDrawer] Submitting call history:", payload);
+      // console.log("[DeclinedDrawer] Submitting call history:", payload);
       const response = await createCallHistory(payload);
 
       if (response.success) {

@@ -34,10 +34,10 @@ export async function exampleCreateCallHistory() {
 
     const response = await createCallHistory(callData);
 
-    if (response.success) {
-      console.log("Call history created successfully!");
-      console.log("Call ID:", response.data?.call_id || response.call_id);
-    }
+    // if (response.success) {
+    //   console.log("Call history created successfully!");
+    //   console.log("Call ID:", response.data?.call_id || response.call_id);
+    // }
 
     return response;
   } catch (error) {
@@ -59,15 +59,15 @@ export async function exampleGetCallHistory() {
 
     if (response.success) {
       const callHistoryList = response.data?.call_history || [];
-      console.log(`Found ${callHistoryList.length} call history entries`);
+      // console.log(`Found ${callHistoryList.length} call history entries`);
 
-      callHistoryList.forEach((call) => {
-        console.log(`Call ${call.call_id}:`, {
-          status: call.call_status,
-          reason: call.call_reason,
-          remarks: call.remarks,
-        });
-      });
+      // callHistoryList.forEach((call) => {
+      //   console.log(`Call ${call.call_id}:`, {
+      //     status: call.call_status,
+      //     reason: call.call_reason,
+      //     remarks: call.remarks,
+      //   });
+      // });
     }
 
     return response;
@@ -86,9 +86,9 @@ export async function exampleGetPatientCallHistory(patientId: string) {
 
     if (response.success) {
       const callHistoryList = response.data?.call_history || [];
-      console.log(
-        `Found ${callHistoryList.length} call history entries for patient ${patientId}`
-      );
+      // console.log(
+      //   `Found ${callHistoryList.length} call history entries for patient ${patientId}`
+      // );
 
       return callHistoryList;
     }

@@ -38,7 +38,7 @@ export function LoginForm() {
 
     try {
       await login(email, password)
-      console.log('Login form - Login successful, redirecting...')
+      // console.log('Login form - Login successful, redirecting...')
 
       // Use window.location for full page reload to ensure auth context reinitializes with cookies
       window.location.href = "/upload-prescription"

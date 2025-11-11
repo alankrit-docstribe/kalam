@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     // Parse request body
     const body = await request.json();
 
-    console.log("[Schedules API] Creating schedule:", body);
+    // console.log("[Schedules API] Creating schedule:", body);
 
     const backendUrl = `${apiUrl}/schedules`;
 
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       );
     }
 
-    console.log("[Schedules API] Schedule created successfully:", data);
+    // console.log("[Schedules API] Schedule created successfully:", data);
 
     return NextResponse.json(data, { status: response.status });
   } catch (error) {

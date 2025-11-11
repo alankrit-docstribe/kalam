@@ -27,11 +27,11 @@ export async function POST(request: Request) {
     const payload = await request.json()
     const backendUrl = `${apiUrl}/visit-actions`
 
-    console.log("[Visit Actions API] Creating visit action", {
-      backendUrl,
-      patient_id: payload?.patient_id,
-      task_type: payload?.task_type,
-    })
+    // console.log("[Visit Actions API] Creating visit action", {
+    //   backendUrl,
+    //   patient_id: payload?.patient_id,
+    //   task_type: payload?.task_type,
+    // })
 
     const response = await fetch(backendUrl, {
       method: "POST",

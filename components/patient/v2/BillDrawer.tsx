@@ -84,10 +84,10 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
 
       // Add billing_data if tasks are selected
       if (selectedTaskIds.length > 0) {
-        console.log("[BillDrawer] Adding billing_data:", {
-          visit_action_id: selectedTaskIds,
-          billing_date: date?.toISOString()
-        });
+        // console.log("[BillDrawer] Adding billing_data:", {
+        //   visit_action_id: selectedTaskIds,
+        //   billing_date: date?.toISOString()
+        // });
         metaData.billing_data = {
           visit_action_id: selectedTaskIds,
           billing_date: date?.toISOString()
@@ -104,7 +104,7 @@ export function BillDrawer({ open, onClose, taskTitle, onBack, patientId, taskId
         meta_data: metaData
       };
 
-      console.log("[BillDrawer] Submitting call history:", payload);
+      // console.log("[BillDrawer] Submitting call history:", payload);
       await createCallHistory(payload);
 
       toast.success("Bill submitted successfully.");

@@ -122,7 +122,7 @@ export function CompleteAppointmentDrawer({
         meta_data: metaData
       };
 
-      console.log("[CompleteAppointmentDrawer] Submitting call history:", payload);
+      // console.log("[CompleteAppointmentDrawer] Submitting call history:", payload);
       await createCallHistory(payload);
 
       const appointmentText = selectedAppointmentIds.length === 1 ? "Appointment" : `${selectedAppointmentIds.length} appointments`;

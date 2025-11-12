@@ -129,7 +129,8 @@ const uploader = getUploader(storageProvider);
 export async function uploadPrescription(
   files: File[],
   formValues: Record<string, string | number>,
-  workflowCode?: string
+  workflowCode?: string,
+  uploadedBy?: string
 ): Promise<UploadPrescriptionResponse> {
   try {
     // console.log("[Prescription Upload] Starting upload process", {
@@ -414,6 +415,8 @@ export async function getPrescriptions(filters?: {
         uhid: v.uhid,
         mobile: v.mobile,
         file_ids: v.file_ids,
+        // Pass through uploader first name so UI can show it
+        uploaded_by: v.uploaded_by,
       }));
       total = data.data.counts?.total || prescriptions.length;
     } else if (data.prescriptions) {

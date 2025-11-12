@@ -66,7 +66,13 @@ const isJustCreated = (createdAt?: string) => {
   if (!createdAt) return false
   const createdDate = new Date(createdAt)
   if (Number.isNaN(createdDate.getTime())) return false
-  const diffInMinutes = Math.abs(Date.now() - createdDate.getTime()) / (1000 * 60)
+
+  // Convert UTC to IST (UTC + 5:30)
+  const istOffset = 5.5 * 60 * 60 * 1000 // 5.5 hours in milliseconds
+  const createdTimeIST = createdDate.getTime() + istOffset
+  const currentTimeIST = Date.now() + istOffset
+
+  const diffInMinutes = Math.abs(currentTimeIST - createdTimeIST) / (1000 * 60)
   return diffInMinutes <= JUST_CREATED_WINDOW_MINUTES
 }
 

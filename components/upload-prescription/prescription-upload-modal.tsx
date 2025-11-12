@@ -327,10 +327,16 @@ export function PrescriptionUploadModal({
       const workflowCodeToUse = selectedWorkflowCode || uploadWorkflow?.workflow_code;
       // console.log("[Upload Modal] Using workflow code:", workflowCodeToUse);
 
+      // Get the current user's full name
+      const uploaderName = user?.user
+        ? `${user.user.first_name || ''} ${user.user.last_name || ''}`.trim()
+        : undefined;
+
       await uploadPrescription(
         attachedFiles,
         normalizedForm,
-        workflowCodeToUse
+        workflowCodeToUse,
+        uploaderName
       );
 
       setUploadStatus({

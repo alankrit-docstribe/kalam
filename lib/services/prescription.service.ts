@@ -67,6 +67,7 @@ export interface PatientVisit {
   escalation_level: string;
   mobile: string;
   file_ids?: string[];
+  uploaded_by?: string; // first name of uploader (backend-enriched)
 }
 
 export interface Prescription {
@@ -89,6 +90,7 @@ export interface Prescription {
   name?: string;
   uhid?: string;
   mobile?: string;
+  uploaded_by?: string;
 }
 
 export interface GetPrescriptionsResponse {
@@ -125,8 +127,10 @@ const uploader = getUploader(storageProvider);
  * Uses Next.js API route to avoid CORS issues
  */
 export async function uploadPrescription(
-  files: File[],  formValues: Record<string, string | number>,
-  workflowCode?: string
+  files: File[],
+  formValues: Record<string, string | number>,
+  workflowCode?: string,
+  uploadedBy?: string
 ): Promise<UploadPrescriptionResponse> {
   try {
     // console.log("[Prescription Upload] Starting upload process", {
@@ -269,7 +273,9 @@ export async function uploadPrescription(
       confirmPayload.workflow_code = workflowCode;
       // console.log("[Prescription Upload] Added workflow_code to payload:", workflowCode);
     } else {
-      console.warn("[Prescription Upload] No workflow_code provided - will not be sent!");
+      console.warn(
+        "[Prescription Upload] No workflow_code provided - will not be sent!"
+      );
     }
 
     // console.log(
@@ -409,6 +415,8 @@ export async function getPrescriptions(filters?: {
         uhid: v.uhid,
         mobile: v.mobile,
         file_ids: v.file_ids,
+        // Pass through uploader first name so UI can show it
+        uploaded_by: v.uploaded_by,
       }));
       total = data.data.counts?.total || prescriptions.length;
     } else if (data.prescriptions) {
@@ -501,17 +509,20 @@ export async function getPrescriptionImageUrls(
     //   fileIds,
     // });
 
-    const response = await fetchWithAuth(`/api/patients/${patientId}/prescriptions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        file_ids: fileIds,
-        use_cache: true,
-      }),
-    });
+    const response = await fetchWithAuth(
+      `/api/patients/${patientId}/prescriptions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          file_ids: fileIds,
+          use_cache: true,
+        }),
+      }
+    );
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));

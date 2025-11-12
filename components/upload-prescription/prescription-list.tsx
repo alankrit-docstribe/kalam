@@ -375,7 +375,7 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
                   <tr>
                     <th className="w-[80px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Id</th>
                     <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Patient Name</th>
-                    <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Patient No.</th>
+                    <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Docstribe Id</th>
                     <th className="w-[110px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Mobile</th>
                     <th className="w-[90px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Status</th>
                     <th className="w-[120px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Admission</th>

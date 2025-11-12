@@ -343,10 +343,12 @@ export async function getPrescriptions(filters?: {
       qs.set("date", filters.date);
     }
     if (filters?.limit !== undefined) {
-      qs.set("limit", filters.limit.toString());
+      qs.set("page_size", filters.limit.toString());
     }
-    if (filters?.offset !== undefined) {
-      qs.set("offset", filters.offset.toString());
+    if (filters?.offset !== undefined && filters?.limit !== undefined) {
+      // Convert offset to page number: page = (offset / limit) + 1
+      const page = Math.floor(filters.offset / filters.limit) + 1;
+      qs.set("page", page.toString());
     }
 
     const url = `/api/prescriptions${qs.toString() ? `?${qs.toString()}` : ""}`;

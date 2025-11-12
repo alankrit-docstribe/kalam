@@ -23,7 +23,10 @@ export async function GET(request: Request) {
       );
     }
 
-    const backendUrl = `${apiUrl}/prescriptions`;
+    // Extract query parameters from the request URL and forward them to backend
+    const { searchParams } = new URL(request.url);
+    const queryString = searchParams.toString();
+    const backendUrl = `${apiUrl}/prescriptions${queryString ? `?${queryString}` : ''}`;
     // console.log("[Prescriptions API] Calling backend:", backendUrl);
 
     const response = await fetch(backendUrl, {

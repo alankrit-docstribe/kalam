@@ -60,7 +60,7 @@ type ColumnDef = {
   filterable?: boolean
 }
 
-const JUST_CREATED_WINDOW_MINUTES = 5
+const JUST_CREATED_WINDOW_MINUTES = 300
 
 const isJustCreated = (createdAt?: string) => {
   if (!createdAt) return false

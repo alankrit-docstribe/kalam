@@ -287,16 +287,17 @@ export function PrescriptionUploadModal({
         field.field_key.toLowerCase().includes("mobile") ||
         field.field_key.toLowerCase().includes("phone");
 
-      if (!value) {
-        errors[field.field_key] = `${field.field_name} is required`;
-      } else if (field.field_type === "number" && isNaN(Number(value))) {
-        errors[field.field_key] = `${field.field_name} must be a valid number`;
-      } else if (
-        isPhoneField &&
-        typeof value === "string" &&
-        value.length !== 10
-      ) {
-        errors[field.field_key] = `${field.field_name} must be 10 digits`;
+      // Only validate if value is provided
+      if (value) {
+        if (field.field_type === "number" && isNaN(Number(value))) {
+          errors[field.field_key] = `${field.field_name} must be a valid number`;
+        } else if (
+          isPhoneField &&
+          typeof value === "string" &&
+          value.length !== 10
+        ) {
+          errors[field.field_key] = `${field.field_name} must be 10 digits`;
+        }
       }
 
       if (field.field_type === "number" && value) {
@@ -678,7 +679,6 @@ export function PrescriptionUploadModal({
                         className="text-sm font-semibold tracking-wide text-[#103a6d]"
                       >
                         {smartTitle(field.field_name)}
-                        <span className="text-red-500"> *</span>
                       </Label>
                       {renderFieldInput(field, value, inputId, error)}
                       {error && (

@@ -26,19 +26,31 @@ export default function MobileBottomBar() {
   // Get user display name
   const getUserName = (): string => {
     if (!user?.user) return "User"
-    const userData = user.user as unknown as Record<string, unknown>
+    const userData = user.user as { first_name?: string; last_name?: string; email?: string }
     if (userData.first_name && userData.last_name) {
-      return `${String(userData.first_name)} ${String(userData.last_name)}`
+      return `${userData.first_name} ${userData.last_name}`
     }
-    if (userData.email) return String(userData.email)
+    if (userData.email) return userData.email
     if (userData.first_name) return userData.first_name
-    if ('email' in userData && userData.email) return userData.email
     return "User"
+  }
+
+  // Get and format user role
+  const getUserRole = (): string => {
+    if (!user?.user) return "Agent"
+    const userData = user.user as { role?: string }
+    const role = userData.role || "Agent"
+    // Format role: remove underscores and convert to title case
+    return role
+      .replaceAll('_', ' ')
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ')
   }
 
   const handleLogout = async () => {
     await logout()
-    router.push("/login")
+    window.location.href = "/login"
   }
 
   const handleNavigation = (href: string) => {
@@ -89,8 +101,7 @@ export default function MobileBottomBar() {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold truncate">{getUserName()}</p>
                           <p className="text-xs text-muted-foreground truncate">
-                            {String((user?.user as unknown as Record<string, unknown>)?.role || "Agent")}
-                            {user?.user?.role || "Agent"}
+                            {getUserRole()}
                           </p>
                         </div>
                       </div>

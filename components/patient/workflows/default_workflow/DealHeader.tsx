@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react";
-import { Menu, Heart, Zap, Radiation, Droplet, BedDouble, AlertTriangle } from "lucide-react";
+import { Menu, Heart, Zap, Radiation, Droplet, BedDouble, AlertTriangle, Copy, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { EditableFieldPopover } from "@/components/patient/v2/EditableFieldPopover";
@@ -15,6 +15,8 @@ interface DealHeaderProps {
 }
 
 export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
+  const [copiedPhone, setCopiedPhone] = React.useState(false);
+
   // Helper function to format text to title case and remove underscores (keep plus signs)
   const formatToTitleCase = React.useCallback((text: string | null | undefined): string => {
     if (!text) return "";
@@ -31,6 +33,34 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
       .join(" ");
   }, []);
 
+  // Helper function to format patient name (title case, handle underscores/special chars)
+  const formatPatientName = React.useCallback((name: string | null | undefined): string => {
+    if (!name) return "Unknown";
+    // Replace underscores with spaces, then convert to title case
+    return name
+      .replace(/_/g, " ")
+      .split(" ")
+      .map(word => {
+        if (!word) return "";
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      })
+      .join(" ");
+  }, []);
+
+  // Copy phone number to clipboard
+  const handleCopyPhone = async () => {
+    if (patient.phi.phone) {
+      try {
+        await navigator.clipboard.writeText(patient.phi.phone);
+        setCopiedPhone(true);
+        toast.success("Phone number copied!");
+        setTimeout(() => setCopiedPhone(false), 2000);
+      } catch (error) {
+        toast.error("Failed to copy phone number");
+      }
+    }
+  };
+
   // Helper function to check if value is valid (not null, undefined, "N/A", "Unknown", etc.)
   const isValidValue = React.useCallback((value: string | null | undefined): boolean => {
     if (!value) return false;
@@ -45,7 +75,7 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
 
   // Initialize patient data from API
   const [patientData, setPatientData] = React.useState({
-    name: patient.phi.name || "Unknown",
+    name: formatPatientName(patient.phi.name),
     riskLevel: patient.clinical_summary?.risk_category || "Unknown",
     stage: patient.clinical_summary?.stage || null,
     fraction: patient.clinical_summary?.fraction || null,
@@ -63,13 +93,13 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
   // Update local state when patient prop changes
   React.useEffect(() => {
     setPatientData({
-      name: patient.phi.name || "Unknown",
+      name: formatPatientName(patient.phi.name),
       riskLevel: patient.clinical_summary?.risk_category || "Unknown",
       stage: patient.clinical_summary?.stage || null,
       fraction: patient.clinical_summary?.fraction || null,
       cycle: patient.clinical_summary?.cycle || null,
     });
-  }, [patient]);
+  }, [patient, formatPatientName]);
 
   const handleFieldUpdate = async (field: string, value: string) => {
     // Only allow name to be updated via API
@@ -122,7 +152,7 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
   return (
     <div className="border-b bg-white">
       {/* Top Section */}
-      <div className="px-3 md:px-6 py-3 md:-mt-4 flex items-center justify-between">
+      <div className="px-3 md:px-6 py-2 md:-mt-4 flex items-center justify-between">
         <div className="flex items-center gap-2 md:gap-3 flex-wrap">
           {/* Mobile Menu Button */}
           <Button
@@ -134,7 +164,7 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
             <Menu className="h-5 w-5" />
           </Button>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-0.5 flex-1 min-w-0">
             <EditableFieldPopover
               title="Change Patient Name"
               label="Patient Name"
@@ -142,23 +172,44 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
               fieldType="text"
               onSave={(value) => handleFieldUpdate("name", value)}
             >
-              <h1 className="text-base md:text-xl truncate max-w-[150px] sm:max-w-none">{patientData.name}</h1>
+              <h1 className="text-base md:text-xl">{patientData.name}</h1>
             </EditableFieldPopover>
 
             {/* Doctor and Department Info */}
-            <div className="flex items-center gap-2 text-xs text-slate-600">
+            <div className="flex items-center gap-1 text-[11px] text-slate-600 flex-wrap">
               {patient.last_visit?.doctor_name && (
-                <span>
-                  {patient.last_visit.doctor_name}
+                <span className="text-blue-600">
+                  {formatPatientName(patient.last_visit.doctor_name)}
                 </span>
               )}
               {patient.last_visit?.doctor_name && patient.last_visit?.department && (
-                <span>•</span>
+                <span className="mx-0.5">•</span>
               )}
               {patient.last_visit?.department && (
-                <span>
-                  {patient.last_visit.department}
+                <span className="text-slate-700">
+                  {formatPatientName(patient.last_visit.department)}
                 </span>
+              )}
+              {patient.phi.phone && (
+                <>
+                  {(patient.last_visit?.doctor_name || patient.last_visit?.department) && (
+                    <span className="mx-0.5">•</span>
+                  )}
+                  <span className="lg:hidden flex items-center gap-1 text-slate-700">
+                    {patient.phi.phone}
+                    <button
+                      onClick={handleCopyPhone}
+                      className="inline-flex items-center justify-center hover:bg-slate-100 rounded p-0.5 transition-colors"
+                      aria-label="Copy phone number"
+                    >
+                      {copiedPhone ? (
+                        <Check className="h-3 w-3 text-green-600" />
+                      ) : (
+                        <Copy className="h-3 w-3 text-slate-500" />
+                      )}
+                    </button>
+                  </span>
+                </>
               )}
             </div>
           </div>
@@ -182,7 +233,7 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
       </div>
 
       {/* Clinical Flags Row */}
-      <div className="px-3 md:px-6 pb-2 flex items-center gap-2 flex-wrap">
+      <div className="px-3 md:px-6 pb-1.5 flex items-center gap-2 flex-wrap">
         {/* Care Tags */}
         {hasCareTags && (
           <div className="flex items-center gap-1.5 flex-wrap text-xs">
@@ -218,7 +269,7 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
       </div>
 
       {/* Care Plan Info - Cancer Workflow Specific */}
-      <div className="px-3 md:px-6 pb-3 flex items-center gap-2 md:gap-3 text-xs md:text-sm overflow-x-auto md:overflow-x-visible scrollbar-hide">
+      <div className="px-3 md:px-6 pb-2 flex items-center gap-2 md:gap-3 text-xs md:text-sm overflow-x-auto md:overflow-x-visible scrollbar-hide">
         {/* Care Plan Badge */}
         {isValidValue(patient.clinical_summary?.care_pathway) && (
           <>

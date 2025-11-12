@@ -6,6 +6,7 @@ import type { Patient } from "@/lib/types/patient.types";
 import { DealHeader } from "./DealHeader";
 import { LeftPanel } from "./LeftPanel";
 import { RightPanel } from "./RightPanel";
+import { CallFloatingButton } from "@/components/patient/v1/CallFloatingButton";
 
 interface PatientProfileProps {
   patient: Patient;
@@ -45,6 +46,9 @@ export function PatientProfile({ patient, onPatientUpdate }: PatientProfileProps
         {/* Right Panel (Always visible) */}
         <RightPanel patient={patient} onPatientUpdate={onPatientUpdate} />
       </div>
+
+      {/* Floating Call Button */}
+      <CallFloatingButton phoneNumber={patient.phi.phone} />
     </div>
   );
 }

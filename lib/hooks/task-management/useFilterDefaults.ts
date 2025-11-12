@@ -34,9 +34,14 @@ export function useFilterDefaults(params: UseFilterDefaultsParams) {
         const workflowKey = departmentType.toLowerCase()
         const currentBuckets = workflowBuckets[workflowKey] || []
 
+        // Add a fallback timeout to ensure initialization happens even if data is slow to load
+        const fallbackTimeout = setTimeout(() => {
+            setDefaultsInitialized(true)
+        }, 1500) // 1.5 second fallback timeout
+
         // Wait until buckets are loaded
         if (currentBuckets.length === 0) {
-            return
+            return () => clearTimeout(fallbackTimeout)
         }
 
         // Helper function to find first non-empty bucket based on counts
@@ -83,8 +88,9 @@ export function useFilterDefaults(params: UseFilterDefaultsParams) {
                     setActiveStatusTab(defaultBucket.id)
                 }
             }
+            clearTimeout(fallbackTimeout)
             setDefaultsInitialized(true)
-            return
+            return () => clearTimeout(fallbackTimeout)
         }
 
         // Helper function to find first non-empty task type based on counts
@@ -151,8 +157,9 @@ export function useFilterDefaults(params: UseFilterDefaultsParams) {
                     setActiveStatusTab(bucketValue)
                 }
             }
+            clearTimeout(fallbackTimeout)
             setDefaultsInitialized(true)
-            return
+            return () => clearTimeout(fallbackTimeout)
         }
 
         // Handle OPD task view - need both task type and bucket
@@ -163,8 +170,9 @@ export function useFilterDefaults(params: UseFilterDefaultsParams) {
             )
 
             if (!workflow) {
+                clearTimeout(fallbackTimeout)
                 setDefaultsInitialized(true)
-                return
+                return () => clearTimeout(fallbackTimeout)
             }
 
             let defaultsSet = false
@@ -239,9 +247,10 @@ export function useFilterDefaults(params: UseFilterDefaultsParams) {
             // Mark as initialized when both are set or confirmed
             const isReady = (activeTaskCategory && activeStatusTab) || defaultsSet
             if (isReady) {
+                clearTimeout(fallbackTimeout)
                 setDefaultsInitialized(true)
             }
-            return
+            return () => clearTimeout(fallbackTimeout)
         }
 
         const codes = WORKFLOW_CODE_MAP[workflowKey] || []
@@ -250,8 +259,9 @@ export function useFilterDefaults(params: UseFilterDefaultsParams) {
         )
 
         if (!workflow) {
+            clearTimeout(fallbackTimeout)
             setDefaultsInitialized(true)
-            return
+            return () => clearTimeout(fallbackTimeout)
         }
 
         let defaultsSet = false
@@ -314,8 +324,12 @@ export function useFilterDefaults(params: UseFilterDefaultsParams) {
         const isReady = defaultsSet || isIpdPatientReady || isIpdTaskReady || isCancerReady
 
         if (isReady) {
+            clearTimeout(fallbackTimeout)
             setDefaultsInitialized(true)
         }
+
+        // Cleanup timeout on unmount
+        return () => clearTimeout(fallbackTimeout)
     }, [
         departmentType,
         tab,

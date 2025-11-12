@@ -48,6 +48,9 @@ export default function Page() {
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
     const [currentPage, setCurrentPage] = useState<number>(1)
     const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE)
+
+    // Use local state for defaultsInitialized to ensure re-initialization on page mount
+    // This ensures data is always fetched when navigating to the page
     const [defaultsInitialized, setDefaultsInitialized] = useState(false)
 
     // Search functionality
@@ -193,7 +196,7 @@ export default function Page() {
             setDefaultsInitialized(false)
             previousDepartmentType.current = departmentType
         }
-    }, [departmentType, setActiveStatusTab, setActiveTaskCategory])
+    }, [departmentType, setActiveStatusTab, setActiveTaskCategory, setDefaultsInitialized])
 
     // Handle workflow/tab interaction
     useEffect(() => {
@@ -216,8 +219,9 @@ export default function Page() {
             setActiveStatusTab("")
             setDefaultsInitialized(false)
         } else if (tab === "patient" && workflowKey !== "cancer") {
-            // For IPD patient view, clear task category
+            // For IPD patient view, clear task category and reinitialize
             setActiveTaskCategory("")
+            setDefaultsInitialized(false)
         }
     }, [tab, departmentType, setActiveTaskCategory, setActiveStatusTab, setDefaultsInitialized])
 

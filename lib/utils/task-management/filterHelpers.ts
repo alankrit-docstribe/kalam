@@ -22,11 +22,10 @@ export function computeStatusItems(
     tab: string
 ): ChipItem[] {
     // Only show status items for workflows in patient view without task categories
-    // OPD shows status items in patient view, Gynae/IPD/Cancer show them for patient view
+    // OPD shows status items in patient view, IPD shows them in patient view
+    // Gynae and Cancer never show status items (they always use task categories)
     const showStatusItems = (workflowKey === "opd" && tab === "patient") ||
-                           (workflowKey === "gynae" && tab === "patient") ||
-                           (workflowKey === "ipd" && tab === "patient") ||
-                           (workflowKey === "cancer" && tab === "patient")
+                           (workflowKey === "ipd" && tab === "patient")
 
     if (!showStatusItems) return []
 
@@ -66,8 +65,8 @@ export function computeCategoryItems(
     const taskTypes = workflow?.task_types
     if (!taskTypes || taskTypes.length === 0) return []
 
-    // Cancer always uses task view_mode structure, OPD/IPD use tab to determine
-    const usesTaskViewStructure = workflowKey === "cancer" || tab === "task"
+    // Cancer and Gynae always use task view_mode structure, OPD/IPD use tab to determine
+    const usesTaskViewStructure = workflowKey === "cancer" || workflowKey === "gynae" || tab === "task"
     const taskTypeCounts = (counts as TaskViewCounts)?.task_types || {}
     const buckets = (counts as PatientViewCounts)?.buckets || {}
 
@@ -128,8 +127,9 @@ export function computeStatusesForCategory(
     workflows: Workflow[] | undefined,
     tab: string
 ): ChipItem[] {
-    // OPD, Cancer, and IPD all use task view structure when in task view mode
-    const usesTaskViewStructure = workflowKey === "cancer" || tab === "task"
+    // OPD, Gynae, Cancer, and IPD all use task view structure when in task view mode
+    // Gynae and Cancer always use task view structure
+    const usesTaskViewStructure = workflowKey === "cancer" || workflowKey === "gynae" || tab === "task"
     let aggregatedBucketCounts: Record<string, number> = {}
 
     if (!usesTaskViewStructure) {
@@ -137,11 +137,11 @@ export function computeStatusesForCategory(
         const bucketCounts = (counts as PatientViewCounts)?.buckets || {}
         aggregatedBucketCounts = bucketCounts
     } else {
-        // OPD task view, Cancer, or IPD task view: use task_types structure
+        // OPD/Gynae task view, Cancer, or IPD task view: use task_types structure
         const taskTypes = (counts as TaskViewCounts)?.task_types || {}
 
-        if ((workflowKey === "ipd" || workflowKey === "opd") && !activeTaskCategory) {
-            // IPD/OPD task view without specific task type: aggregate all
+        if ((workflowKey === "ipd" || workflowKey === "opd" || workflowKey === "gynae") && !activeTaskCategory) {
+            // IPD/OPD/Gynae task view without specific task type: aggregate all
             Object.values(taskTypes).forEach((taskTypeData) => {
                 const bucketCounts = taskTypeData as Record<string, number>
                 Object.entries(bucketCounts).forEach(([bucketCode, count]) => {
@@ -149,7 +149,7 @@ export function computeStatusesForCategory(
                 })
             })
         } else {
-            // OPD, Cancer, IPD, or Gynae with specific task type selected
+            // OPD, Gynae, Cancer, or IPD with specific task type selected
             const codes = workflowKey === "ipd" ? ["ipd", "IPD"] :
                 workflowKey === "opd" ? ["opd", "OPD"] :
                 workflowKey === "gynae" ? ["gynae_workflow", "GYNAE_WORKFLOW", "gynae", "GYNAE"] :

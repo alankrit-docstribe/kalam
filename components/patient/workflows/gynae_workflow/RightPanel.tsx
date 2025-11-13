@@ -6,7 +6,7 @@ import { PrescriptionViewer } from "@/components/patient/v2/PrescriptionViewer";
 import { TasksView } from "./TasksView"; // Cancer-specific TasksView
 import { CalendarView } from "@/components/patient/v2/CalendarView";
 import type { Patient } from "@/lib/types/patient.types";
-import { CallHistoryWrapper } from "@/components/patient/workflows/cancer_workflow/CallHistoryWrapper";
+import { CallHistoryWrapper } from "@/components/patient/workflows/gynae_workflow/CallHistoryWrapper";
 
 interface RightPanelProps {
   patient: Patient;

@@ -67,10 +67,11 @@ export function usePatientData(params: UsePatientDataParams) {
                 // OPD: patient view uses "patient", task view uses "task"
                 // IPD: always uses "patient" (no task view for IPD in requirements)
                 // Cancer: always uses "task"
+                // Gynae: always uses "task"
                 let viewMode = "patient"
                 if (workflowKey === "opd" && tab === "task") {
                     viewMode = "task"
-                } else if (workflowKey === "cancer") {
+                } else if (workflowKey === "cancer" || workflowKey === "gynae") {
                     viewMode = "task"
                 }
 
@@ -79,11 +80,13 @@ export function usePatientData(params: UsePatientDataParams) {
                 // 1. OPD task view (when tab === "task")
                 // 2. IPD task view (when tab === "task")
                 // 3. Cancer workflow (always needs it)
+                // 4. Gynae workflow (always needs it)
                 let actionTypeParam = ""
                 const shouldIncludeActionType =
                     (workflowKey === "opd" && tab === "task") ||
                     (workflowKey === "ipd" && tab === "task") ||
-                    workflowKey === "cancer"
+                    workflowKey === "cancer" ||
+                    workflowKey === "gynae"
 
                 if (shouldIncludeActionType && activeTaskCategory) {
                     const workflow = workflows?.find(w => {
@@ -96,8 +99,8 @@ export function usePatientData(params: UsePatientDataParams) {
                     }
                 }
 
-                // For cancer workflow, require both task type and bucket
-                if (workflowKey === "cancer" && !actionTypeParam) {
+                // For cancer and gynae workflows, require both task type and bucket
+                if ((workflowKey === "cancer" || workflowKey === "gynae") && !actionTypeParam) {
                     if (!ignore) {
                         setPatients([])
                         setLoading(false)

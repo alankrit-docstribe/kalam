@@ -54,7 +54,7 @@ export function CallLogCard({ entry }: CallLogCardProps) {
         <div className="col-span-5 space-y-2">
           <div className="flex items-center gap-2">
             <Phone className={`w-4 h-4 ${isConnected ? 'text-emerald-600' : 'text-red-600'}`} />
-            <h3 className="text-gray-900">{entry.taskTitle}</h3>
+            <h3 className="text-sm font-semibold text-gray-900">{entry.taskTitle}</h3>
           </div>
           
           <div className="flex items-center gap-2 text-sm text-gray-600">

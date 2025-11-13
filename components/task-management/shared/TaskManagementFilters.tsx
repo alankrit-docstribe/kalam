@@ -63,12 +63,12 @@ export default function TaskManagementFilters(props: TaskManagementFiltersProps)
         )
     }
 
-    // Cancer/IPD workflows
+    // Cancer/Gynae/IPD workflows
     return (
         <div className="sticky top-0 z-10 bg-white text-foreground py-2">
             <div className="space-y-2">
-                {/* Task Type row - only for CANCER workflow */}
-                {workflowKey === "cancer" && categoryItems.length > 0 && (
+                {/* Task Type row - for CANCER and GYNAE workflows */}
+                {(workflowKey === "cancer" || workflowKey === "gynae") && categoryItems.length > 0 && (
                     <ChipRow
                         title="Task Type"
                         items={categoryItems.map(c => ({ ...c, active: activeTaskCategory === c.value }))}
@@ -76,11 +76,13 @@ export default function TaskManagementFilters(props: TaskManagementFiltersProps)
                     />
                 )}
                 {/* Status row - for all non-OPD workflows */}
-                <ChipRow
-                    title="Status"
-                    items={statusItems.map(s => ({ ...s, active: activeStatusTab === s.value }))}
-                    onSelect={onStatusSelect}
-                />
+                {statusItems.length > 0 && (
+                    <ChipRow
+                        title="Status"
+                        items={statusItems.map(s => ({ ...s, active: activeStatusTab === s.value }))}
+                        onSelect={onStatusSelect}
+                    />
+                )}
             </div>
         </div>
     )

@@ -172,6 +172,18 @@ export interface PatientProfile {
   summary_note: string;
 }
 
+export interface CarePlanFilters {
+  edd: string | null;
+  lmp: string | null;
+  gravida: number | null;
+  para: number | null;
+  live: number | null;
+  abortion: number | null;
+  death: number | null;
+  emp: number | null;
+  pregnancy_confirmed: boolean | null;
+}
+
 export interface ClinicalSummary {
   meta: ClinicalMeta;
   chronic_flag: ChronicFlag;
@@ -371,6 +383,7 @@ export interface Patient {
   visits: Visit[];
   task_actions: TaskAction[];
   clinical_summary: ClinicalSummary;
+  care_plan_filters?: CarePlanFilters; // Gynae/Obstetrics specific data
   appointments: Appointment[];
   call_history: CallHistory[];
   bookmarked: boolean | null;

@@ -201,10 +201,17 @@ export default function Page() {
     // Handle workflow/tab interaction
     useEffect(() => {
         const workflowKey = departmentType.toLowerCase()
-        // When switching to IPD, Cancer, or Gynae from OPD task view, switch to patient view
-        // Gynae workflow only supports patient view
-        if ((workflowKey === "ipd" || workflowKey === "cancer" || workflowKey === "gynae") && tab === "task") {
-            setTab("patient")
+        // When switching to IPD or Cancer, switch to patient view
+        // Gynae always uses task view
+        if (workflowKey === "ipd" || workflowKey === "cancer") {
+            if (tab === "task") {
+                setTab("patient")
+            }
+        } else if (workflowKey === "gynae") {
+            // Gynae always uses task view
+            if (tab !== "task") {
+                setTab("task")
+            }
         }
     }, [departmentType, tab, setTab])
 
@@ -215,6 +222,11 @@ export default function Page() {
         // Clear task category and reinitialize when switching tabs
         if (workflowKey === "opd") {
             // For OPD, clear task category and status when switching tabs
+            setActiveTaskCategory("")
+            setActiveStatusTab("")
+            setDefaultsInitialized(false)
+        } else if (workflowKey === "gynae") {
+            // For Gynae (task view only), clear filters when workflow changes
             setActiveTaskCategory("")
             setActiveStatusTab("")
             setDefaultsInitialized(false)
@@ -245,7 +257,11 @@ export default function Page() {
                     <TaskManagementFilters
                         departmentType={departmentType}
                         tab={tab}
-                        statusItems={tab === "patient" ? statusItems : statusesForCategory}
+                        statusItems={
+                            tab === "patient"
+                                ? statusItems
+                                : (activeTaskCategory ? statusesForCategory : [])
+                        }
                         categoryItems={categoryItems}
                         activeStatusTab={activeStatusTab}
                         activeTaskCategory={activeTaskCategory}
@@ -313,7 +329,11 @@ export default function Page() {
                                     <TaskManagementFilters
                                         departmentType={departmentType}
                                         tab={tab}
-                                        statusItems={tab === "patient" ? statusItems : statusesForCategory}
+                                        statusItems={
+                                            tab === "patient"
+                                                ? statusItems
+                                                : (activeTaskCategory ? statusesForCategory : [])
+                                        }
                                         categoryItems={categoryItems}
                                         activeStatusTab={activeStatusTab}
                                         activeTaskCategory={activeTaskCategory}

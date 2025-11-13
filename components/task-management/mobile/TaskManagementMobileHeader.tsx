@@ -49,7 +49,7 @@ export default function TaskManagementMobileHeader(props: TaskManagementMobileHe
                         ))}
                     </div>
 
-                    {/* Patient/Task toggle - Only show when OPD is selected */}
+                    {/* Patient/Task toggle - Only show for OPD */}
                     {departmentType === "opd" && (
                         <div className="shrink-0 flex items-center gap-0.5 sm:gap-1 rounded-full border border-primary/20 bg-primary/5 p-1 shadow-sm">
                             <button

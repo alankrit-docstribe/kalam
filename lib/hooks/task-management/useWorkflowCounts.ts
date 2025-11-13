@@ -28,9 +28,9 @@ export function useWorkflowCounts(
                 }
 
                 // Build URL with counts endpoint - fetch ALL counts for the workflow
-                // Determine view_mode: Cancer always uses "task", others use tab
+                // Determine view_mode: Cancer and Gynae always use "task", OPD uses tab
                 let viewModeParam = "patient"
-                if (workflowKey === "cancer") {
+                if (workflowKey === "cancer" || workflowKey === "gynae") {
                     viewModeParam = "task"
                 } else if (workflowKey === "opd" && tab === "task") {
                     viewModeParam = "task"

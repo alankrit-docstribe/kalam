@@ -22,6 +22,7 @@ import {
   Pill,
   CalendarCheck,
   UserPlus,
+  Baby,
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -206,6 +207,23 @@ function mapActionTypeToCategory(actionType: string): {
       icon: UserPlus,
       iconBgColor: "bg-orange-100",
       borderColor: "border-l-orange-500",
+    };
+  }
+
+  // Obstetrics
+  if (
+    type.includes("obstetrics") ||
+    type.includes("obstetric") ||
+    type.includes("pregnancy") ||
+    type.includes("antenatal") ||
+    type.includes("prenatal")
+  ) {
+    return {
+      categoryId: "obstetrics",
+      categoryName: "Obstetrics",
+      icon: Baby,
+      iconBgColor: "bg-pink-100",
+      borderColor: "border-l-pink-500",
     };
   }
 
@@ -680,7 +698,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
               return "border-blue-100";
             })();
 
-            // Define category order: IP Admission → Radiology → Lab Test → Medication → Follow Up → Referral → Other
+            // Define category order: IP Admission → Radiology → Lab Test → Medication → Follow Up → Referral → Obstetrics → Other
             const categoryOrder: Record<string, number> = {
               'ip-admission': 1,
               'radiology': 2,
@@ -688,7 +706,8 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
               'medication': 4,
               'follow-up': 5,
               'referral': 6,
-              'other': 7,
+              'obstetrics': 7,
+              'other': 8,
             };
 
             const groupedTasks = Array.from(

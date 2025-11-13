@@ -31,6 +31,12 @@ export default function TaskCard(props: TaskCardProps) {
     patientId,
   } = props
 
+  // Filter out risk badges
+  const filteredBadges = badges.filter(b => {
+    const lowerText = b.text.toLowerCase();
+    return !lowerText.includes('risk');
+  });
+
   const handleCardClick = (e: React.MouseEvent) => {
     // Don't navigate if clicking on action buttons
     const target = e.target as HTMLElement;
@@ -52,7 +58,7 @@ export default function TaskCard(props: TaskCardProps) {
           {/* Top row: Status badges and time */}
           <div className="flex items-start justify-between mx-2">
             <div className="flex flex-wrap items-center gap-1 sm:gap-1">
-              {badges.map((b, i) => {
+              {filteredBadges.map((b, i) => {
                 const getBadgeStyle = (text: string) => {
                   const lowerText = text.toLowerCase()
                   if (lowerText.includes('new')) {

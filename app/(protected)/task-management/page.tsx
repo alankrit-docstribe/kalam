@@ -46,8 +46,9 @@ export default function Page() {
     const [searchOpen, setSearchOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
-    const [currentPage, setCurrentPage] = useState<number>(1)
-    const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE)
+    const [currentPage, setCurrentPage] = usePersistentState<number>("taskManagement.currentPage", 1)
+    const [pageSize, setPageSize] = usePersistentState<number>("taskManagement.pageSize", DEFAULT_PAGE_SIZE)
+    const [paginationReady, setPaginationReady] = useState(false)
 
     // Use local state for defaultsInitialized to ensure re-initialization on page mount
     // This ensures data is always fetched when navigating to the page
@@ -59,7 +60,7 @@ export default function Page() {
     // Custom hooks
     const workflowBuckets = useWorkflowBuckets()
     const workflowCounts = useWorkflowCounts(departmentType, tab, defaultsInitialized)
-    const { patients, loading, error } = usePatientData({
+    const { patients, loading, error, totalCount, totalPages } = usePatientData({
         departmentType,
         tab,
         activeStatusTab,
@@ -68,7 +69,8 @@ export default function Page() {
         pageSize,
         workflowBuckets,
         workflows: user?.workflows,
-        defaultsInitialized
+        defaultsInitialized,
+        paginationReady
     })
 
     // Initialize filter defaults
@@ -159,6 +161,42 @@ export default function Page() {
         )
     }, [departmentType, currentWorkflowBuckets, workflowCounts, activeTaskCategory, user?.workflows, tab])
 
+    useEffect(() => {
+        if (typeof window === "undefined" || paginationReady) return
+
+        const savedPage = localStorage.getItem("taskManagement.currentPage")
+        if (savedPage !== null) {
+            try {
+                const parsed = JSON.parse(savedPage)
+                if (typeof parsed === "number" && parsed > 0) {
+                    setCurrentPage(parsed)
+                }
+            } catch {
+                const numeric = Number(savedPage)
+                if (!Number.isNaN(numeric) && numeric > 0) {
+                    setCurrentPage(numeric)
+                }
+            }
+        }
+
+        const savedPageSize = localStorage.getItem("taskManagement.pageSize")
+        if (savedPageSize !== null) {
+            try {
+                const parsedSize = JSON.parse(savedPageSize)
+                if (typeof parsedSize === "number" && parsedSize > 0) {
+                    setPageSize(parsedSize)
+                }
+            } catch {
+                const numericSize = Number(savedPageSize)
+                if (!Number.isNaN(numericSize) && numericSize > 0) {
+                    setPageSize(numericSize)
+                }
+            }
+        }
+
+        setPaginationReady(true)
+    }, [paginationReady, setCurrentPage, setPageSize])
+
     // Merge search results with workflow patients
     const taskData = useMemo(() => {
         if (debouncedSearchQuery.trim().length >= MIN_SEARCH_LENGTH) {
@@ -167,36 +205,44 @@ export default function Page() {
         return patients
     }, [debouncedSearchQuery, searchResults, patients])
 
-    // Pagination calculations
-    const totalItems = taskData.length
-    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
+    // Pagination calculations - use server-side pagination for regular data, client-side for search
+    const isSearching = debouncedSearchQuery.trim().length >= MIN_SEARCH_LENGTH
+    const totalItems = isSearching ? taskData.length : totalCount
+    const effectiveTotalPages = isSearching ? Math.max(1, Math.ceil(totalItems / pageSize)) : totalPages
+
     const pagedData = useMemo(() => {
-        const start = (currentPage - 1) * pageSize
-        return taskData.slice(start, start + pageSize)
-    }, [taskData, currentPage, pageSize])
+        // For search results, use client-side pagination
+        if (isSearching) {
+            const start = (currentPage - 1) * pageSize
+            return taskData.slice(start, start + pageSize)
+        }
+        // For regular data, server already paginated
+        return taskData
+    }, [taskData, currentPage, pageSize, isSearching])
 
     // Clamp page when data changes
     useEffect(() => {
-        const pages = Math.max(1, Math.ceil(totalItems / pageSize))
-        if (currentPage > pages) {
-            setCurrentPage(pages)
-        }
-        if (totalItems === 0 && currentPage !== 1) {
+        if (!defaultsInitialized || !paginationReady || loading) return
+        if (effectiveTotalPages > 0 && currentPage > effectiveTotalPages) {
+            setCurrentPage(Math.max(1, effectiveTotalPages))
+        } else if (totalItems === 0 && currentPage !== 1) {
             setCurrentPage(1)
         }
-    }, [totalItems, pageSize, currentPage])
+    }, [totalItems, effectiveTotalPages, currentPage, loading, defaultsInitialized, paginationReady])
 
     // Handle workflow changes only (not tab changes)
     const previousDepartmentType = React.useRef(departmentType)
     useEffect(() => {
+        if (!paginationReady) return
         // Only clear filters when workflow actually changes, not on initial mount
         if (previousDepartmentType.current !== departmentType) {
             setActiveStatusTab("")
             setActiveTaskCategory("")
             setDefaultsInitialized(false)
+            setCurrentPage(1) // Reset to first page when workflow changes
             previousDepartmentType.current = departmentType
         }
-    }, [departmentType, setActiveStatusTab, setActiveTaskCategory, setDefaultsInitialized])
+    }, [departmentType, setActiveStatusTab, setActiveTaskCategory, setDefaultsInitialized, paginationReady])
 
     // Handle workflow/tab interaction
     useEffect(() => {
@@ -219,11 +265,13 @@ export default function Page() {
     // Store previous tab to detect actual changes
     const previousTab = React.useRef(tab)
     useEffect(() => {
+        if (!paginationReady) return
         const workflowKey = departmentType.toLowerCase()
         const tabChanged = previousTab.current !== tab
 
         // Only clear filters when tab actually changes (not on every render)
         if (tabChanged) {
+            setCurrentPage(1) // Reset to first page when tab changes
             if (workflowKey === "opd") {
                 // For OPD, clear task category and status when switching tabs
                 setActiveTaskCategory("")
@@ -238,7 +286,44 @@ export default function Page() {
         }
 
         // Gynae doesn't have tab switching (always task view), so we don't clear its filters here
-    }, [tab, departmentType, setActiveTaskCategory, setActiveStatusTab, setDefaultsInitialized])
+    }, [tab, departmentType, setActiveTaskCategory, setActiveStatusTab, setDefaultsInitialized, paginationReady])
+
+    // Reset to page 1 when filters change (after defaults initialize)
+    const previousFilters = React.useRef({
+        status: activeStatusTab,
+        category: activeTaskCategory,
+    })
+    const hasInitializedFilters = React.useRef(false)
+    useEffect(() => {
+        if (!defaultsInitialized) {
+            previousFilters.current = {
+                status: activeStatusTab,
+                category: activeTaskCategory,
+            }
+            hasInitializedFilters.current = false
+            return
+        }
+
+        if (!hasInitializedFilters.current) {
+            previousFilters.current = {
+                status: activeStatusTab,
+                category: activeTaskCategory,
+            }
+            hasInitializedFilters.current = true
+            return
+        }
+
+        const { status, category } = previousFilters.current
+        const hasFilterChanged = status !== activeStatusTab || category !== activeTaskCategory
+
+        if (hasFilterChanged) {
+            setCurrentPage(1)
+            previousFilters.current = {
+                status: activeStatusTab,
+                category: activeTaskCategory,
+            }
+        }
+    }, [activeStatusTab, activeTaskCategory, defaultsInitialized, paginationReady])
 
     return (
         <div className="min-h-screen flex bg-gray-50 overflow-hidden">
@@ -350,7 +435,7 @@ export default function Page() {
                         {/* Pagination */}
                         <TaskManagementPagination
                             currentPage={currentPage}
-                            totalPages={totalPages}
+                            totalPages={effectiveTotalPages}
                             pageSize={pageSize}
                             totalItems={totalItems}
                             searchQuery={debouncedSearchQuery}

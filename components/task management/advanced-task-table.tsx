@@ -87,18 +87,16 @@ const toTitleCase = (str: string) => {
 
 const DEFAULT_COLUMNS: ColumnDef[] = [
   { id: "name", label: "Patient Name", width: 200, visible: true, sortable: true, filterable: true },
-  { id: "patientId", label: "ID", width: 100, visible: true, sortable: true, filterable: true },
-  { id: "clientUhid", label: "Client UHID", width: 130, visible: true, sortable: true, filterable: true },
+  // { id: "patientId", label: "ID", width: 100, visible: true, sortable: true, filterable: true },
+  { id: "clientUhid", label: "ID", width: 130, visible: true, sortable: true, filterable: true },
   { id: "phone", label: "Phone", width: 130, visible: true, sortable: false, filterable: true },
   { id: "age", label: "Age/Gender", width: 110, visible: true, sortable: true },
   { id: "status", label: "Status", width: 110, visible: true, sortable: true, filterable: true },
   { id: "verified", label: "Verified", width: 100, visible: true, sortable: true },
-  { id: "doctor", label: "Doctor", width: 160, visible: true, sortable: true, filterable: true },
-  { id: "specialty", label: "Specialty", width: 140, visible: true, sortable: true, filterable: true },
+  { id: "doctorInfo", label: "Doctor Info", width: 240, visible: true, sortable: true, filterable: true },
   { id: "diseaseCohort", label: "Disease Cohort", width: 160, visible: false, sortable: true, filterable: true },
   { id: "patientTrajectory", label: "Trajectory", width: 120, visible: false, sortable: true, filterable: true },
   { id: "patientTimeline", label: "Timeline", width: 120, visible: false, sortable: true, filterable: true },
-  { id: "lastVisit", label: "Last Visit", width: 120, visible: true, sortable: true },
 ]
 
 interface AdvancedTaskTableProps {
@@ -213,6 +211,15 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
     if (!sortColumn || !sortDirection) return filteredTasks
 
     return [...filteredTasks].sort((a, b) => {
+      // Handle special case for doctorInfo column (sort by doctor name)
+      if (sortColumn === "doctorInfo") {
+        const aValue = a.doctor
+        const bValue = b.doctor
+        return sortDirection === "asc"
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue)
+      }
+
       const aValue = a[sortColumn as keyof TaskData]
       const bValue = b[sortColumn as keyof TaskData]
 
@@ -591,10 +598,28 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                         {task.taskCount}
                       </span>
                     )}
-                    {column.id === "specialty" && (
-                      <span className="text-blue-600 hover:underline cursor-pointer truncate block" title={toTitleCase(task.specialty)}>
-                        {toTitleCase(task.specialty)}
-                      </span>
+                    {column.id === "doctorInfo" && (
+                      <div className="flex flex-col gap-1.5 py-1">
+                        <div className="flex items-center gap-1.5">
+                          <svg className="w-3 h-3 shrink-0" style={{ color: '#13538a' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                          </svg>
+                          <span className="text-foreground text-xs font-semibold truncate" title={toTitleCase(task.doctor)}>
+                            {toTitleCase(task.doctor)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border" style={{ backgroundColor: '#e8f0f7', color: '#13538a', borderColor: '#13538a' }}>
+                            {toTitleCase(task.specialty)}
+                          </span>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border" style={{ backgroundColor: '#e8f0f7', color: '#13538a', borderColor: '#13538a' }}>
+                            <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            {task.lastVisit}
+                          </span>
+                        </div>
+                      </div>
                     )}
                     {column.id === "diseaseCohort" && (
                       <span className="truncate block" title={task.diseaseCohort}>
@@ -610,14 +635,6 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                       <span className="truncate block" title={task.patientTimeline}>
                         {task.patientTimeline}
                       </span>
-                    )}
-                    {column.id === "doctor" && (
-                      <span className="text-foreground truncate block" title={toTitleCase(task.doctor)}>
-                        {toTitleCase(task.doctor)}
-                      </span>
-                    )}
-                    {column.id === "lastVisit" && (
-                      <span className="text-muted-foreground font-medium">{task.lastVisit}</span>
                     )}
                   </td>
                 ))}

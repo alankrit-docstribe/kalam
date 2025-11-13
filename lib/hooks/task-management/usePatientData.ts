@@ -2,7 +2,7 @@ import { useState, useEffect } from "react"
 import { apiClient } from "@/lib/utils/api-client"
 import type { TaskData, Bucket, Workflow } from "@/lib/types/task-management"
 import { mapPatientToTask } from "@/lib/utils/task-management/dataMappers"
-import { mapWorkflowKeyToParam, getBucketParam, parseApiResponse } from "@/lib/utils/task-management/apiHelpers"
+import { mapWorkflowKeyToParam, getBucketParam, parsePaginatedApiResponse } from "@/lib/utils/task-management/apiHelpers"
 import { WORKFLOW_CODE_MAP } from "@/lib/constants/task-management"
 
 interface UsePatientDataParams {
@@ -15,6 +15,7 @@ interface UsePatientDataParams {
     workflowBuckets: Record<string, Bucket[]>
     workflows: Workflow[] | undefined
     defaultsInitialized: boolean
+    paginationReady: boolean
 }
 
 export function usePatientData(params: UsePatientDataParams) {
@@ -27,20 +28,23 @@ export function usePatientData(params: UsePatientDataParams) {
         pageSize,
         workflowBuckets,
         workflows,
-        defaultsInitialized
+        defaultsInitialized,
+        paginationReady
     } = params
 
     const [patients, setPatients] = useState<TaskData[]>([])
     const [loading, setLoading] = useState<boolean>(false)
     const [error, setError] = useState<string>("")
+    const [totalCount, setTotalCount] = useState<number>(0)
+    const [totalPages, setTotalPages] = useState<number>(1)
 
     useEffect(() => {
         let ignore = false
 
         async function load() {
             try {
-                // Wait for defaults to be initialized before making API calls
-                if (!defaultsInitialized) {
+                // Wait for defaults and pagination state to be ready before making API calls
+                if (!defaultsInitialized || !paginationReady) {
                     return
                 }
 
@@ -120,10 +124,12 @@ export function usePatientData(params: UsePatientDataParams) {
                     },
                 })
 
-                const items = parseApiResponse(resp)
+                const paginatedData = parsePaginatedApiResponse(resp)
 
                 if (!ignore) {
-                    setPatients(items.map((it, idx) => mapPatientToTask(it as Record<string, unknown>, idx)))
+                    setPatients(paginatedData.items.map((it, idx) => mapPatientToTask(it as Record<string, unknown>, idx)))
+                    setTotalCount(paginatedData.totalCount)
+                    setTotalPages(paginatedData.totalPages)
                 }
             } catch (e: unknown) {
                 const message = e instanceof Error ? e.message : String(e)
@@ -144,8 +150,9 @@ export function usePatientData(params: UsePatientDataParams) {
         pageSize,
         workflowBuckets,
         workflows,
-        defaultsInitialized
+        defaultsInitialized,
+        paginationReady
     ])
 
-    return { patients, loading, error }
+    return { patients, loading, error, totalCount, totalPages }
 }

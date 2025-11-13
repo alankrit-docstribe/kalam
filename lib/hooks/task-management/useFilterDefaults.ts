@@ -163,6 +163,7 @@ export function useFilterDefaults(params: UseFilterDefaultsParams) {
         }
 
         // Handle Gynae workflow - always uses task view, need both task type and bucket
+        // Use same logic as OPD task view
         if (workflowKey === "gynae") {
             const codes = WORKFLOW_CODE_MAP[workflowKey] || []
             const workflow = workflows?.find(w =>
@@ -175,81 +176,21 @@ export function useFilterDefaults(params: UseFilterDefaultsParams) {
                 return () => clearTimeout(fallbackTimeout)
             }
 
-            // Wait for buckets and workflow counts data to load
-            if (currentBuckets.length === 0 || !workflowCounts) {
-                return () => clearTimeout(fallbackTimeout)
-            }
-
-            // For gynae, we need both task type AND status bucket before marking as initialized
-            // Track if we've set them in this render
-            let willHaveTaskType = !!activeTaskCategory
-            let willHaveStatusBucket = !!activeStatusTab
+            let defaultsSet = false
 
             // Set default task category (task type) if none selected
             if (!activeTaskCategory && workflow.task_types && workflow.task_types.length > 0) {
                 const defaultTaskTypeId = findNonEmptyTaskType(workflow, workflowCounts)
                 if (defaultTaskTypeId) {
                     setActiveTaskCategory(defaultTaskTypeId)
-                    willHaveTaskType = true
-
-                    // Now find and set the status bucket for this task type immediately
-                    if (!activeStatusTab) {
-                        const taskTypeCounts = (workflowCounts as TaskViewCounts)?.task_types
-                        if (taskTypeCounts) {
-                            const taskType = workflow.task_types?.find(tt => tt.id === defaultTaskTypeId)
-                            if (taskType) {
-                                const taskTypeName = taskType.name?.toLowerCase() || ""
-                                const taskTypeCode = taskType.code?.toLowerCase() || ""
-                                const nameWithUnderscore = taskTypeName.replace(/\s+/g, '_')
-                                const nameWithoutSpaces = taskTypeName.replace(/\s+/g, '')
-
-                                // Try to find the task type data
-                                let taskTypeData =
-                                    taskTypeCounts[taskTypeName] ||
-                                    taskTypeCounts[taskTypeCode] ||
-                                    taskTypeCounts[nameWithUnderscore] ||
-                                    taskTypeCounts[nameWithoutSpaces]
-
-                                // Try fuzzy match
-                                if (!taskTypeData || Object.keys(taskTypeData).length === 0) {
-                                    const matchingKey = Object.keys(taskTypeCounts).find(key => {
-                                        const normalizedKey = key.toLowerCase().replace(/[_\s-]/g, '')
-                                        const normalizedName = taskTypeName.replace(/[_\s-]/g, '')
-                                        const normalizedCode = taskTypeCode.replace(/[_\s-]/g, '')
-                                        return normalizedKey === normalizedName || normalizedKey === normalizedCode
-                                    })
-                                    if (matchingKey) {
-                                        taskTypeData = taskTypeCounts[matchingKey]
-                                    }
-                                }
-
-                                // Find first bucket with count > 0 for this task type
-                                const bucketCounts = taskTypeData as Record<string, number>
-                                if (bucketCounts) {
-                                    for (const bucket of currentBuckets) {
-                                        const bucketCode = (bucket.bucket_code || bucket.name)?.toUpperCase()
-                                        if (bucketCounts[bucketCode] && bucketCounts[bucketCode] > 0) {
-                                            setActiveStatusTab(bucket.id)
-                                            willHaveStatusBucket = true
-                                            break
-                                        }
-                                    }
-                                }
-
-                                // Fallback to default bucket if no non-empty bucket found
-                                if (!willHaveStatusBucket) {
-                                    const defaultBucket = findDefaultBucket(currentBuckets)
-                                    if (defaultBucket) {
-                                        setActiveStatusTab(defaultBucket.id)
-                                        willHaveStatusBucket = true
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    defaultsSet = true
                 }
-            } else if (activeTaskCategory && !activeStatusTab) {
-                // Task type already exists, but status bucket doesn't - set it now
+            }
+
+            // Set default status (bucket) if none selected
+            // For Gynae task view, need to find bucket with data for the selected task type
+            if (!activeStatusTab && currentBuckets.length > 0 && activeTaskCategory) {
+                // Find the task type data in counts
                 const taskTypeCounts = (workflowCounts as TaskViewCounts)?.task_types
                 if (taskTypeCounts) {
                     const taskType = workflow.task_types?.find(tt => tt.id === activeTaskCategory)
@@ -284,28 +225,31 @@ export function useFilterDefaults(params: UseFilterDefaultsParams) {
                         if (bucketCounts) {
                             for (const bucket of currentBuckets) {
                                 const bucketCode = (bucket.bucket_code || bucket.name)?.toUpperCase()
-                                if (bucketCounts[bucketCode] && bucketCounts[bucketCode] > 0) {
-                                    setActiveStatusTab(bucket.id)
-                                    willHaveStatusBucket = true
-                                    break
-                                }
-                            }
+                        if (bucketCounts[bucketCode] && bucketCounts[bucketCode] > 0) {
+                            const bucketValue = bucket.bucket_code || bucket.name || bucket.id
+                            setActiveStatusTab(bucketValue)
+                            defaultsSet = true
+                            break
                         }
-
-                        // Fallback to default bucket if no non-empty bucket found
-                        if (!willHaveStatusBucket) {
-                            const defaultBucket = findDefaultBucket(currentBuckets)
-                            if (defaultBucket) {
-                                setActiveStatusTab(defaultBucket.id)
-                                willHaveStatusBucket = true
                             }
                         }
                     }
                 }
+
+                // Fallback to default bucket if no non-empty bucket found
+                if (!activeStatusTab) {
+                    const defaultBucket = findDefaultBucket(currentBuckets)
+                    if (defaultBucket) {
+                        const bucketValue = defaultBucket.bucket_code || defaultBucket.name || defaultBucket.id
+                        setActiveStatusTab(bucketValue)
+                        defaultsSet = true
+                    }
+                }
             }
 
-            // Only mark as initialized when we will have BOTH task type AND status bucket
-            if (willHaveTaskType && willHaveStatusBucket) {
+            // Mark as initialized when both are set or confirmed
+            const isReady = (activeTaskCategory && activeStatusTab) || defaultsSet
+            if (isReady) {
                 clearTimeout(fallbackTimeout)
                 setDefaultsInitialized(true)
             }

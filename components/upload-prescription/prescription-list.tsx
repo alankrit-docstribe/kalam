@@ -24,6 +24,7 @@ interface Prescription {
   uploadedDate: Date
   thumbnailUrl: string
   fileIds: string[]
+  uploadedBy?: string
 }
 
 // Helper function to convert string to title case
@@ -99,6 +100,7 @@ function transformPrescription(apiPrescription: APIPrescription): Prescription {
     uploadedDate: createdDateIST,
     thumbnailUrl: apiPrescription.files?.[0]?.file_url || "",
     fileIds: "file_ids" in apiPrescription ? (apiPrescription as APIPrescription & { file_ids?: string[] }).file_ids || [] : [],
+    uploadedBy: (apiPrescription as APIPrescription & { uploaded_by?: string }).uploaded_by || "Unknown",
   }
 }
 
@@ -361,6 +363,9 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
                             ? `${p.uploadedAt} • ${format(p.uploadedDate, 'MMM dd, yyyy • hh:mm a')}`
                             : p.uploadedAt}
                         </span>
+                        <span className="text-xs text-gray-400">
+                          Uploaded by {p.uploadedBy}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -380,6 +385,7 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
                     <th className="w-[90px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Status</th>
                     <th className="w-[120px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Admission</th>
                     <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Uploaded</th>
+                    <th className="w-[180px] px-2 py-3 text-left font-semibold text-xs tracking-wider border-r border-border">Uploaded By</th>
                     <th className="w-[80px] px-2 py-3 text-center font-semibold text-xs tracking-wider">Actions</th>
                   </tr>
                 </thead>
@@ -408,6 +414,9 @@ export function PrescriptionList({ refreshTrigger, onCountsUpdate }: Prescriptio
                       </td>
                       <td className="px-2 py-3 whitespace-nowrap border-r border-border">
                         <span className="text-muted-foreground font-medium text-xs" title={format(p.uploadedDate, "MMM dd, yyyy • hh:mm a")}>{p.uploadedAt}</span>
+                      </td>
+                      <td className="px-2 py-3 whitespace-nowrap border-r border-border">
+                        <span className="text-muted-foreground font-medium text-xs">{p.uploadedBy || "Unknown"}</span>
                       </td>
                       <td className="px-2 py-3 whitespace-nowrap">
                         <div className="flex justify-center">

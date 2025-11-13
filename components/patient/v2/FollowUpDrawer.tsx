@@ -60,8 +60,10 @@ export function FollowUpDrawer({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
 
-  // Filter to get only active main call reasons (statuses without parent)
-  const callReasons = workflowStatuses.filter(status => status.is_active);
+  // Filter to get only active and visible main call reasons
+  const callReasons = workflowStatuses.filter(status =>
+    status.is_active && status.config?.is_visible !== false
+  );
 
   // console.log('[FollowUpDrawer] Workflow statuses:', {
   //   totalStatuses: workflowStatuses.length,
@@ -75,7 +77,9 @@ export function FollowUpDrawer({
 
     // Find the selected status and return its child_statuses
     const selectedStatus = workflowStatuses.find(status => status.status_code === reasonCode);
-    const children = selectedStatus?.child_statuses?.filter(child => child.is_active) || [];
+    const children = selectedStatus?.child_statuses?.filter(child =>
+      child.is_active && child.config?.is_visible !== false
+    ) || [];
 
     // console.log('[FollowUpDrawer] Sub-reasons for', reasonCode, ':', {
     //   selectedStatus: selectedStatus?.status_name,

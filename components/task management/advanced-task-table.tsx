@@ -76,6 +76,15 @@ const isJustCreated = (createdAt?: string) => {
   return diffInMinutes <= JUST_CREATED_WINDOW_MINUTES
 }
 
+const toTitleCase = (str: string) => {
+  if (!str) return str
+  return str
+    .toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+}
+
 const DEFAULT_COLUMNS: ColumnDef[] = [
   { id: "name", label: "Patient Name", width: 200, visible: true, sortable: true, filterable: true },
   { id: "patientId", label: "ID", width: 100, visible: true, sortable: true, filterable: true },
@@ -525,8 +534,8 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                     )}
                     {column.id === "name" && (
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="font-medium text-foreground truncate" title={task.name}>
-                          {task.name}
+                        <div className="font-medium text-foreground truncate" title={toTitleCase(task.name)}>
+                          {toTitleCase(task.name)}
                         </div>
                         {isJustCreated(task.createdAt) && (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-yellow-100 text-yellow-700 border border-yellow-300 whitespace-nowrap">
@@ -583,8 +592,8 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                       </span>
                     )}
                     {column.id === "specialty" && (
-                      <span className="text-blue-600 hover:underline cursor-pointer truncate block" title={task.specialty}>
-                        {task.specialty}
+                      <span className="text-blue-600 hover:underline cursor-pointer truncate block" title={toTitleCase(task.specialty)}>
+                        {toTitleCase(task.specialty)}
                       </span>
                     )}
                     {column.id === "diseaseCohort" && (
@@ -603,8 +612,8 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                       </span>
                     )}
                     {column.id === "doctor" && (
-                      <span className="text-foreground truncate block" title={task.doctor}>
-                        {task.doctor}
+                      <span className="text-foreground truncate block" title={toTitleCase(task.doctor)}>
+                        {toTitleCase(task.doctor)}
                       </span>
                     )}
                     {column.id === "lastVisit" && (

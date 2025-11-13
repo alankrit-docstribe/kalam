@@ -216,25 +216,28 @@ export default function Page() {
     }, [departmentType, tab, setTab])
 
     // Handle tab changes within same workflow
+    // Store previous tab to detect actual changes
+    const previousTab = React.useRef(tab)
     useEffect(() => {
         const workflowKey = departmentType.toLowerCase()
+        const tabChanged = previousTab.current !== tab
 
-        // Clear task category and reinitialize when switching tabs
-        if (workflowKey === "opd") {
-            // For OPD, clear task category and status when switching tabs
-            setActiveTaskCategory("")
-            setActiveStatusTab("")
-            setDefaultsInitialized(false)
-        } else if (workflowKey === "gynae") {
-            // For Gynae (task view only), clear filters when workflow changes
-            setActiveTaskCategory("")
-            setActiveStatusTab("")
-            setDefaultsInitialized(false)
-        } else if (tab === "patient" && workflowKey !== "cancer") {
-            // For IPD patient view, clear task category and reinitialize
-            setActiveTaskCategory("")
-            setDefaultsInitialized(false)
+        // Only clear filters when tab actually changes (not on every render)
+        if (tabChanged) {
+            if (workflowKey === "opd") {
+                // For OPD, clear task category and status when switching tabs
+                setActiveTaskCategory("")
+                setActiveStatusTab("")
+                setDefaultsInitialized(false)
+            } else if (tab === "patient" && workflowKey !== "cancer") {
+                // For IPD patient view, clear task category and reinitialize
+                setActiveTaskCategory("")
+                setDefaultsInitialized(false)
+            }
+            previousTab.current = tab
         }
+
+        // Gynae doesn't have tab switching (always task view), so we don't clear its filters here
     }, [tab, departmentType, setActiveTaskCategory, setActiveStatusTab, setDefaultsInitialized])
 
     return (

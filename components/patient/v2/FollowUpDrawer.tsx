@@ -1,11 +1,8 @@
-"use client"
+"use client";
 
 import { useState } from "react";
 import { Calendar as CalendarIcon, Clock, ArrowLeft } from "lucide-react";
-import {
-  Sheet,
-  SheetContent,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -49,7 +46,7 @@ export function FollowUpDrawer({
   patientId,
   taskId,
   taskName,
-  taskActions = []
+  taskActions = [],
 }: FollowUpDrawerProps) {
   const [callReason, setCallReason] = useState("");
   const [callSubReason, setCallSubReason] = useState("");
@@ -61,8 +58,8 @@ export function FollowUpDrawer({
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
 
   // Filter to get only active and visible main call reasons
-  const callReasons = workflowStatuses.filter(status =>
-    status.is_active && status.config?.is_visible !== false
+  const callReasons = workflowStatuses.filter(
+    (status) => status.is_active && status.config?.is_visible !== false
   );
 
   // console.log('[FollowUpDrawer] Workflow statuses:', {
@@ -76,10 +73,13 @@ export function FollowUpDrawer({
     if (!reasonCode) return [];
 
     // Find the selected status and return its child_statuses
-    const selectedStatus = workflowStatuses.find(status => status.status_code === reasonCode);
-    const children = selectedStatus?.child_statuses?.filter(child =>
-      child.is_active && child.config?.is_visible !== false
-    ) || [];
+    const selectedStatus = workflowStatuses.find(
+      (status) => status.status_code === reasonCode
+    );
+    const children =
+      selectedStatus?.child_statuses?.filter(
+        (child) => child.is_active && child.config?.is_visible !== false
+      ) || [];
 
     // console.log('[FollowUpDrawer] Sub-reasons for', reasonCode, ':', {
     //   selectedStatus: selectedStatus?.status_name,
@@ -100,9 +100,9 @@ export function FollowUpDrawer({
 
   // Handle task action selection (for booking)
   const handleActionSelection = (actionId: string) => {
-    setSelectedTaskIds(prev => {
+    setSelectedTaskIds((prev) => {
       if (prev.includes(actionId)) {
-        return prev.filter(id => id !== actionId);
+        return prev.filter((id) => id !== actionId);
       } else {
         return [...prev, actionId];
       }
@@ -148,7 +148,8 @@ export function FollowUpDrawer({
       setIsSubmitting(true);
 
       // Determine call_status based on call_reason
-      const callStatus = callReason === "couldnt_reach_patient" ? "not_connected" : "connected";
+      const callStatus =
+        callReason === "couldnt_reach_patient" ? "not_connected" : "connected";
 
       // Format follow-up date and time
       let followUpDateTime: string | undefined;
@@ -174,10 +175,10 @@ export function FollowUpDrawer({
 
         // Create a date string in ISO format for IST timezone
         // Format: YYYY-MM-DDTHH:mm:ss+05:30
-        const monthStr = String(month + 1).padStart(2, '0');
-        const dayStr = String(day).padStart(2, '0');
-        const hoursStr = String(hours).padStart(2, '0');
-        const minutesStr = String(minutes).padStart(2, '0');
+        const monthStr = String(month + 1).padStart(2, "0");
+        const dayStr = String(day).padStart(2, "0");
+        const hoursStr = String(hours).padStart(2, "0");
+        const minutesStr = String(minutes).padStart(2, "0");
 
         followUpDateTime = `${year}-${monthStr}-${dayStr}T${hoursStr}:${minutesStr}:00+05:30`;
       }
@@ -191,7 +192,8 @@ export function FollowUpDrawer({
         task_name: taskName || taskTitle,
         action: "follow-up",
         entity_type: "patient",
-        selected_actions: selectedTaskIds.length > 0 ? selectedTaskIds : (taskId ? [taskId] : [])
+        selected_actions:
+          selectedTaskIds.length > 0 ? selectedTaskIds : taskId ? [taskId] : [],
       };
 
       // Add appointment_data for booking call reason
@@ -203,7 +205,7 @@ export function FollowUpDrawer({
         // });
         metaData.appointment_data = {
           visit_action_id: selectedTaskIds,
-          appointment_date: followUpDateTime
+          appointment_date: followUpDateTime,
         };
       }
 
@@ -215,7 +217,7 @@ export function FollowUpDrawer({
         call_sub_reason: callSubReason || "",
         remarks: remarks || "",
         follow_up_date: followUpDateTime,
-        meta_data: metaData
+        meta_data: metaData,
       };
 
       // console.log("[FollowUpDrawer] Submitting call history:", payload);
@@ -265,7 +267,9 @@ export function FollowUpDrawer({
               )}
               <div>
                 <h2 className="text-base md:text-lg">Follow Up</h2>
-                <p className="text-xs md:text-sm text-white/80 mt-1">{taskTitle}</p>
+                <p className="text-xs md:text-sm text-white/80 mt-1">
+                  {taskTitle}
+                </p>
               </div>
             </div>
           </div>
@@ -284,7 +288,10 @@ export function FollowUpDrawer({
                 <SelectContent className="max-h-[300px]">
                   {callReasons.length > 0 ? (
                     callReasons.map((status) => (
-                      <SelectItem key={status.status_code} value={status.status_code}>
+                      <SelectItem
+                        key={status.status_code}
+                        value={status.status_code}
+                      >
                         {status.status_name}
                       </SelectItem>
                     ))
@@ -309,7 +316,10 @@ export function FollowUpDrawer({
                   </SelectTrigger>
                   <SelectContent className="max-h-[300px]">
                     {subReasons.map((status) => (
-                      <SelectItem key={status.status_code} value={status.status_code}>
+                      <SelectItem
+                        key={status.status_code}
+                        value={status.status_code}
+                      >
                         {status.status_name}
                       </SelectItem>
                     ))}
@@ -338,9 +348,13 @@ export function FollowUpDrawer({
                         className="mt-1 rounded border-slate-300"
                       />
                       <div className="flex-1">
-                        <p className="text-sm font-medium text-slate-900">{action.title}</p>
+                        <p className="text-sm font-medium text-slate-900">
+                          {action.title}
+                        </p>
                         {action.description && (
-                          <p className="text-xs text-slate-500 mt-0.5">{action.description}</p>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            {action.description}
+                          </p>
                         )}
                       </div>
                     </div>
@@ -363,9 +377,15 @@ export function FollowUpDrawer({
                     <CalendarIcon className="mr-2 h-4 w-4 text-slate-500" />
                     <span className="text-sm">
                       {followUpDate && followUpTime ? (
-                        `${followUpDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} at ${followUpTime}`
+                        `${followUpDate.toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })} at ${followUpTime}`
                       ) : (
-                        <span className="text-muted-foreground">Pick date and time</span>
+                        <span className="text-muted-foreground">
+                          Pick date and time
+                        </span>
                       )}
                     </span>
                   </Button>
@@ -384,13 +404,18 @@ export function FollowUpDrawer({
                       />
                     </div>
                     <div className="border-t pt-4">
-                      <Label className="text-sm font-medium mb-2 block">Select Time</Label>
-                      <Select value={followUpTime} onValueChange={(time) => {
-                        setFollowUpTime(time);
-                        if (followUpDate) {
-                          setCalendarOpen(false);
-                        }
-                      }}>
+                      <Label className="text-sm font-medium mb-2 block">
+                        Select Time
+                      </Label>
+                      <Select
+                        value={followUpTime}
+                        onValueChange={(time) => {
+                          setFollowUpTime(time);
+                          if (followUpDate) {
+                            setCalendarOpen(false);
+                          }
+                        }}
+                      >
                         <SelectTrigger className="w-full h-10 border-slate-300">
                           <Clock className="mr-2 h-4 w-4 text-slate-500" />
                           <SelectValue placeholder="Pick time" />
@@ -437,7 +462,12 @@ export function FollowUpDrawer({
               <Button
                 type="button"
                 onClick={handleSubmit}
-                disabled={!callReason || (subReasons.length > 0 && !callSubReason) || !remarks.trim() || isSubmitting}
+                disabled={
+                  !callReason ||
+                  (subReasons.length > 0 && !callSubReason) ||
+                  !remarks.trim() ||
+                  isSubmitting
+                }
                 className="px-6 h-10 bg-[#13538a] hover:bg-[#13538a]/90 disabled:opacity-50"
               >
                 {isSubmitting ? "Saving..." : "Save Follow-up"}

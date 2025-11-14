@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import { useEffect, useState } from "react";
 import { Calendar as CalendarIcon, Clock, ArrowLeft } from "lucide-react";
@@ -131,26 +131,26 @@ export function ScheduleDrawer({
   const timeSlots = generateTimeSlots();
 
   const toggleDay = (day: string) => {
-    setCustomSkipDays(prev =>
-      prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]
+    setCustomSkipDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
     );
   };
 
   const toggleWeeklyDay = (day: string) => {
-    setWeeklySelectedDays(prev =>
-      prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]
+    setWeeklySelectedDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
     );
   };
 
   // Convert day abbreviations to uppercase 3-letter format (SUN, SAT, etc.)
   const convertDaysToCodes = (dayList: string[]): string[] => {
-    return dayList.map(day => day.toUpperCase().slice(0, 3));
+    return dayList.map((day) => day.toUpperCase().slice(0, 3));
   };
 
   const handleTaskSelection = (actionId: string) => {
-    setSelectedTaskIds(prev =>
+    setSelectedTaskIds((prev) =>
       prev.includes(actionId)
-        ? prev.filter(id => id !== actionId)
+        ? prev.filter((id) => id !== actionId)
         : [...prev, actionId]
     );
   };
@@ -223,7 +223,10 @@ export function ScheduleDrawer({
       } catch (error) {
         console.error("[ScheduleDrawer] Error booking appointment:", error);
         toast.error("Failed to book appointment", {
-          description: error instanceof Error ? error.message : "An unexpected error occurred",
+          description:
+            error instanceof Error
+              ? error.message
+              : "An unexpected error occurred",
         });
       } finally {
         setIsSubmitting(false);
@@ -253,7 +256,9 @@ export function ScheduleDrawer({
 
       totalSessions = parseInt(customSessions, 10);
       if (isNaN(totalSessions) || totalSessions <= 0) {
-        toast.error("Please enter a valid number of sessions (must be greater than 0)");
+        toast.error(
+          "Please enter a valid number of sessions (must be greater than 0)"
+        );
         return;
       }
 
@@ -264,7 +269,9 @@ export function ScheduleDrawer({
 
       gapDays = parseInt(customGap, 10);
       if (isNaN(gapDays) || gapDays < 0) {
-        toast.error("Please enter a valid gap between sessions (must be 0 or greater)");
+        toast.error(
+          "Please enter a valid gap between sessions (must be 0 or greater)"
+        );
         return;
       }
 
@@ -278,7 +285,9 @@ export function ScheduleDrawer({
 
       weeksCount = parseInt(numberOfWeeks, 10);
       if (isNaN(weeksCount) || weeksCount <= 0) {
-        toast.error("Please enter a valid number of weeks (must be greater than 0)");
+        toast.error(
+          "Please enter a valid number of weeks (must be greater than 0)"
+        );
         return;
       }
 
@@ -287,10 +296,7 @@ export function ScheduleDrawer({
         return;
       }
 
-      totalSessions = Math.max(
-        weeklySelectedDays.length * weeksCount,
-        1
-      );
+      totalSessions = Math.max(weeklySelectedDays.length * weeksCount, 1);
       gapDays = 0; // Weekly schedules rely on explicit pattern instead of numeric gaps
       weeklyPattern = convertDaysToCodes(weeklySelectedDays);
     }
@@ -304,7 +310,12 @@ export function ScheduleDrawer({
       const formattedTime = `${hours}:${minutes}:00`;
 
       // Map scheduling types: CUSTOM -> SIMPLE, WEEKLY -> WEEKLY_PATTERN
-      const apiSchedulingType = schedulingType === "CUSTOM" ? "SIMPLE" : schedulingType === "WEEKLY" ? "WEEKLY_PATTERN" : schedulingType;
+      const apiSchedulingType =
+        schedulingType === "CUSTOM"
+          ? "SIMPLE"
+          : schedulingType === "WEEKLY"
+          ? "WEEKLY_PATTERN"
+          : schedulingType;
 
       const scheduleRequest: CreateScheduleRequest = {
         patient_id: patientId,
@@ -342,7 +353,10 @@ export function ScheduleDrawer({
     } catch (error) {
       console.error("[ScheduleDrawer] Error creating schedule:", error);
       toast.error("Failed to create schedule", {
-        description: error instanceof Error ? error.message : "An unexpected error occurred",
+        description:
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred",
       });
     } finally {
       setIsSubmitting(false);
@@ -351,7 +365,11 @@ export function ScheduleDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full" closeIconClassName="text-white">
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-lg overflow-y-auto p-0 max-w-full"
+        closeIconClassName="text-white"
+      >
         <div className="h-full flex flex-col">
           {/* Header */}
           <div className="bg-[#13538a] text-white px-4 md:px-6 py-4 md:py-5">
@@ -367,7 +385,9 @@ export function ScheduleDrawer({
               )}
               <div>
                 <h2 className="text-base md:text-lg">Schedule Task</h2>
-                <p className="text-xs md:text-sm text-white/80 mt-1">{taskTitle}</p>
+                <p className="text-xs md:text-sm text-white/80 mt-1">
+                  {taskTitle}
+                </p>
               </div>
             </div>
           </div>
@@ -394,7 +414,8 @@ export function ScheduleDrawer({
                             : false
                         }
                         onCheckedChange={() =>
-                          action.action_id && handleTaskSelection(action.action_id)
+                          action.action_id &&
+                          handleTaskSelection(action.action_id)
                         }
                         className="mt-1 border-slate-300 data-[state=checked]:bg-[#13538a] data-[state=checked]:border-[#13538a]"
                       />
@@ -403,7 +424,12 @@ export function ScheduleDrawer({
                         className="flex-1 cursor-pointer"
                       >
                         <p className="text-sm font-medium text-slate-900">
-                          {action.title} {action.action_type && <span className="text-slate-500">({action.action_type})</span>}
+                          {action.title}{" "}
+                          {action.action_type && (
+                            <span className="text-slate-500">
+                              ({action.action_type})
+                            </span>
+                          )}
                         </p>
                       </Label>
                     </div>
@@ -432,7 +458,10 @@ export function ScheduleDrawer({
                     <CalendarIcon className="mr-2 h-4 w-4 text-slate-500" />
                     <span className="text-sm">
                       {selectedDateTime
-                        ? `${selectedDateTime.toLocaleDateString()} at ${selectedDateTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                        ? `${selectedDateTime.toLocaleDateString()} at ${selectedDateTime.toLocaleTimeString(
+                            [],
+                            { hour: "2-digit", minute: "2-digit" }
+                          )}`
                         : "Select date and time"}
                     </span>
                   </Button>
@@ -453,7 +482,9 @@ export function ScheduleDrawer({
                             const newDateTime = new Date(date);
                             if (selectedDateTime) {
                               newDateTime.setHours(selectedDateTime.getHours());
-                              newDateTime.setMinutes(selectedDateTime.getMinutes());
+                              newDateTime.setMinutes(
+                                selectedDateTime.getMinutes()
+                              );
                             } else {
                               newDateTime.setHours(9);
                               newDateTime.setMinutes(0);
@@ -467,12 +498,26 @@ export function ScheduleDrawer({
 
                     {/* Time Selector */}
                     <div className="space-y-2 px-4">
-                      <Label className="text-sm text-slate-700">Select Time</Label>
+                      <Label className="text-sm text-slate-700">
+                        Select Time
+                      </Label>
                       <Select
-                        value={selectedDateTime ? `${selectedDateTime.getHours().toString().padStart(2, '0')}:${selectedDateTime.getMinutes().toString().padStart(2, '0')}` : undefined}
+                        value={
+                          selectedDateTime
+                            ? `${selectedDateTime
+                                .getHours()
+                                .toString()
+                                .padStart(2, "0")}:${selectedDateTime
+                                .getMinutes()
+                                .toString()
+                                .padStart(2, "0")}`
+                            : undefined
+                        }
                         onValueChange={(time) => {
-                          const [hours, minutes] = time.split(':').map(Number);
-                          const newDateTime = selectedDateTime ? new Date(selectedDateTime) : new Date();
+                          const [hours, minutes] = time.split(":").map(Number);
+                          const newDateTime = selectedDateTime
+                            ? new Date(selectedDateTime)
+                            : new Date();
                           newDateTime.setHours(hours);
                           newDateTime.setMinutes(minutes);
                           newDateTime.setSeconds(0);
@@ -509,28 +554,57 @@ export function ScheduleDrawer({
             </div>
 
             {/* Scheduling Type */}
-            {(actionType?.toLowerCase() === "chemotherapy" || actionType?.toLowerCase() === "radiation" || actionType?.toLowerCase() === "radiation therapy" || actionType?.toLowerCase() === "radiation_therapy") && (
+            {(actionType?.toLowerCase() === "chemotherapy" ||
+              actionType?.toLowerCase() === "radiation" ||
+              actionType?.toLowerCase() === "radiation therapy" ||
+              actionType?.toLowerCase() === "radiation_therapy") && (
               <div className="space-y-2">
                 <Label className="text-sm text-slate-700">
                   Scheduling Type <span className="text-red-500">*</span>
                 </Label>
-                <RadioGroup value={schedulingType} onValueChange={(value) => setSchedulingType(value as SchedulingType)}>
+                <RadioGroup
+                  value={schedulingType}
+                  onValueChange={(value) =>
+                    setSchedulingType(value as SchedulingType)
+                  }
+                >
                   <div className="flex flex-wrap gap-6">
                     <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="SIMPLE" id="simple" className="border-[#13538a] text-[#13538a]" />
-                      <Label htmlFor="simple" className="cursor-pointer text-sm">
+                      <RadioGroupItem
+                        value="SIMPLE"
+                        id="simple"
+                        className="border-[#13538a] text-[#13538a]"
+                      />
+                      <Label
+                        htmlFor="simple"
+                        className="cursor-pointer text-sm"
+                      >
                         Simple
                       </Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="WEEKLY" id="weekly" className="border-[#13538a] text-[#13538a]" />
-                      <Label htmlFor="weekly" className="cursor-pointer text-sm">
+                      <RadioGroupItem
+                        value="WEEKLY"
+                        id="weekly"
+                        className="border-[#13538a] text-[#13538a]"
+                      />
+                      <Label
+                        htmlFor="weekly"
+                        className="cursor-pointer text-sm"
+                      >
                         Weekly
                       </Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="CUSTOM" id="custom" className="border-[#13538a] text-[#13538a]" />
-                      <Label htmlFor="custom" className="cursor-pointer text-sm">
+                      <RadioGroupItem
+                        value="CUSTOM"
+                        id="custom"
+                        className="border-[#13538a] text-[#13538a]"
+                      />
+                      <Label
+                        htmlFor="custom"
+                        className="cursor-pointer text-sm"
+                      >
                         Custom
                       </Label>
                     </div>
@@ -588,7 +662,9 @@ export function ScheduleDrawer({
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm text-slate-700">Skip Days (Optional)</Label>
+                  <Label className="text-sm text-slate-700">
+                    Skip Days (Optional)
+                  </Label>
                   <div className="flex flex-wrap gap-3">
                     {days.map((day) => (
                       <div key={day} className="flex items-center space-x-2">
@@ -647,7 +723,10 @@ export function ScheduleDrawer({
                   </Label>
                   <div className="flex flex-wrap gap-3">
                     {days.map((day) => (
-                      <div key={`weekly-${day}`} className="flex items-center space-x-2">
+                      <div
+                        key={`weekly-${day}`}
+                        className="flex items-center space-x-2"
+                      >
                         <Checkbox
                           id={`weekly-${day}`}
                           checked={weeklySelectedDays.includes(day)}
@@ -705,8 +784,8 @@ export function ScheduleDrawer({
                     ? "Booking..."
                     : "Creating..."
                   : schedulingType === "SIMPLE"
-                    ? "Book Appointment"
-                    : "Schedule Task"}
+                  ? "Book Appointment"
+                  : "Schedule Task"}
               </Button>
             </div>
           </div>

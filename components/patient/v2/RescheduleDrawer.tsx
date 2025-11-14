@@ -1,11 +1,8 @@
-"use client"
+"use client";
 
 import { useState } from "react";
 import { Calendar as CalendarIcon, Clock, ArrowLeft } from "lucide-react";
-import {
-  Sheet,
-  SheetContent,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
@@ -46,7 +43,8 @@ export function RescheduleDrawer({
   appointments,
   onRescheduled,
 }: RescheduleDrawerProps) {
-  const [selectedAppointmentId, setSelectedAppointmentId] = useState<string>("");
+  const [selectedAppointmentId, setSelectedAppointmentId] =
+    useState<string>("");
   const [selectedDateTime, setSelectedDateTime] = useState<Date>();
   const [dateTimeOpen, setDateTimeOpen] = useState(false);
   const [remarks, setRemarks] = useState("");
@@ -70,7 +68,7 @@ export function RescheduleDrawer({
         const ampm = hour >= 12 ? "PM" : "AM";
         slots.push({
           value: `${hourStr}:${minuteStr}`,
-          label: `${hour12}:${minuteStr} ${ampm}`
+          label: `${hour12}:${minuteStr} ${ampm}`,
         });
       }
     }
@@ -130,9 +128,15 @@ export function RescheduleDrawer({
       setRemarks("");
       onClose();
     } catch (error) {
-      console.error("[RescheduleDrawer] Error rescheduling appointment:", error);
+      console.error(
+        "[RescheduleDrawer] Error rescheduling appointment:",
+        error
+      );
       toast.error("Failed to reschedule appointment", {
-        description: error instanceof Error ? error.message : "An unexpected error occurred",
+        description:
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred",
       });
     } finally {
       setIsSubmitting(false);
@@ -161,7 +165,9 @@ export function RescheduleDrawer({
               )}
               <div>
                 <h2 className="text-base md:text-lg">Reschedule Appointment</h2>
-                <p className="text-xs md:text-sm text-white/80 mt-1">{taskTitle}</p>
+                <p className="text-xs md:text-sm text-white/80 mt-1">
+                  {taskTitle}
+                </p>
               </div>
             </div>
           </div>
@@ -177,14 +183,18 @@ export function RescheduleDrawer({
             {/* Appointment Selection */}
             <div className="space-y-2">
               <Label className="text-sm text-slate-700">
-                Select Appointment to Reschedule <span className="text-red-500">*</span>
+                Select Appointment to Reschedule{" "}
+                <span className="text-red-500">*</span>
               </Label>
               {scheduledAppointments.length === 0 ? (
                 <div className="text-center py-8 text-slate-500 text-sm">
                   No scheduled appointments found
                 </div>
               ) : (
-                <RadioGroup value={selectedAppointmentId} onValueChange={setSelectedAppointmentId}>
+                <RadioGroup
+                  value={selectedAppointmentId}
+                  onValueChange={setSelectedAppointmentId}
+                >
                   <div className="space-y-2">
                     {scheduledAppointments.map((appointment) => (
                       <div
@@ -208,9 +218,11 @@ export function RescheduleDrawer({
                             <div className="flex items-center gap-2 mb-1">
                               <CalendarIcon className="w-4 h-4 text-slate-600" />
                               <span className="text-sm font-medium text-slate-900">
-                                {new Date(appointment.appointment_date || "").toLocaleString('en-US', {
-                                  dateStyle: 'medium',
-                                  timeStyle: 'short'
+                                {new Date(
+                                  appointment.appointment_date || ""
+                                ).toLocaleString("en-US", {
+                                  dateStyle: "medium",
+                                  timeStyle: "short",
                                 })}
                               </span>
                             </div>
@@ -229,18 +241,26 @@ export function RescheduleDrawer({
                                 Department: {appointment.department}
                               </p>
                             )}
-                            {appointment.actions && appointment.actions.length > 0 && (
-                              <div className="mt-2 pt-2 border-t border-slate-200">
-                                <p className="text-xs text-slate-500 mb-1">Tasks:</p>
-                                <div className="space-y-1">
-                                  {appointment.actions.map((action, index) => (
-                                    <p key={index} className="text-xs text-slate-700 pl-2">
-                                      • {action.title || action.description}
-                                    </p>
-                                  ))}
+                            {appointment.actions &&
+                              appointment.actions.length > 0 && (
+                                <div className="mt-2 pt-2 border-t border-slate-200">
+                                  <p className="text-xs text-slate-500 mb-1">
+                                    Tasks:
+                                  </p>
+                                  <div className="space-y-1">
+                                    {appointment.actions.map(
+                                      (action, index) => (
+                                        <p
+                                          key={index}
+                                          className="text-xs text-slate-700 pl-2"
+                                        >
+                                          • {action.title || action.description}
+                                        </p>
+                                      )
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                            )}
+                              )}
                           </label>
                         </div>
                       </div>
@@ -264,7 +284,10 @@ export function RescheduleDrawer({
                     <CalendarIcon className="mr-2 h-4 w-4 text-slate-500" />
                     <span className="text-sm">
                       {selectedDateTime
-                        ? `${selectedDateTime.toLocaleDateString()} at ${selectedDateTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                        ? `${selectedDateTime.toLocaleDateString()} at ${selectedDateTime.toLocaleTimeString(
+                            [],
+                            { hour: "2-digit", minute: "2-digit" }
+                          )}`
                         : "Select date and time"}
                     </span>
                   </Button>
@@ -284,7 +307,9 @@ export function RescheduleDrawer({
                             const newDateTime = new Date(date);
                             if (selectedDateTime) {
                               newDateTime.setHours(selectedDateTime.getHours());
-                              newDateTime.setMinutes(selectedDateTime.getMinutes());
+                              newDateTime.setMinutes(
+                                selectedDateTime.getMinutes()
+                              );
                             } else {
                               newDateTime.setHours(9);
                               newDateTime.setMinutes(0);
@@ -299,12 +324,26 @@ export function RescheduleDrawer({
 
                     {/* Time Selector */}
                     <div className="space-y-2 px-4">
-                      <Label className="text-sm text-slate-700">Select Time</Label>
+                      <Label className="text-sm text-slate-700">
+                        Select Time
+                      </Label>
                       <Select
-                        value={selectedDateTime ? `${selectedDateTime.getHours().toString().padStart(2, '0')}:${selectedDateTime.getMinutes().toString().padStart(2, '0')}` : undefined}
+                        value={
+                          selectedDateTime
+                            ? `${selectedDateTime
+                                .getHours()
+                                .toString()
+                                .padStart(2, "0")}:${selectedDateTime
+                                .getMinutes()
+                                .toString()
+                                .padStart(2, "0")}`
+                            : undefined
+                        }
                         onValueChange={(time) => {
-                          const [hours, minutes] = time.split(':').map(Number);
-                          const newDateTime = selectedDateTime ? new Date(selectedDateTime) : new Date();
+                          const [hours, minutes] = time.split(":").map(Number);
+                          const newDateTime = selectedDateTime
+                            ? new Date(selectedDateTime)
+                            : new Date();
                           newDateTime.setHours(hours);
                           newDateTime.setMinutes(minutes);
                           newDateTime.setSeconds(0);

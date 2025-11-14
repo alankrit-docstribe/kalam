@@ -307,6 +307,29 @@ export function CallingPerformance({ data }: CallingPerformanceProps) {
                 );
               })}
             </tbody>
+            {agentPerformance.length > 0 && (
+              <tfoot>
+                <tr className="border-t-2 border-slate-300 bg-slate-50 font-semibold">
+                  <td className="py-2.5 px-3">
+                    <span className="text-sm text-slate-900">Total</span>
+                  </td>
+                  <td className="py-2.5 px-3 text-right text-sm text-slate-900">{summary.totalAssigned}</td>
+                  <td className="py-2.5 px-3 text-right text-sm text-slate-900">{summary.totalCalled}</td>
+                  <td className="py-2.5 px-3 text-right">
+                    <Badge variant="outline" className="bg-green-100 text-green-800 border-green-400 text-xs font-semibold">
+                      {callRate}%
+                    </Badge>
+                  </td>
+                  <td className="py-2.5 px-3 text-right text-sm text-slate-900">{summary.totalBookings}</td>
+                  <td className="py-2.5 px-3 text-right">
+                    <Badge variant="outline" className="bg-purple-100 text-purple-800 border-purple-400 text-xs font-semibold">
+                      {bookingRate}%
+                    </Badge>
+                  </td>
+                  <td className="py-2.5 px-3 text-right text-sm text-slate-900">{summary.totalCompleted}</td>
+                </tr>
+              </tfoot>
+            )}
           </table>
 
           {agentPerformance.length === 0 && (
@@ -380,39 +403,119 @@ export function CallingPerformance({ data }: CallingPerformanceProps) {
                 {isExpanded && (
                   <div className="bg-white p-3">
                     <div className="space-y-2">
-                      {agent.items.map((item, index) => (
-                        <div key={index} className="bg-slate-50 rounded-lg p-3 border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 transition-all">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3 flex-1">
-                              <div className="flex flex-col gap-1">
-                                <span className="text-sm font-medium text-slate-900">{formatTaskType(item.task_type_code)}</span>
-                                <Badge variant="outline" className={`${getBucketColor(item.bucket)} text-xs w-fit`}>
-                                  {formatBucket(item.bucket)}
-                                </Badge>
+                      {agent.items.map((item, index) => {
+                        const hasCallDerived = item.call_derived_summary && Object.keys(item.call_derived_summary).length > 0;
+
+                        return (
+                          <div key={index} className="bg-slate-50 rounded-lg border border-slate-200">
+                            <div className="p-3 hover:border-blue-300 hover:bg-blue-50/30 transition-all">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3 flex-1">
+                                  <div className="flex flex-col gap-1">
+                                    <span className="text-sm font-medium text-slate-900">{formatTaskType(item.task_type_code)}</span>
+                                    <Badge variant="outline" className={`${getBucketColor(item.bucket)} text-xs w-fit`}>
+                                      {formatBucket(item.bucket)}
+                                    </Badge>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-4">
+                                  <div className="text-center">
+                                    <div className="text-[10px] text-slate-500 uppercase tracking-wide">Assigned</div>
+                                    <div className="text-sm font-semibold text-slate-900">{item.assigned_count}</div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-[10px] text-slate-500 uppercase tracking-wide">Called</div>
+                                    <div className="text-sm font-semibold text-green-600">{item.called_count}</div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-[10px] text-slate-500 uppercase tracking-wide">Bookings</div>
+                                    <div className="text-sm font-semibold text-purple-600">{item.booking_count}</div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-[10px] text-slate-500 uppercase tracking-wide">Completed</div>
+                                    <div className="text-sm font-semibold text-emerald-600">{item.completed_count}</div>
+                                  </div>
+                                </div>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-4">
-                              <div className="text-center">
-                                <div className="text-[10px] text-slate-500 uppercase tracking-wide">Assigned</div>
-                                <div className="text-sm font-semibold text-slate-900">{item.assigned_count}</div>
+                            {/* Call Derived Summary */}
+                            {hasCallDerived && (
+                              <div className="px-3 pb-3 pt-2 border-t border-slate-200 bg-gradient-to-b from-white to-slate-50">
+                                <div className="text-xs font-semibold text-slate-700 mb-2 flex items-center gap-1">
+                                  <TrendingUp className="w-3 h-3" />
+                                  Call Insights
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 text-xs">
+                                  {/* Journey Stage */}
+                                  {item.call_derived_summary?.journey_stage && Object.keys(item.call_derived_summary.journey_stage).length > 0 && (
+                                    <div className="bg-white rounded p-2 border border-slate-200">
+                                      <div className="text-[10px] text-slate-500 uppercase font-semibold mb-1">Journey Stage</div>
+                                      {Object.entries(item.call_derived_summary.journey_stage).map(([stage, count]) => (
+                                        <div key={stage} className="flex justify-between items-center py-0.5">
+                                          <span className="text-slate-700 text-[11px]">{formatBucket(stage)}</span>
+                                          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-300 text-[10px] px-1 py-0">
+                                            {count}
+                                          </Badge>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+
+                                  {/* Package Interest */}
+                                  {item.call_derived_summary?.package_interest && Object.keys(item.call_derived_summary.package_interest).length > 0 && (
+                                    <div className="bg-white rounded p-2 border border-slate-200">
+                                      <div className="text-[10px] text-slate-500 uppercase font-semibold mb-1">Package Interest</div>
+                                      {Object.entries(item.call_derived_summary.package_interest).map(([pkg, count]) => (
+                                        <div key={pkg} className="flex justify-between items-center py-0.5">
+                                          <span className="text-slate-700 text-[11px]">{formatBucket(pkg)}</span>
+                                          <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-300 text-[10px] px-1 py-0">
+                                            {count}
+                                          </Badge>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+
+                                  {/* Churn Risk */}
+                                  {item.call_derived_summary?.churn_risk && Object.keys(item.call_derived_summary.churn_risk).length > 0 && (
+                                    <div className="bg-white rounded p-2 border border-slate-200">
+                                      <div className="text-[10px] text-slate-500 uppercase font-semibold mb-1">Churn Risk</div>
+                                      {Object.entries(item.call_derived_summary.churn_risk).map(([risk, count]) => {
+                                        const color = risk.toLowerCase() === 'high' ? 'red' : risk.toLowerCase() === 'medium' ? 'amber' : 'green';
+                                        return (
+                                          <div key={risk} className="flex justify-between items-center py-0.5">
+                                            <span className="text-slate-700 text-[11px] capitalize">{risk}</span>
+                                            <Badge variant="outline" className={`bg-${color}-50 text-${color}-700 border-${color}-300 text-[10px] px-1 py-0`}>
+                                              {count}
+                                            </Badge>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+
+                                  {/* Conversion Flag */}
+                                  {item.call_derived_summary?.conversion_flag && Object.keys(item.call_derived_summary.conversion_flag).length > 0 && (
+                                    <div className="bg-white rounded p-2 border border-slate-200">
+                                      <div className="text-[10px] text-slate-500 uppercase font-semibold mb-1">Conversion</div>
+                                      {Object.entries(item.call_derived_summary.conversion_flag).map(([flag, count]) => (
+                                        <div key={flag} className="flex justify-between items-center py-0.5">
+                                          <span className="text-slate-700 text-[11px] capitalize">{flag}</span>
+                                          <Badge variant="outline" className={`${flag === 'true' ? 'bg-green-50 text-green-700 border-green-300' : 'bg-slate-50 text-slate-700 border-slate-300'} text-[10px] px-1 py-0`}>
+                                            {count}
+                                          </Badge>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                              <div className="text-center">
-                                <div className="text-[10px] text-slate-500 uppercase tracking-wide">Called</div>
-                                <div className="text-sm font-semibold text-green-600">{item.called_count}</div>
-                              </div>
-                              <div className="text-center">
-                                <div className="text-[10px] text-slate-500 uppercase tracking-wide">Bookings</div>
-                                <div className="text-sm font-semibold text-purple-600">{item.booking_count}</div>
-                              </div>
-                              <div className="text-center">
-                                <div className="text-[10px] text-slate-500 uppercase tracking-wide">Completed</div>
-                                <div className="text-sm font-semibold text-emerald-600">{item.completed_count}</div>
-                              </div>
-                            </div>
+                            )}
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}

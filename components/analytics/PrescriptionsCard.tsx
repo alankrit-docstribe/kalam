@@ -21,10 +21,10 @@ export function PrescriptionsCard({ prescriptions }: PrescriptionsCardProps) {
   const successRate = Math.round((prescriptions.completed / prescriptions.total) * 100);
 
   return (
-    <Card className="p-5">
-      <div className="mb-4">
-        <h2 className="text-xl text-slate-900">Prescription Status</h2>
-        <p className="text-slate-600 text-sm mt-1">Success rate overview</p>
+    <Card className="p-4">
+      <div className="mb-3">
+        <h2 className="text-base font-semibold text-slate-900">Prescription Status</h2>
+        <p className="text-slate-600 text-xs mt-1">Success rate overview</p>
       </div>
 
       <div className="h-40">
@@ -48,33 +48,33 @@ export function PrescriptionsCard({ prescriptions }: PrescriptionsCardProps) {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-4 space-y-3">
-        <div className="flex items-center justify-between p-2.5 bg-green-50 rounded-lg">
+      <div className="mt-3 space-y-2">
+        <div className="flex items-center justify-between p-2 bg-green-50 rounded-lg">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
             <div>
               <p className="text-xs text-slate-600">Completed</p>
-              <p className="text-lg text-slate-900">{prescriptions.completed}</p>
+              <p className="text-sm font-semibold text-slate-900">{prescriptions.completed}</p>
             </div>
           </div>
-          <span className="text-green-600">{successRate}%</span>
+          <span className="text-sm font-medium text-green-600">{successRate}%</span>
         </div>
 
-        <div className="flex items-center justify-between p-2.5 bg-red-50 rounded-lg">
+        <div className="flex items-center justify-between p-2 bg-red-50 rounded-lg">
           <div className="flex items-center gap-2">
-            <XCircle className="h-4 w-4 text-red-600" />
+            <XCircle className="h-3.5 w-3.5 text-red-600" />
             <div>
               <p className="text-xs text-slate-600">Failed</p>
-              <p className="text-lg text-slate-900">{prescriptions.failed}</p>
+              <p className="text-sm font-semibold text-slate-900">{prescriptions.failed}</p>
             </div>
           </div>
-          <span className="text-red-600">{Math.round((prescriptions.failed / prescriptions.total) * 100)}%</span>
+          <span className="text-sm font-medium text-red-600">{Math.round((prescriptions.failed / prescriptions.total) * 100)}%</span>
         </div>
 
-        <div className="pt-3 border-t border-slate-200">
+        <div className="pt-2 border-t border-slate-200">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-slate-600">Total Prescriptions</span>
-            <span className="text-lg text-slate-900">{prescriptions.total}</span>
+            <span className="text-xs text-slate-600">Total Prescriptions</span>
+            <span className="text-sm font-semibold text-slate-900">{prescriptions.total}</span>
           </div>
         </div>
       </div>

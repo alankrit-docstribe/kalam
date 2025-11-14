@@ -22,18 +22,18 @@ export function TasksBreakdown({ tasks }: TasksBreakdownProps) {
   const sortedTasks = [...tasks].sort((a, b) => b.total_tasks - a.total_tasks);
 
   return (
-    <Card className="p-5">
-      <div className="mb-4">
-        <h2 className="text-xl text-slate-900">Tasks by Type</h2>
-        <p className="text-slate-600 text-sm mt-1">Breakdown of all task categories</p>
+    <Card className="p-4">
+      <div className="mb-3">
+        <h2 className="text-base font-semibold text-slate-900">Tasks by Type</h2>
+        <p className="text-slate-600 text-xs mt-1">Breakdown of all task categories</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {sortedTasks.map((task, index) => (
-          <div key={index} className="border border-slate-200 rounded-lg p-3 hover:border-slate-300 transition-colors">
-            <div className="flex items-start justify-between mb-2">
-              <p className="text-slate-900">{formatTaskName(task.task_type_code)}</p>
-              <p className="text-2xl text-slate-900">{task.total_tasks}</p>
+          <div key={index} className="border border-slate-200 rounded-lg p-2.5 hover:border-slate-300 transition-colors">
+            <div className="flex items-start justify-between mb-1.5">
+              <p className="text-sm text-slate-900">{formatTaskName(task.task_type_code)}</p>
+              <p className="text-lg font-semibold text-slate-900">{task.total_tasks}</p>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {task.by_status.pending && (

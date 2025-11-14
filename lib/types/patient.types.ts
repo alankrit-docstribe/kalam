@@ -291,6 +291,7 @@ export interface UpdatePatientProfileRequest {
   secondary_phone?: string;
   doctor_name?: string;
   department?: string;
+  care_plan_filters?: Partial<CarePlanFilters>;
 }
 
 export interface UpdatePatientProfileResponse {

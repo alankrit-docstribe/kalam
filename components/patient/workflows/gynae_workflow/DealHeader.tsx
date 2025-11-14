@@ -6,13 +6,34 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { EditableFieldPopover } from "@/components/patient/v2/EditableFieldPopover";
 import { Button } from "@/components/ui/button";
-import type { Patient } from "@/lib/types/patient.types";
+import type { CarePlanFilters, Patient } from "@/lib/types/patient.types";
 
 interface DealHeaderProps {
   patient: Patient;
   onMobileMenuToggle?: () => void;
   onPatientUpdate?: () => Promise<void>;
 }
+
+const CARE_PLAN_NUMERIC_FIELDS: Array<keyof CarePlanFilters> = [
+  "emp",
+  "gravida",
+  "para",
+  "live",
+  "abortion",
+  "death",
+];
+
+const CARE_PLAN_FIELD_LABELS: Record<keyof CarePlanFilters, string> = {
+  edd: "EDD",
+  lmp: "LMP",
+  gravida: "Gravida",
+  para: "Para",
+  live: "Live",
+  abortion: "Abortion",
+  death: "Death",
+  emp: "EMP",
+  pregnancy_confirmed: "Pregnancy confirmation",
+};
 
 export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
   const [copiedPhone, setCopiedPhone] = React.useState(false);
@@ -84,6 +105,9 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
     fraction: patient.clinical_summary?.fraction || null,
     cycle: patient.clinical_summary?.cycle || null,
   });
+  const [carePlanData, setCarePlanData] = React.useState<Partial<CarePlanFilters>>(
+    patient.care_plan_filters ? { ...patient.care_plan_filters } : {}
+  );
 
   // Get clinical flags
   const ipPotentialFlag = patient.clinical_summary?.ip_potential?.ip_potential_flag;
@@ -102,6 +126,7 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
       fraction: patient.clinical_summary?.fraction || null,
       cycle: patient.clinical_summary?.cycle || null,
     });
+    setCarePlanData(patient.care_plan_filters ? { ...patient.care_plan_filters } : {});
   }, [patient, formatPatientName]);
 
   const handleFieldUpdate = async (field: string, value: string) => {
@@ -149,6 +174,74 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
         [field]: value,
       }));
       toast.success(`Updated successfully`);
+    }
+  };
+
+  const parseCarePlanFieldValue = (
+    field: keyof CarePlanFilters,
+    value: string
+  ): CarePlanFilters[keyof CarePlanFilters] | null => {
+    const trimmedValue = value.trim();
+
+    if (field === "pregnancy_confirmed") {
+      if (!trimmedValue) return null;
+      const normalized = trimmedValue.toLowerCase();
+      if (normalized === "yes" || normalized === "true") return true;
+      if (normalized === "no" || normalized === "false") return false;
+      return null;
+    }
+
+    if (CARE_PLAN_NUMERIC_FIELDS.includes(field)) {
+      if (trimmedValue === "") return null;
+      const parsedNumber = Number(trimmedValue);
+      return Number.isNaN(parsedNumber) ? null : parsedNumber;
+    }
+
+    return trimmedValue || null;
+  };
+
+  const handleCarePlanTagUpdate = async (
+    field: keyof CarePlanFilters,
+    value: string
+  ) => {
+    const parsedValue = parseCarePlanFieldValue(field, value);
+    const normalizedNewValue = parsedValue ?? null;
+    const previousValue = carePlanData[field];
+
+    if (Object.is(previousValue ?? null, normalizedNewValue)) {
+      return;
+    }
+
+    setCarePlanData((prev) => ({
+      ...prev,
+      [field]: normalizedNewValue,
+    }));
+
+    try {
+      const { updatePatientProfile } = await import("@/lib/services/patient.service");
+
+      const response = await updatePatientProfile(patient.patient_id, {
+        care_plan_filters: {
+          [field]: normalizedNewValue,
+        },
+      });
+
+      if (response.success) {
+        toast.success(`${CARE_PLAN_FIELD_LABELS[field]} updated successfully`);
+      } else {
+        setCarePlanData((prev) => ({
+          ...prev,
+          [field]: previousValue,
+        }));
+        toast.error(`Failed to update ${CARE_PLAN_FIELD_LABELS[field].toLowerCase()}. Please try again.`);
+      }
+    } catch (error) {
+      setCarePlanData((prev) => ({
+        ...prev,
+        [field]: previousValue,
+      }));
+      console.error("Failed to update care plan field:", error);
+      toast.error(`Failed to update ${CARE_PLAN_FIELD_LABELS[field].toLowerCase()}. Please try again.`);
     }
   };
 
@@ -254,70 +347,142 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
       {/* Care Plan Info - Gynae Workflow Specific */}
       <div className="px-3 md:px-6 pb-2 flex items-center gap-2 md:gap-3 text-xs md:text-sm overflow-x-auto md:overflow-x-visible scrollbar-hide">
         {/* Pregnancy Confirmed Badge */}
-        {patient.care_plan_filters?.pregnancy_confirmed === true && (
-          <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
-            <Baby className="w-3.5 h-3.5" />
-            Pregnancy Confirmed
-          </Badge>
+        {carePlanData.pregnancy_confirmed !== undefined && carePlanData.pregnancy_confirmed !== null && (
+          <EditableFieldPopover
+            title="Update Pregnancy Confirmation"
+            label="Pregnancy Confirmed"
+            value={carePlanData.pregnancy_confirmed ? "Yes" : "No"}
+            fieldType="select"
+            options={["Yes", "No"]}
+            onSave={(value) => handleCarePlanTagUpdate("pregnancy_confirmed", value)}
+          >
+            <Badge
+              variant="secondary"
+              className={`whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1 ${
+                carePlanData.pregnancy_confirmed
+                  ? "bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              <Baby className="w-3.5 h-3.5" />
+              {carePlanData.pregnancy_confirmed ? "Pregnancy Confirmed" : "Pregnancy Not Confirmed"}
+            </Badge>
+          </EditableFieldPopover>
         )}
 
         {/* EMP (Pregnancy Month) Badge */}
-        {patient.care_plan_filters?.emp != null && isValidValue(patient.care_plan_filters.emp) && (
-          <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
-            <Heart className="w-3.5 h-3.5" />
-            EMP: {patient.care_plan_filters.emp} {patient.care_plan_filters.emp === 1 ? "Month" : "Months"}
-          </Badge>
+        {carePlanData.emp != null && isValidValue(carePlanData.emp) && (
+          <EditableFieldPopover
+            title="Update EMP"
+            label="EMP (Months)"
+            value={carePlanData.emp?.toString() ?? ""}
+            onSave={(value) => handleCarePlanTagUpdate("emp", value)}
+          >
+            <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
+              <Heart className="w-3.5 h-3.5" />
+              EMP: {carePlanData.emp} {carePlanData.emp === 1 ? "Month" : "Months"}
+            </Badge>
+          </EditableFieldPopover>
         )}
 
         {/* LMP Badge */}
-        {patient.care_plan_filters?.lmp && isValidValue(patient.care_plan_filters.lmp) && (
-          <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
-            <Calendar className="w-3.5 h-3.5" />
-            LMP: {patient.care_plan_filters.lmp}
-          </Badge>
+        {carePlanData.lmp && isValidValue(carePlanData.lmp) && (
+          <EditableFieldPopover
+            title="Update LMP"
+            label="Last Menstrual Period"
+            value={carePlanData.lmp ?? ""}
+            onSave={(value) => handleCarePlanTagUpdate("lmp", value)}
+          >
+            <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
+              <Calendar className="w-3.5 h-3.5" />
+              LMP: {carePlanData.lmp}
+            </Badge>
+          </EditableFieldPopover>
         )}
 
         {/* EDD Badge */}
-        {patient.care_plan_filters?.edd && isValidValue(patient.care_plan_filters.edd) && (
-          <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
-            <Calendar className="w-3.5 h-3.5" />
-            EDD: {patient.care_plan_filters.edd}
-          </Badge>
+        {carePlanData.edd && isValidValue(carePlanData.edd) && (
+          <EditableFieldPopover
+            title="Update EDD"
+            label="Expected Date of Delivery"
+            value={carePlanData.edd ?? ""}
+            onSave={(value) => handleCarePlanTagUpdate("edd", value)}
+          >
+            <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
+              <Calendar className="w-3.5 h-3.5" />
+              EDD: {carePlanData.edd}
+            </Badge>
+          </EditableFieldPopover>
         )}
 
         {/* Gravida */}
-        {patient.care_plan_filters?.gravida != null && isValidValue(patient.care_plan_filters.gravida) && (
-          <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
-            G: {patient.care_plan_filters.gravida}
-          </Badge>
+        {carePlanData.gravida != null && isValidValue(carePlanData.gravida) && (
+          <EditableFieldPopover
+            title="Update Gravida"
+            label="Gravida"
+            value={carePlanData.gravida?.toString() ?? ""}
+            onSave={(value) => handleCarePlanTagUpdate("gravida", value)}
+          >
+            <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
+              G: {carePlanData.gravida}
+            </Badge>
+          </EditableFieldPopover>
         )}
 
         {/* Para */}
-        {patient.care_plan_filters?.para != null && isValidValue(patient.care_plan_filters.para) && (
-          <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
-            P: {patient.care_plan_filters.para}
-          </Badge>
+        {carePlanData.para != null && isValidValue(carePlanData.para) && (
+          <EditableFieldPopover
+            title="Update Para"
+            label="Para"
+            value={carePlanData.para?.toString() ?? ""}
+            onSave={(value) => handleCarePlanTagUpdate("para", value)}
+          >
+            <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
+              P: {carePlanData.para}
+            </Badge>
+          </EditableFieldPopover>
         )}
 
         {/* Live */}
-        {patient.care_plan_filters?.live != null && isValidValue(patient.care_plan_filters.live) && (
-          <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
-            L: {patient.care_plan_filters.live}
-          </Badge>
+        {carePlanData.live != null && isValidValue(carePlanData.live) && (
+          <EditableFieldPopover
+            title="Update Live Births"
+            label="Live Births"
+            value={carePlanData.live?.toString() ?? ""}
+            onSave={(value) => handleCarePlanTagUpdate("live", value)}
+          >
+            <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
+              L: {carePlanData.live}
+            </Badge>
+          </EditableFieldPopover>
         )}
 
         {/* Abortion */}
-        {patient.care_plan_filters?.abortion != null && isValidValue(patient.care_plan_filters.abortion) && (
-          <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
-            A: {patient.care_plan_filters.abortion}
-          </Badge>
+        {carePlanData.abortion != null && isValidValue(carePlanData.abortion) && (
+          <EditableFieldPopover
+            title="Update Abortions"
+            label="Abortions"
+            value={carePlanData.abortion?.toString() ?? ""}
+            onSave={(value) => handleCarePlanTagUpdate("abortion", value)}
+          >
+            <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
+              A: {carePlanData.abortion}
+            </Badge>
+          </EditableFieldPopover>
         )}
 
         {/* Death */}
-        {patient.care_plan_filters?.death != null && patient.care_plan_filters.death > 0 && (
-          <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
-            D: {patient.care_plan_filters.death}
-          </Badge>
+        {carePlanData.death != null && carePlanData.death > 0 && (
+          <EditableFieldPopover
+            title="Update Infant Deaths"
+            label="Infant Deaths"
+            value={carePlanData.death?.toString() ?? ""}
+            onSave={(value) => handleCarePlanTagUpdate("death", value)}
+          >
+            <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
+              D: {carePlanData.death}
+            </Badge>
+          </EditableFieldPopover>
         )}
 
         {/* Diagnosis */}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from "react";
-import { Calendar } from "lucide-react";
+import { Calendar, BarChart3, Phone } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,11 @@ interface DashboardHeaderProps {
     to: string;
   };
   onDateChange?: (from: string, to: string) => void;
+  activeTab?: 'overview' | 'performance';
+  onTabChange?: (tab: 'overview' | 'performance') => void;
 }
 
-export function DashboardHeader({ dateWindow, onDateChange }: DashboardHeaderProps) {
+export function DashboardHeader({ dateWindow, onDateChange, activeTab = 'overview', onTabChange }: DashboardHeaderProps) {
   const [startDate, setStartDate] = useState(dateWindow.from || '');
   const [endDate, setEndDate] = useState(dateWindow.to);
 
@@ -37,7 +39,37 @@ export function DashboardHeader({ dateWindow, onDateChange }: DashboardHeaderPro
     <div className="px-4 pt-4 pb-2 md:pl-8">
       <Card className="p-4">
         <div className="flex items-center justify-between flex-wrap gap-4">
-          <h1 className="text-xl font-semibold text-gray-900">Analytics Dashboard</h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-xl font-semibold text-gray-900">Analytics Dashboard</h1>
+
+            {/* Tabs */}
+            {onTabChange && (
+              <div className="flex gap-1 bg-slate-100 rounded-md p-1">
+                <button
+                  onClick={() => onTabChange('overview')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+                    activeTab === 'overview'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  Overview
+                </button>
+                <button
+                  onClick={() => onTabChange('performance')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+                    activeTab === 'performance'
+                      ? 'bg-white text-blue-600 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  Performance
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="flex items-center gap-2 flex-wrap">
             <div className="flex items-center gap-2">

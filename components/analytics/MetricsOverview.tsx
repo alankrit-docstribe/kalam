@@ -60,17 +60,17 @@ export function MetricsOverview({ prescriptions, tasks, uploaders }: MetricsOver
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
       {metrics.map((metric, index) => (
-        <Card key={index} className="p-4 hover:shadow-lg transition-shadow">
+        <Card key={index} className="p-3 hover:shadow-lg transition-shadow">
           <div className="flex items-start justify-between">
             <div className="flex-1">
-              <p className="text-slate-600 text-sm">{metric.title}</p>
-              <h3 className="text-3xl mt-1 text-slate-900">{metric.value}</h3>
-              <p className="text-slate-500 text-xs mt-1">{metric.subtitle}</p>
+              <p className="text-slate-600 text-xs">{metric.title}</p>
+              <h3 className="text-2xl mt-1 text-slate-900">{metric.value}</h3>
+              <p className="text-slate-500 text-xs mt-0.5">{metric.subtitle}</p>
             </div>
-            <div className={`${metric.color} p-2.5 rounded-lg`}>
-              <metric.icon className="h-5 w-5 text-white" />
+            <div className={`${metric.color} p-2 rounded-lg`}>
+              <metric.icon className="h-4 w-4 text-white" />
             </div>
           </div>
         </Card>

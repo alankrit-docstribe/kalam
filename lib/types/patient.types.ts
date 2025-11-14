@@ -193,6 +193,13 @@ export interface PregnancyDating {
   trimester: string;
 }
 
+export interface ANCRisk {
+  risk_category: string;
+}
+
+export interface PregnancyEvidence {
+  obstetric_markers: string[];
+}
 export interface ClinicalSummary {
   meta: ClinicalMeta;
   chronic_flag: ChronicFlag;
@@ -214,6 +221,8 @@ export interface ClinicalSummary {
   cycle: string;
   summary_note: string;
   pregnancy_dating: PregnancyDating[];
+  anc_risk: ANCRisk[];
+  pregnancy_evidence: PregnancyEvidence[];
 }
 
 export interface Appointment {

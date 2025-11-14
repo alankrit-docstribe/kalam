@@ -27,23 +27,32 @@ interface LeftPanelProps {
 export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
+  // Helper function to convert to title case
+  const toTitleCase = (str: string): string => {
+    if (!str || str === "N/A") return str;
+    return str
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  };
+
   // Patient details state - initialize from API data
-  const [age, setAge] = useState(patient.phi.age || "N/A");
-  const [gender, setGender] = useState(patient.phi.gender || "N/A");
-  const [uhid, setUhid] = useState(patient.uhid || "N/A");
-  const [clientUhid, setClientUhid] = useState(patient.client_uhid || "N/A");
-  const [phone, setPhone] = useState(patient.phi.phone || "N/A");
+  const [age, setAge] = useState(patient?.phi?.age || "N/A");
+  const [gender, setGender] = useState(patient?.phi?.gender || "N/A");
+  const [uhid, setUhid] = useState(patient?.uhid || "N/A");
+  const [clientUhid, setClientUhid] = useState(patient?.client_uhid || "N/A");
+  const [phone, setPhone] = useState(patient?.phi?.phone || "N/A");
   const riskCategory = patient?.clinical_summary?.risk_category || "High";
   const [secondaryPhone, setSecondaryPhone] = useState("N/A");
   const [doctorName, setDoctorName] = useState(
-    patient.last_visit?.doctor_name || "N/A"
+    toTitleCase(patient?.last_visit?.doctor_name || "N/A")
   );
   const [department, setDepartment] = useState(
-    patient?.last_visit?.department || "N/A"
+    toTitleCase(patient?.last_visit?.department || "N/A")
   );
 
   const [lastVisit, setLastVisit] = useState(
-    patient.last_visit?.visit_date
+    patient?.last_visit?.visit_date
       ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
@@ -52,7 +61,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       : "N/A"
   );
   const [followUpDate, setFollowUpDate] = useState(
-    patient.follow_up_date
+    patient?.follow_up_date
       ? new Date(patient.follow_up_date).toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
@@ -63,42 +72,84 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const uploadedBy = "N/A";
   const [assignedTo, setAssignedTo] = useState("Unassigned");
   const [aboutPatient, setAboutPatient] = useState(
-    patient.clinical_summary?.ip_potential?.clinical_note ||
-    patient.clinical_summary?.summary_note ||
-    "No summary available"
+    patient?.clinical_summary?.ip_potential?.clinical_note ||
+      patient?.clinical_summary?.summary_note ||
+      "No summary available"
   );
-  const [pregnancyNotes, setpregnancyNotes] = useState(
-    patient.clinical_summary?.pregnancy_dating?.inference_notes ||
-    "No summary available"
-  );
+  // Handle pregnancy_dating which can be either an array or object
+  const pregnancyDating = Array.isArray(
+    patient?.clinical_summary?.pregnancy_dating
+  )
+    ? patient.clinical_summary.pregnancy_dating[0]
+    : patient?.clinical_summary?.pregnancy_dating;
+
+  console.log("Pregnancy Dating Data:", {
+    raw: patient?.clinical_summary?.pregnancy_dating,
+    processed: pregnancyDating,
+    inference_notes: pregnancyDating?.inference_notes,
+  });
+
+  const pregnancyNotes =
+    pregnancyDating?.inference_notes &&
+    Array.isArray(pregnancyDating.inference_notes)
+      ? pregnancyDating.inference_notes.filter(
+          (note: any) => note && typeof note === "string" && note.trim() !== ""
+        )
+      : [];
 
   // Extract symptoms and risk factors from clinical summary
   // Use evidence if symptoms array is empty
-  const possibleSymptoms = patient.clinical_summary?.clinical_condition?.possible_symptoms?.[0];
-  const symptomsToShow = possibleSymptoms?.symptoms && possibleSymptoms.symptoms.length > 0
-    ? possibleSymptoms.symptoms
-    : possibleSymptoms?.evidence || [];
-  const riskFactors = patient.clinical_summary?.clinical_condition?.risk_factors || [];
+  const possibleSymptoms =
+    patient?.clinical_summary?.clinical_condition?.possible_symptoms?.[0];
+  const symptomsToShow = Array.isArray(
+    possibleSymptoms?.symptoms && possibleSymptoms.symptoms.length > 0
+      ? possibleSymptoms.symptoms
+      : possibleSymptoms?.evidence
+  )
+    ? (possibleSymptoms?.symptoms && possibleSymptoms.symptoms.length > 0
+        ? possibleSymptoms.symptoms
+        : possibleSymptoms?.evidence || []
+      ).filter((item: any) => item && typeof item === "string")
+    : [];
+  const riskFactors = Array.isArray(
+    patient?.clinical_summary?.clinical_condition?.risk_factors
+  )
+    ? patient.clinical_summary.clinical_condition.risk_factors.filter(
+        (factor: any) => factor && typeof factor === "string"
+      )
+    : [];
+  // Handle pregnancy_evidence which can be either an array or object
+  const pregnancyEvidence = Array.isArray(
+    patient?.clinical_summary?.pregnancy_evidence
+  )
+    ? patient.clinical_summary.pregnancy_evidence[0]
+    : patient?.clinical_summary?.pregnancy_evidence;
 
-  // Helper function to convert to title case
-  const toTitleCase = (str: string): string => {
-    return str
-      .split(' ')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(' ');
-  };
+  console.log("Pregnancy Evidence Data:", {
+    raw: patient?.clinical_summary?.pregnancy_evidence,
+    processed: pregnancyEvidence,
+    obstetric_markers: pregnancyEvidence?.obstetric_markers,
+  });
+
+  const obstetricMarkers =
+    pregnancyEvidence?.obstetric_markers &&
+    Array.isArray(pregnancyEvidence.obstetric_markers)
+      ? pregnancyEvidence.obstetric_markers.filter(
+          (marker: any) => marker && typeof marker === "string"
+        )
+      : [];
 
   // Update state when patient prop changes
   useEffect(() => {
-    setAge(patient.phi.age || "N/A");
-    setGender(patient.phi.gender || "N/A");
-    setUhid(patient.uhid || "N/A");
-    setClientUhid(patient.client_uhid || "N/A");
-    setPhone(patient.phi.phone || "N/A");
-    setDoctorName(patient.last_visit?.doctor_name || "N/A");
-    setDepartment(patient.last_visit?.department || "N/A");
+    setAge(patient?.phi?.age || "N/A");
+    setGender(patient?.phi?.gender || "N/A");
+    setUhid(patient?.uhid || "N/A");
+    setClientUhid(patient?.client_uhid || "N/A");
+    setPhone(patient?.phi?.phone || "N/A");
+    setDoctorName(toTitleCase(patient?.last_visit?.doctor_name || "N/A"));
+    setDepartment(toTitleCase(patient?.last_visit?.department || "N/A"));
     setLastVisit(
-      patient.last_visit?.visit_date
+      patient?.last_visit?.visit_date
         ? new Date(patient.last_visit.visit_date).toLocaleDateString("en-US", {
             month: "short",
             day: "numeric",
@@ -107,7 +158,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
         : "N/A"
     );
     setFollowUpDate(
-      patient.follow_up_date
+      patient?.follow_up_date
         ? new Date(patient.follow_up_date).toLocaleDateString("en-US", {
             month: "short",
             day: "numeric",
@@ -117,9 +168,9 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     );
     setAssignedTo("Unassigned");
     setAboutPatient(
-      patient.clinical_summary?.ip_potential?.clinical_note ||
-      patient.clinical_summary?.summary_note ||
-      "No summary available"
+      patient?.clinical_summary?.ip_potential?.clinical_note ||
+        patient?.clinical_summary?.summary_note ||
+        "No summary available"
     );
   }, [patient]);
 
@@ -220,7 +271,9 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     setIsDrawerOpen(false);
 
     try {
-      const { updatePatientProfile } = await import("@/lib/services/patient.service");
+      const { updatePatientProfile } = await import(
+        "@/lib/services/patient.service"
+      );
       const response = await updatePatientProfile(patient.patient_id, updates);
 
       if (response.success) {
@@ -388,13 +441,34 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
             </div>
           )}
 
-          {/* About Patient */}
-          <div>
-            <h3 className="text-sm mb-3 font-bold">Pregnancy Notes</h3>
-            <p className="text-sm leading-relaxed">
-              {pregnancyNotes}
-            </p>
-          </div>
+          {obstetricMarkers.length > 0 && (
+            <div>
+              <h3 className="text-sm mb-3 font-bold">Pregnancy Tags</h3>
+              <div className="flex flex-wrap gap-2">
+                {obstetricMarkers.map((marker: any, index: any) => (
+                  <Badge
+                    key={index}
+                    variant="secondary"
+                    className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
+                  >
+                    {toTitleCase(marker)}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Pregnancy Evidence */}
+          {pregnancyNotes.length > 0 && (
+            <div>
+              <h3 className="text-sm mb-3 font-bold">Pregnancy Evidence</h3>
+              <ul className="text-sm leading-relaxed space-y-2 list-disc pl-5">
+                {pregnancyNotes.map((note: string, index: number) => (
+                  <li key={index}>{note}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
 

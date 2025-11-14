@@ -1,7 +1,19 @@
-"use client"
+"use client";
 
 import * as React from "react";
-import { Menu, Heart, Zap, Radiation, Droplet, BedDouble, AlertTriangle, Copy, Check, Baby, Calendar } from "lucide-react";
+import {
+  Menu,
+  Heart,
+  Zap,
+  Radiation,
+  Droplet,
+  BedDouble,
+  AlertTriangle,
+  Copy,
+  Check,
+  Baby,
+  Calendar,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { EditableFieldPopover } from "@/components/patient/v2/EditableFieldPopover";
@@ -39,34 +51,43 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
   const [copiedPhone, setCopiedPhone] = React.useState(false);
 
   // Helper function to format text to title case and remove underscores (keep plus signs)
-  const formatToTitleCase = React.useCallback((text: string | null | undefined): string => {
-    if (!text) return "";
-    // Split by underscore, then process each part (which may contain plus signs)
-    return text
-      .split("_")
-      .map(part => {
-        // For each part, split by plus sign, capitalize each word, then rejoin with +
-        return part
-          .split("+")
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-          .join("+");
-      })
-      .join(" ");
-  }, []);
+  const formatToTitleCase = React.useCallback(
+    (text: string | null | undefined): string => {
+      if (!text) return "";
+      // Split by underscore, then process each part (which may contain plus signs)
+      return text
+        .split("_")
+        .map((part) => {
+          // For each part, split by plus sign, capitalize each word, then rejoin with +
+          return part
+            .split("+")
+            .map(
+              (word) =>
+                word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+            )
+            .join("+");
+        })
+        .join(" ");
+    },
+    []
+  );
 
   // Helper function to format patient name (title case, handle underscores/special chars)
-  const formatPatientName = React.useCallback((name: string | null | undefined): string => {
-    if (!name) return "Unknown";
-    // Replace underscores with spaces, then convert to title case
-    return name
-      .replace(/_/g, " ")
-      .split(" ")
-      .map(word => {
-        if (!word) return "";
-        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-      })
-      .join(" ");
-  }, []);
+  const formatPatientName = React.useCallback(
+    (name: string | null | undefined): string => {
+      if (!name) return "Unknown";
+      // Replace underscores with spaces, then convert to title case
+      return name
+        .replace(/_/g, " ")
+        .split(" ")
+        .map((word) => {
+          if (!word) return "";
+          return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+        })
+        .join(" ");
+    },
+    []
+  );
 
   // Copy phone number to clipboard
   const handleCopyPhone = async () => {
@@ -83,19 +104,22 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
   };
 
   // Helper function to check if value is valid (not null, undefined, "N/A", "Unknown", etc.)
-  const isValidValue = React.useCallback((value: string | number | boolean | null | undefined): boolean => {
-    if (value === null || value === undefined) return false;
-    if (typeof value === "number") return true; // Numbers are always valid if not null
-    if (typeof value === "boolean") return true; // Booleans are always valid
-    if (typeof value !== "string") return false;
-    const normalizedValue = value.toLowerCase().trim();
-    return (
-      normalizedValue !== "n/a" &&
-      normalizedValue !== "na" &&
-      normalizedValue !== "unknown" &&
-      !normalizedValue.startsWith("unknown ")
-    );
-  }, []);
+  const isValidValue = React.useCallback(
+    (value: string | number | boolean | null | undefined): boolean => {
+      if (value === null || value === undefined) return false;
+      if (typeof value === "number") return true; // Numbers are always valid if not null
+      if (typeof value === "boolean") return true; // Booleans are always valid
+      if (typeof value !== "string") return false;
+      const normalizedValue = value.toLowerCase().trim();
+      return (
+        normalizedValue !== "n/a" &&
+        normalizedValue !== "na" &&
+        normalizedValue !== "unknown" &&
+        !normalizedValue.startsWith("unknown ")
+      );
+    },
+    []
+  );
 
   // Initialize patient data from API
   const [patientData, setPatientData] = React.useState({
@@ -105,17 +129,24 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
     fraction: patient.clinical_summary?.fraction || null,
     cycle: patient.clinical_summary?.cycle || null,
   });
-  const [carePlanData, setCarePlanData] = React.useState<Partial<CarePlanFilters>>(
-    patient.care_plan_filters ? { ...patient.care_plan_filters } : {}
-  );
+  const [carePlanData, setCarePlanData] = React.useState<
+    Partial<CarePlanFilters>
+  >(patient.care_plan_filters ? { ...patient.care_plan_filters } : {});
 
   // Get clinical flags
-  const ipPotentialFlag = patient.clinical_summary?.ip_potential?.ip_potential_flag;
-  const riskCategory = patient.clinical_summary?.risk_stratification?.risk_category;
-  const careGapFlag = patient.clinical_summary?.care_gaps_present?.care_gap_flag;
-  const hasChronicDisease = patient.clinical_summary?.chronic_flag?.has_chronic_disease;
-  const hasMultipleChronicDisease = patient.clinical_summary?.chronic_flag?.has_multiple_chronic_disease;
-  const hasCareTags = careGapFlag || hasChronicDisease || hasMultipleChronicDisease;
+  const ipPotentialFlag =
+    patient.clinical_summary?.ip_potential?.ip_potential_flag;
+  const riskCategory = patient.clinical_summary?.anc_risk?.risk_category;
+  const careGapFlag =
+    patient.clinical_summary?.care_gaps_present?.care_gap_flag;
+  const hasChronicDisease =
+    patient.clinical_summary?.chronic_flag?.has_chronic_disease;
+  const hasMultipleChronicDisease =
+    patient.clinical_summary?.chronic_flag?.has_multiple_chronic_disease;
+  const hasCareTags =
+    careGapFlag || hasChronicDisease || hasMultipleChronicDisease;
+
+  const trimesterFlag = patient?.clinical_summary?.pregnancy_dating?.trimester;
 
   // Update local state when patient prop changes
   React.useEffect(() => {
@@ -126,7 +157,9 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
       fraction: patient.clinical_summary?.fraction || null,
       cycle: patient.clinical_summary?.cycle || null,
     });
-    setCarePlanData(patient.care_plan_filters ? { ...patient.care_plan_filters } : {});
+    setCarePlanData(
+      patient.care_plan_filters ? { ...patient.care_plan_filters } : {}
+    );
   }, [patient, formatPatientName]);
 
   const handleFieldUpdate = async (field: string, value: string) => {
@@ -142,7 +175,9 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
       }));
 
       try {
-        const { updatePatientProfile } = await import("@/lib/services/patient.service");
+        const { updatePatientProfile } = await import(
+          "@/lib/services/patient.service"
+        );
 
         const response = await updatePatientProfile(patient.patient_id, {
           name: value,
@@ -218,7 +253,9 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
     }));
 
     try {
-      const { updatePatientProfile } = await import("@/lib/services/patient.service");
+      const { updatePatientProfile } = await import(
+        "@/lib/services/patient.service"
+      );
 
       const response = await updatePatientProfile(patient.patient_id, {
         care_plan_filters: {
@@ -233,7 +270,11 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
           ...prev,
           [field]: previousValue,
         }));
-        toast.error(`Failed to update ${CARE_PLAN_FIELD_LABELS[field].toLowerCase()}. Please try again.`);
+        toast.error(
+          `Failed to update ${CARE_PLAN_FIELD_LABELS[
+            field
+          ].toLowerCase()}. Please try again.`
+        );
       }
     } catch (error) {
       setCarePlanData((prev) => ({
@@ -241,7 +282,11 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
         [field]: previousValue,
       }));
       console.error("Failed to update care plan field:", error);
-      toast.error(`Failed to update ${CARE_PLAN_FIELD_LABELS[field].toLowerCase()}. Please try again.`);
+      toast.error(
+        `Failed to update ${CARE_PLAN_FIELD_LABELS[
+          field
+        ].toLowerCase()}. Please try again.`
+      );
     }
   };
 
@@ -292,15 +337,31 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
 
           {/* Risk Level Badge - Read Only */}
           {riskCategory && (
-            <Badge variant="secondary" className="bg-[#ffebee] text-[#d32f2f] hover:bg-[#ffebee] text-xs flex items-center gap-1">
+            <Badge
+              variant="secondary"
+              className={`text-xs flex items-center gap-1 ${
+                riskCategory.toLowerCase() === "high"
+                  ? "bg-red-50 text-red-700"
+                  : riskCategory.toLowerCase() === "medium"
+                  ? "bg-orange-50 text-orange-700"
+                  : "bg-slate-100 text-slate-700"
+              }`}
+            >
               <AlertTriangle className="w-3 h-3" />
-              Risk: {riskCategory}
+              {/* Title Case */}
+              Risk:{" "}
+              {riskCategory
+                .toLowerCase()
+                .replace(/\b\w/g, (c) => c.toUpperCase())}
             </Badge>
           )}
 
           {/* IP Potential Flag */}
           {ipPotentialFlag && (
-            <Badge variant="secondary" className="bg-[#e3f2fd] text-[#1565c0] hover:bg-[#e3f2fd] text-xs flex items-center gap-1">
+            <Badge
+              variant="secondary"
+              className="bg-[#e3f2fd] text-[#1565c0] hover:bg-[#e3f2fd] text-xs flex items-center gap-1"
+            >
               <BedDouble className="w-3 h-3" />
               IP Potential
             </Badge>
@@ -333,42 +394,49 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
         )}
 
         {/* Operational Snapshot Badges */}
-        {patient.clinical_summary?.operational_snapshot?.badges?.map((badge, index) => (
-          <Badge
-            key={index}
-            variant="outline"
-            className="text-xs whitespace-nowrap"
-          >
-            {badge}
-          </Badge>
-        ))}
+        {patient.clinical_summary?.operational_snapshot?.badges?.map(
+          (badge, index) => (
+            <Badge
+              key={index}
+              variant="outline"
+              className="text-xs whitespace-nowrap"
+            >
+              {badge}
+            </Badge>
+          )
+        )}
       </div>
 
       {/* Care Plan Info - Gynae Workflow Specific */}
       <div className="px-3 md:px-6 pb-2 flex items-center gap-2 md:gap-3 text-xs md:text-sm overflow-x-auto md:overflow-x-visible scrollbar-hide">
         {/* Pregnancy Confirmed Badge */}
-        {carePlanData.pregnancy_confirmed !== undefined && carePlanData.pregnancy_confirmed !== null && (
-          <EditableFieldPopover
-            title="Update Pregnancy Confirmation"
-            label="Pregnancy Confirmed"
-            value={carePlanData.pregnancy_confirmed ? "Yes" : "No"}
-            fieldType="select"
-            options={["Yes", "No"]}
-            onSave={(value) => handleCarePlanTagUpdate("pregnancy_confirmed", value)}
-          >
-            <Badge
-              variant="secondary"
-              className={`whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1 ${
-                carePlanData.pregnancy_confirmed
-                  ? "bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
+        {carePlanData.pregnancy_confirmed !== undefined &&
+          carePlanData.pregnancy_confirmed !== null && (
+            <EditableFieldPopover
+              title="Update Pregnancy Confirmation"
+              label="Pregnancy Confirmed"
+              value={carePlanData.pregnancy_confirmed ? "Yes" : "No"}
+              fieldType="select"
+              options={["Yes", "No"]}
+              onSave={(value) =>
+                handleCarePlanTagUpdate("pregnancy_confirmed", value)
+              }
             >
-              <Baby className="w-3.5 h-3.5" />
-              {carePlanData.pregnancy_confirmed ? "Pregnancy Confirmed" : "Pregnancy Not Confirmed"}
-            </Badge>
-          </EditableFieldPopover>
-        )}
+              <Badge
+                variant="secondary"
+                className={`whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1 ${
+                  carePlanData.pregnancy_confirmed
+                    ? "bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                <Baby className="w-3.5 h-3.5" />
+                {carePlanData.pregnancy_confirmed
+                  ? "Pregnancy Confirmed"
+                  : "Pregnancy Not Confirmed"}
+              </Badge>
+            </EditableFieldPopover>
+          )}
 
         {/* EMP (Pregnancy Month) Badge */}
         {carePlanData.emp != null && isValidValue(carePlanData.emp) && (
@@ -378,26 +446,43 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
             value={carePlanData.emp?.toString() ?? ""}
             onSave={(value) => handleCarePlanTagUpdate("emp", value)}
           >
-            <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
+            <Badge
+              variant="secondary"
+              className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1"
+            >
               <Heart className="w-3.5 h-3.5" />
-              EMP: {carePlanData.emp} {carePlanData.emp === 1 ? "Month" : "Months"}
+              EMP: {carePlanData.emp}{" "}
+              {carePlanData.emp === 1 ? "Month" : "Months"}
             </Badge>
           </EditableFieldPopover>
         )}
 
         {/* LMP Badge - Always Show */}
         <EditableFieldPopover
-          title={carePlanData.lmp && isValidValue(carePlanData.lmp) ? "Update LMP" : "Add LMP"}
+          title={
+            carePlanData.lmp && isValidValue(carePlanData.lmp)
+              ? "Update LMP"
+              : "Add LMP"
+          }
           label="Last Menstrual Period"
-          value={carePlanData.lmp && isValidValue(carePlanData.lmp) ? carePlanData.lmp : ""}
+          value={
+            carePlanData.lmp && isValidValue(carePlanData.lmp)
+              ? carePlanData.lmp
+              : ""
+          }
           fieldType="calendar"
           onSave={(value) => handleCarePlanTagUpdate("lmp", value)}
         >
-          <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 cursor-pointer text-[11px] md:text-xs">
+          <Badge
+            variant="secondary"
+            className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 cursor-pointer text-[11px] md:text-xs"
+          >
             <Calendar className="w-3 h-3 md:w-3.5 md:h-3.5 flex-shrink-0" />
             <span className="hidden sm:inline">LMP: </span>
             <span className="sm:hidden">LMP: </span>
-            {carePlanData.lmp && isValidValue(carePlanData.lmp) ? carePlanData.lmp : (
+            {carePlanData.lmp && isValidValue(carePlanData.lmp) ? (
+              carePlanData.lmp
+            ) : (
               <>
                 <span className="hidden sm:inline">Not Set</span>
                 <span className="sm:hidden">Add</span>
@@ -408,17 +493,30 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
 
         {/* EDD Badge - Always Show */}
         <EditableFieldPopover
-          title={carePlanData.edd && isValidValue(carePlanData.edd) ? "Update EDD" : "Add EDD"}
+          title={
+            carePlanData.edd && isValidValue(carePlanData.edd)
+              ? "Update EDD"
+              : "Add EDD"
+          }
           label="Expected Date of Delivery"
-          value={carePlanData.edd && isValidValue(carePlanData.edd) ? carePlanData.edd : ""}
+          value={
+            carePlanData.edd && isValidValue(carePlanData.edd)
+              ? carePlanData.edd
+              : ""
+          }
           fieldType="calendar"
           onSave={(value) => handleCarePlanTagUpdate("edd", value)}
         >
-          <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 cursor-pointer text-[11px] md:text-xs">
+          <Badge
+            variant="secondary"
+            className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 cursor-pointer text-[11px] md:text-xs"
+          >
             <Calendar className="w-3 h-3 md:w-3.5 md:h-3.5 flex-shrink-0" />
             <span className="hidden sm:inline">EDD: </span>
             <span className="sm:hidden">EDD: </span>
-            {carePlanData.edd && isValidValue(carePlanData.edd) ? carePlanData.edd : (
+            {carePlanData.edd && isValidValue(carePlanData.edd) ? (
+              carePlanData.edd
+            ) : (
               <>
                 <span className="hidden sm:inline">Not Set</span>
                 <span className="sm:hidden">Add</span>
@@ -426,6 +524,16 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
             )}
           </Badge>
         </EditableFieldPopover>
+
+        {trimesterFlag && trimesterFlag.toLowerCase() !== "unknown" && (
+          <Badge
+            variant="secondary"
+            className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1"
+          >
+            <Heart className="w-3.5 h-3.5" />
+            Trimester: {trimesterFlag}
+          </Badge>
+        )}
 
         {/* Gravida */}
         {carePlanData.gravida != null && isValidValue(carePlanData.gravida) && (
@@ -435,7 +543,10 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
             value={carePlanData.gravida?.toString() ?? ""}
             onSave={(value) => handleCarePlanTagUpdate("gravida", value)}
           >
-            <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
+            <Badge
+              variant="outline"
+              className="text-xs border-[#13538a] text-[#13538a]"
+            >
               G: {carePlanData.gravida}
             </Badge>
           </EditableFieldPopover>
@@ -449,7 +560,10 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
             value={carePlanData.para?.toString() ?? ""}
             onSave={(value) => handleCarePlanTagUpdate("para", value)}
           >
-            <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
+            <Badge
+              variant="outline"
+              className="text-xs border-[#13538a] text-[#13538a]"
+            >
               P: {carePlanData.para}
             </Badge>
           </EditableFieldPopover>
@@ -463,25 +577,32 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
             value={carePlanData.live?.toString() ?? ""}
             onSave={(value) => handleCarePlanTagUpdate("live", value)}
           >
-            <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
+            <Badge
+              variant="outline"
+              className="text-xs border-[#13538a] text-[#13538a]"
+            >
               L: {carePlanData.live}
             </Badge>
           </EditableFieldPopover>
         )}
 
         {/* Abortion */}
-        {carePlanData.abortion != null && isValidValue(carePlanData.abortion) && (
-          <EditableFieldPopover
-            title="Update Abortions"
-            label="Abortions"
-            value={carePlanData.abortion?.toString() ?? ""}
-            onSave={(value) => handleCarePlanTagUpdate("abortion", value)}
-          >
-            <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
-              A: {carePlanData.abortion}
-            </Badge>
-          </EditableFieldPopover>
-        )}
+        {carePlanData.abortion != null &&
+          isValidValue(carePlanData.abortion) && (
+            <EditableFieldPopover
+              title="Update Abortions"
+              label="Abortions"
+              value={carePlanData.abortion?.toString() ?? ""}
+              onSave={(value) => handleCarePlanTagUpdate("abortion", value)}
+            >
+              <Badge
+                variant="outline"
+                className="text-xs border-[#13538a] text-[#13538a]"
+              >
+                A: {carePlanData.abortion}
+              </Badge>
+            </EditableFieldPopover>
+          )}
 
         {/* Death */}
         {carePlanData.death != null && carePlanData.death > 0 && (
@@ -491,18 +612,25 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
             value={carePlanData.death?.toString() ?? ""}
             onSave={(value) => handleCarePlanTagUpdate("death", value)}
           >
-            <Badge variant="outline" className="text-xs border-[#13538a] text-[#13538a]">
+            <Badge
+              variant="outline"
+              className="text-xs border-[#13538a] text-[#13538a]"
+            >
               D: {carePlanData.death}
             </Badge>
           </EditableFieldPopover>
         )}
 
         {/* Diagnosis */}
-        {patient.clinical_summary?.primary_diagnosis && isValidValue(patient.clinical_summary.primary_diagnosis) && (
-          <span className="text-slate-700 whitespace-nowrap">
-            Diagnosis: <span className="text-slate-900">{patient.clinical_summary.primary_diagnosis}</span>
-          </span>
-        )}
+        {patient.clinical_summary?.primary_diagnosis &&
+          isValidValue(patient.clinical_summary.primary_diagnosis) && (
+            <span className="text-slate-700 whitespace-nowrap">
+              Diagnosis:{" "}
+              <span className="text-slate-900">
+                {patient.clinical_summary.primary_diagnosis}
+              </span>
+            </span>
+          )}
       </div>
     </div>
   );

@@ -190,7 +190,13 @@ export function VerificationScreen({
         // });
 
         const data = await response.json();
-        // console.log('[VerificationScreen] API Response data:', data);
+        console.log('[VerificationScreen] API Response data:', data);
+        console.log('[VerificationScreen] Checking merge condition:', {
+          hasVerificationResult: !!data.verification_result,
+          action: data.verification_result?.action,
+          hasPatientId: !!data.patient_id,
+          patientId: data.patient_id
+        });
 
         if (!response.ok) {
           setIsVerifying(false);
@@ -202,13 +208,14 @@ export function VerificationScreen({
         if (data.verification_result?.action === 'merged' && data.patient_id) {
           // Patient was merged, redirect to the merged patient's profile
           const mergedPatientId = data.patient_id;
-          // console.log('[VerificationScreen] Patient merged, redirecting to:', mergedPatientId);
+          console.log('[VerificationScreen] Patient merged, redirecting to:', mergedPatientId);
 
+          toast.success(data.message || 'Patient merged successfully!', {
+            description: `Redirecting to merged patient profile...`
+          });
+
+          // Redirect immediately to the merged patient's profile
           setTimeout(() => {
-            toast.success(data.message || 'Patient merged successfully!', {
-              description: `Redirecting to merged patient profile...`
-            });
-            // Redirect to the merged patient's profile
             router.push(`/patient/${mergedPatientId}`);
           }, 2000);
           return;

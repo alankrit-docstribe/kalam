@@ -109,11 +109,13 @@ export function FollowUpDrawer({
     });
   };
 
-  // Generate time slots for every 30 minutes
+  // Generate time slots for every 30 minutes between 09:00 AM and 09:00 PM
   const generateTimeSlots = () => {
-    const slots = [];
-    for (let hour = 0; hour < 24; hour++) {
+    const slots: string[] = [];
+    for (let hour = 9; hour <= 21; hour++) {
       for (let minute = 0; minute < 60; minute += 30) {
+        // Only include 9:00 PM, exclude 9:30 PM
+        if (hour === 21 && minute > 0) continue;
         const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
         const ampm = hour >= 12 ? "PM" : "AM";
         const minuteStr = minute.toString().padStart(2, "0");

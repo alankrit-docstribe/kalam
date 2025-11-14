@@ -108,18 +108,20 @@ export function ScheduleDrawer({
     setSelectedTaskIds(visitActionId ? [visitActionId] : []);
   }, [visitActionId, open]);
 
-  // Generate time slots for every 30 minutes in 24-hour format
+  // Generate time slots for every 30 minutes between 09:00 and 21:00
   const generateTimeSlots = () => {
     const slots = [];
-    for (let hour = 0; hour < 24; hour++) {
+    for (let hour = 9; hour <= 21; hour++) {
       for (let minute = 0; minute < 60; minute += 30) {
+        // Only include 21:00, exclude 21:30
+        if (hour === 21 && minute > 0) continue;
         const hourStr = hour.toString().padStart(2, "0");
         const minuteStr = minute.toString().padStart(2, "0");
         const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
         const ampm = hour >= 12 ? "PM" : "AM";
         slots.push({
           value: `${hourStr}:${minuteStr}`,
-          label: `${hour12}:${minuteStr} ${ampm}`
+          label: `${hour12}:${minuteStr} ${ampm}`,
         });
       }
     }

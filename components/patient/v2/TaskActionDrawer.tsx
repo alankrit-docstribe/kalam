@@ -6,13 +6,11 @@ import {
   ClipboardList,
   CalendarX,
   CalendarClock,
-  Search,
   CheckCircle,
 } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader } from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 
 interface TaskActionDrawerProps {
   open: boolean;
@@ -37,8 +35,6 @@ export function TaskActionDrawer({
   taskTitle,
   onActionSelect,
 }: TaskActionDrawerProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-
   const handleActionClick = (
     action:
       | "schedule"
@@ -173,19 +169,6 @@ export function TaskActionDrawer({
     []
   );
 
-  // Filter actions based on search query
-  const filteredActions = useMemo(() => {
-    if (!searchQuery.trim()) return actions;
-
-    const query = searchQuery.toLowerCase();
-    return actions.filter(
-      (action) =>
-        action.searchTerms.toLowerCase().includes(query) ||
-        action.title.toLowerCase().includes(query) ||
-        action.description.toLowerCase().includes(query)
-    );
-  }, [searchQuery, actions]);
-
   return (
     <Sheet open={open} onOpenChange={onClose}>
       <SheetContent
@@ -202,29 +185,15 @@ export function TaskActionDrawer({
           </p>
         </div>
 
-        {/* Search Bar */}
-        <div className="px-4 md:px-6 pt-4 md:pt-5 pb-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input
-              type="text"
-              placeholder="Search actions..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-4 py-2 w-full"
-            />
-          </div>
-        </div>
-
         {/* Action Buttons */}
         <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 md:py-6">
-          {filteredActions.length === 0 ? (
+          {actions.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-slate-500 text-sm">No actions found</p>
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-2 md:gap-3">
-              {filteredActions.map((action) => {
+              {actions.map((action) => {
                 const Icon = action.icon;
                 return (
                   <button

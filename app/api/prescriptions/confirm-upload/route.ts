@@ -1,18 +1,8 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { fetchWithRefresh, setRefreshedTokens } from "@/lib/utils/server-fetch";
 
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const accessToken = cookieStore.get("access_token")?.value;
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { error: "Unauthorized - No access token found" },
-        { status: 401 }
-      );
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
 
     if (!apiUrl) {
@@ -29,14 +19,9 @@ export async function POST(request: Request) {
     const backendUrl = `${apiUrl}/prescriptions/confirm-upload`;
     // console.log("[Confirm Upload API] Calling backend:", backendUrl);
 
-    const response = await fetch(backendUrl, {
+    const response = await fetchWithRefresh(backendUrl, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(body),
+      body: body,
     });
 
     // console.log(
@@ -59,7 +44,8 @@ export async function POST(request: Request) {
 
     // console.log("[Confirm Upload API] Confirm successful");
 
-    return NextResponse.json({ success: true, ...data }, { status: 200 });
+    const nextResponse = NextResponse.json({ success: true, ...data }, { status: 200 });
+    return setRefreshedTokens(nextResponse, response);
   } catch (error) {
     console.error("[Confirm Upload API] Error:", error);
     return NextResponse.json(

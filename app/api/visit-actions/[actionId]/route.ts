@@ -1,21 +1,11 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { fetchWithRefresh, setRefreshedTokens } from "@/lib/utils/server-fetch";
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ actionId: string }> }
 ) {
   try {
-    const cookieStore = await cookies();
-    const accessToken = cookieStore.get("access_token")?.value;
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { error: "Unauthorized - No access token found" },
-        { status: 401 }
-      );
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
     if (!apiUrl) {
       console.error("[Visit Actions API] API URL not configured");
@@ -45,14 +35,9 @@ export async function PATCH(
 
     console.log(`[Visit Actions API] Updating visit action: ${actionId}`, backendBody);
 
-    const response = await fetch(backendUrl, {
+    const response = await fetchWithRefresh(backendUrl, {
       method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(backendBody),
+      body: backendBody,
     });
 
     const data = await response.json().catch(() => ({}));
@@ -71,7 +56,8 @@ export async function PATCH(
     }
 
     console.log(`[Visit Actions API] Successfully updated visit action: ${actionId}`);
-    return NextResponse.json({ success: true, ...data }, { status: 200 });
+    const nextResponse = NextResponse.json({ success: true, ...data }, { status: 200 });
+    return setRefreshedTokens(nextResponse, response);
   } catch (error) {
     console.error("[Visit Actions API] Error:", error);
     return NextResponse.json(

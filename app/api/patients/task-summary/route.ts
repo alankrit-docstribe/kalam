@@ -1,20 +1,10 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { fetchWithRefresh, setRefreshedTokens } from "@/lib/utils/server-fetch";
 
 export const dynamic = "force-dynamic"; // do not statically cache
 
 export async function GET(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const accessToken = cookieStore.get("access_token")?.value;
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { error: "Unauthorized - No access token found" },
-        { status: 401 }
-      );
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
     if (!apiUrl) {
       console.error("[Task Summary API] API URL not configured");
@@ -31,13 +21,8 @@ export async function GET(request: Request) {
 
     // console.log("[Task Summary API] Fetching from:", backendUrl);
 
-    const response = await fetch(backendUrl, {
+    const response = await fetchWithRefresh(backendUrl, {
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
-      },
-      cache: "no-store",
     });
 
     const data = await response.json().catch(() => ({}));
@@ -51,7 +36,8 @@ export async function GET(request: Request) {
     }
 
     // console.log("[Task Summary API] Success:", data);
-    return NextResponse.json(data, { status: 200 });
+    const nextResponse = NextResponse.json(data, { status: 200 });
+    return setRefreshedTokens(nextResponse, response);
   } catch (error) {
     console.error("[Task Summary API] Error:", error);
     return NextResponse.json(

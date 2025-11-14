@@ -1,21 +1,11 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { fetchWithRefresh, setRefreshedTokens } from "@/lib/utils/server-fetch";
 
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ patientId: string }> }
 ) {
   try {
-    const cookieStore = await cookies();
-    const accessToken = cookieStore.get("access_token")?.value;
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { error: "Unauthorized - No access token found" },
-        { status: 401 }
-      );
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
     if (!apiUrl) {
       console.error("[Prescription Images API] API URL not configured");
@@ -48,17 +38,12 @@ export async function POST(
     //   file_ids
     // });
 
-    const response = await fetch(backendUrl, {
+    const response = await fetchWithRefresh(backendUrl, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+      body: {
         file_ids,
         use_cache
-      }),
+      },
     });
 
     const data = await response.json().catch(() => ({}));
@@ -80,7 +65,8 @@ export async function POST(
     //   generatedCount: data.data?.generated_count
     // });
 
-    return NextResponse.json(data, { status: 200 });
+    const nextResponse = NextResponse.json(data, { status: 200 });
+    return setRefreshedTokens(nextResponse, response);
   } catch (error) {
     console.error("[Prescription Images API] Error:", error);
     return NextResponse.json(

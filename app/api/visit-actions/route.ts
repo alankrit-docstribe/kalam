@@ -1,20 +1,10 @@
 "use server"
 
-import { cookies } from "next/headers"
+import { fetchWithRefresh, setRefreshedTokens } from "@/lib/utils/server-fetch"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies()
-    const accessToken = cookieStore.get("access_token")?.value
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { error: "Unauthorized - No access token found" },
-        { status: 401 }
-      )
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL
     if (!apiUrl) {
       console.error("[Visit Actions API] API URL not configured")
@@ -33,14 +23,9 @@ export async function POST(request: Request) {
     //   task_type: payload?.task_type,
     // })
 
-    const response = await fetch(backendUrl, {
+    const response = await fetchWithRefresh(backendUrl, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(payload),
+      body: payload,
     })
 
     const data = await response.json().catch(() => ({}))
@@ -59,7 +44,8 @@ export async function POST(request: Request) {
       )
     }
 
-    return NextResponse.json({ success: true, ...data }, { status: 200 })
+    const nextResponse = NextResponse.json({ success: true, ...data }, { status: 200 })
+    return setRefreshedTokens(nextResponse, response)
   } catch (error) {
     console.error("[Visit Actions API] Error:", error)
     return NextResponse.json(

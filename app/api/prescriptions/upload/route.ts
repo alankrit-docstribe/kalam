@@ -1,18 +1,8 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { fetchWithRefresh, setRefreshedTokens } from "@/lib/utils/server-fetch";
 
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const accessToken = cookieStore.get("access_token")?.value;
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { error: "Unauthorized - No access token found" },
-        { status: 401 }
-      );
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
 
     if (!apiUrl) {
@@ -26,42 +16,27 @@ export async function POST(request: Request) {
     // Get the content type to determine if it's JSON or FormData
     const contentType = request.headers.get("content-type");
 
-    let body;
-    const baseHeaders: HeadersInit = {
-      Authorization: `Bearer ${accessToken}`,
-    };
-    let fetchHeaders: HeadersInit;
-    if (contentType?.includes("application/json")) {
-      // Handle JSON payload
-      const jsonBody = await request.json();
-      fetchHeaders = {
-        ...baseHeaders,
-        "Content-Type": "application/json",
-      };
-      body = JSON.stringify(jsonBody);
-    } else if (contentType?.includes("multipart/form-data")) {
-      // Handle FormData payload
-      body = await request.formData();
-      fetchHeaders = baseHeaders;
-      // Don't set Content-Type for FormData - fetch will set it with boundary
-    } else {
-      // Try to parse as JSON by default
-      const jsonBody = await request.json();
-      fetchHeaders = {
-        ...baseHeaders,
-        "Content-Type": "application/json",
-      };
-      body = JSON.stringify(jsonBody);
-    }
-
     const backendUrl = `${apiUrl}/prescriptions/upload`;
     // console.log("[Upload API] Calling backend:", backendUrl);
 
-    const response = await fetch(backendUrl, {
-      method: "POST",
-      headers: fetchHeaders,
-      body: body,
-    });
+    let response: Response;
+
+    if (contentType?.includes("multipart/form-data")) {
+      // Handle FormData payload - convert to JSON object
+      const formData = await request.formData();
+      const formObject = Object.fromEntries(formData);
+      response = await fetchWithRefresh(backendUrl, {
+        method: "POST",
+        body: formObject,
+      });
+    } else {
+      // Handle JSON payload (default)
+      const jsonBody = await request.json();
+      response = await fetchWithRefresh(backendUrl, {
+        method: "POST",
+        body: jsonBody,
+      });
+    }
 
     // console.log("[Upload API] Backend response status:", response.status);
 
@@ -83,13 +58,14 @@ export async function POST(request: Request) {
 
     // console.log("[Upload API] Upload successful");
 
-    return NextResponse.json(
+    const nextResponse = NextResponse.json(
       {
         success: true,
         ...data,
       },
       { status: 200 }
     );
+    return setRefreshedTokens(nextResponse, response);
   } catch (error) {
     console.error("[Upload API] Error:", error);
     return NextResponse.json(

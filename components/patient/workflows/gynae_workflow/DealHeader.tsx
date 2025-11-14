@@ -385,35 +385,47 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
           </EditableFieldPopover>
         )}
 
-        {/* LMP Badge */}
-        {carePlanData.lmp && isValidValue(carePlanData.lmp) && (
-          <EditableFieldPopover
-            title="Update LMP"
-            label="Last Menstrual Period"
-            value={carePlanData.lmp ?? ""}
-            onSave={(value) => handleCarePlanTagUpdate("lmp", value)}
-          >
-            <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
-              <Calendar className="w-3.5 h-3.5" />
-              LMP: {carePlanData.lmp}
-            </Badge>
-          </EditableFieldPopover>
-        )}
+        {/* LMP Badge - Always Show */}
+        <EditableFieldPopover
+          title={carePlanData.lmp && isValidValue(carePlanData.lmp) ? "Update LMP" : "Add LMP"}
+          label="Last Menstrual Period"
+          value={carePlanData.lmp && isValidValue(carePlanData.lmp) ? carePlanData.lmp : ""}
+          fieldType="calendar"
+          onSave={(value) => handleCarePlanTagUpdate("lmp", value)}
+        >
+          <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 cursor-pointer text-[11px] md:text-xs">
+            <Calendar className="w-3 h-3 md:w-3.5 md:h-3.5 flex-shrink-0" />
+            <span className="hidden sm:inline">LMP: </span>
+            <span className="sm:hidden">LMP: </span>
+            {carePlanData.lmp && isValidValue(carePlanData.lmp) ? carePlanData.lmp : (
+              <>
+                <span className="hidden sm:inline">Not Set</span>
+                <span className="sm:hidden">Add</span>
+              </>
+            )}
+          </Badge>
+        </EditableFieldPopover>
 
-        {/* EDD Badge */}
-        {carePlanData.edd && isValidValue(carePlanData.edd) && (
-          <EditableFieldPopover
-            title="Update EDD"
-            label="Expected Date of Delivery"
-            value={carePlanData.edd ?? ""}
-            onSave={(value) => handleCarePlanTagUpdate("edd", value)}
-          >
-            <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1">
-              <Calendar className="w-3.5 h-3.5" />
-              EDD: {carePlanData.edd}
-            </Badge>
-          </EditableFieldPopover>
-        )}
+        {/* EDD Badge - Always Show */}
+        <EditableFieldPopover
+          title={carePlanData.edd && isValidValue(carePlanData.edd) ? "Update EDD" : "Add EDD"}
+          label="Expected Date of Delivery"
+          value={carePlanData.edd && isValidValue(carePlanData.edd) ? carePlanData.edd : ""}
+          fieldType="calendar"
+          onSave={(value) => handleCarePlanTagUpdate("edd", value)}
+        >
+          <Badge variant="secondary" className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 cursor-pointer text-[11px] md:text-xs">
+            <Calendar className="w-3 h-3 md:w-3.5 md:h-3.5 flex-shrink-0" />
+            <span className="hidden sm:inline">EDD: </span>
+            <span className="sm:hidden">EDD: </span>
+            {carePlanData.edd && isValidValue(carePlanData.edd) ? carePlanData.edd : (
+              <>
+                <span className="hidden sm:inline">Not Set</span>
+                <span className="sm:hidden">Add</span>
+              </>
+            )}
+          </Badge>
+        </EditableFieldPopover>
 
         {/* Gravida */}
         {carePlanData.gravida != null && isValidValue(carePlanData.gravida) && (

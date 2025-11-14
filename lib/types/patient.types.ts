@@ -184,6 +184,15 @@ export interface CarePlanFilters {
   pregnancy_confirmed: boolean | null;
 }
 
+export interface PregnancyDating {
+  inference_notes: string[];
+  edd: string;
+  ga_weeks: string;
+  lmp: string;
+  raw_ga_text: string;
+  trimester: string;
+}
+
 export interface ClinicalSummary {
   meta: ClinicalMeta;
   chronic_flag: ChronicFlag;
@@ -204,6 +213,7 @@ export interface ClinicalSummary {
   stage: string;
   cycle: string;
   summary_note: string;
+  pregnancy_dating: PregnancyDating[];
 }
 
 export interface Appointment {

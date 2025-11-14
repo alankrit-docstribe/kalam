@@ -3,6 +3,7 @@ import { Check, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, Plus, Minu
 // import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
+import { useRouter } from "next/navigation";
 
 interface VerificationScreenProps {
   onVerify: () => void;
@@ -29,6 +30,7 @@ export function VerificationScreen({
   verifiedBy,
   workflowCode
 }: VerificationScreenProps) {
+  const router = useRouter();
   const [patientData, setPatientData] = useState(initialPatientData);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [hasEdits, setHasEdits] = useState(false);
@@ -193,6 +195,22 @@ export function VerificationScreen({
         if (!response.ok) {
           setIsVerifying(false);
           toast.error(data.error || 'Failed to verify patient');
+          return;
+        }
+
+        // Check if patient was merged
+        if (data.verification_result?.action === 'merged' && data.patient_id) {
+          // Patient was merged, redirect to the merged patient's profile
+          const mergedPatientId = data.patient_id;
+          // console.log('[VerificationScreen] Patient merged, redirecting to:', mergedPatientId);
+
+          setTimeout(() => {
+            toast.success(data.message || 'Patient merged successfully!', {
+              description: `Redirecting to merged patient profile...`
+            });
+            // Redirect to the merged patient's profile
+            router.push(`/patient/${mergedPatientId}`);
+          }, 2000);
           return;
         }
 

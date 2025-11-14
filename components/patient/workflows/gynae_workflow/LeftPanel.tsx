@@ -67,6 +67,10 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     patient.clinical_summary?.summary_note ||
     "No summary available"
   );
+  const [pregnancyNotes, setpregnancyNotes] = useState(
+    patient.clinical_summary?.pregnancy_dating?.inference_notes ||
+    "No summary available"
+  );
 
   // Extract symptoms and risk factors from clinical summary
   // Use evidence if symptoms array is empty
@@ -386,9 +390,9 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
 
           {/* About Patient */}
           <div>
-            <h3 className="text-sm mb-3 font-bold">About Patient</h3>
+            <h3 className="text-sm mb-3 font-bold">Pregnancy Notes</h3>
             <p className="text-sm leading-relaxed">
-              {aboutPatient}
+              {pregnancyNotes}
             </p>
           </div>
         </div>

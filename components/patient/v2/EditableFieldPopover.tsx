@@ -87,14 +87,14 @@ export function EditableFieldPopover({
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <div
-          className={`relative inline-flex items-center gap-1.5 sm:gap-0 group cursor-pointer ${className}`}
+          className={`relative inline-flex items-center gap-1 sm:gap-0 group cursor-pointer ${className}`}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
-          <div className="relative sm:group-hover:pr-5 transition-[padding]">
+          <div className="relative inline-flex items-center sm:group-hover:pr-5 transition-[padding]">
             {children}
             {/* Show pencil always on mobile (<640px), on hover for desktop */}
-            <Pencil className={`sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2 w-3 h-3 md:w-3.5 md:h-3.5 text-[#13538a] transition-opacity ${
+            <Pencil className={`sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2 w-3 h-3 md:w-3.5 md:h-3.5 text-[#13538a] flex-shrink-0 transition-opacity ${
               isOpen ? "opacity-0" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
             }`} />
           </div>

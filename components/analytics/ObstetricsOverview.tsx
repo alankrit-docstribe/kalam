@@ -1,0 +1,197 @@
+'use client'
+
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Baby, AlertTriangle } from "lucide-react";
+
+interface ObstetricsOverviewProps {
+  obstetrics: Array<{
+    stage: string;
+    patient_count: number;
+    total_tasks: number;
+    open_tasks: number;
+    total_revenue: number;
+    open_revenue: number;
+  }>;
+  obstetricsRisk?: {
+    by_risk_category: Array<{
+      risk_category: string;
+      patient_count: number;
+      total_tasks: number;
+      open_tasks: number;
+      red_flag_patients: number;
+      care_gap_patients: number;
+    }>;
+    by_trimester_and_risk?: Array<{
+      trimester: string;
+      risk_category: string;
+      patient_count: number;
+      total_tasks: number;
+      open_tasks: number;
+      red_flag_patients: number;
+      care_gap_patients: number;
+    }>;
+  };
+}
+
+export function ObstetricsOverview({ obstetrics, obstetricsRisk }: ObstetricsOverviewProps) {
+  const formatStageName = (stage: string) => {
+    const stageMap: Record<string, string> = {
+      'antenatal_T1': 'Antenatal T1',
+      'antenatal_T2': 'Antenatal T2',
+      'antenatal_T3': 'Antenatal T3',
+      'postnatal': 'Postnatal',
+      'post_abortion': 'Post Abortion',
+      'unknown_or_missing': 'Unknown/Missing',
+      'not_pregnant_or_unclear': 'Not Pregnant/Unclear'
+    };
+    return stageMap[stage] || stage;
+  };
+
+  const getStageColor = (stage: string) => {
+    if (stage.includes('T1')) return 'bg-blue-100 text-blue-700 border-blue-200';
+    if (stage.includes('T2')) return 'bg-purple-100 text-purple-700 border-purple-200';
+    if (stage.includes('T3')) return 'bg-pink-100 text-pink-700 border-pink-200';
+    if (stage.includes('post')) return 'bg-green-100 text-green-700 border-green-200';
+    return 'bg-slate-100 text-slate-700 border-slate-200';
+  };
+
+  const getRiskColor = (risk: string) => {
+    switch (risk) {
+      case 'high':
+        return 'bg-red-100 text-red-700 border-red-300';
+      case 'medium':
+        return 'bg-amber-100 text-amber-700 border-amber-300';
+      case 'low':
+        return 'bg-green-100 text-green-700 border-green-300';
+      default:
+        return 'bg-slate-100 text-slate-700 border-slate-300';
+    }
+  };
+
+  const totalPatients = obstetrics.reduce((sum, item) => sum + item.patient_count, 0);
+  const totalOpenTasks = obstetrics.reduce((sum, item) => sum + item.open_tasks, 0);
+
+  return (
+    <Card className="p-5">
+      <div className="mb-4">
+        <div className="flex items-center gap-2 mb-1">
+          <Baby className="h-5 w-5 text-pink-600" />
+          <h2 className="text-xl text-slate-900">Obstetrics Overview</h2>
+        </div>
+        <p className="text-slate-600 text-sm">Patient distribution by pregnancy stage</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="p-3 bg-pink-50 rounded-lg">
+          <p className="text-xs text-slate-600">Total Patients</p>
+          <p className="text-2xl text-slate-900 mt-1">{totalPatients}</p>
+        </div>
+        <div className="p-3 bg-purple-50 rounded-lg">
+          <p className="text-xs text-slate-600">Open Tasks</p>
+          <p className="text-2xl text-slate-900 mt-1">{totalOpenTasks}</p>
+        </div>
+      </div>
+
+      {/* Risk Categories */}
+      {obstetricsRisk && obstetricsRisk.by_risk_category && (
+        <div className="mb-6">
+          <div className="p-4 bg-slate-50 rounded-lg mb-4">
+            <p className="text-sm text-slate-600 mb-3">Overall Risk Distribution</p>
+            <div className="grid grid-cols-3 gap-3">
+              {obstetricsRisk.by_risk_category
+                .sort((a, b) => {
+                  const order: Record<string, number> = { high: 0, medium: 1, low: 2 };
+                  return (order[a.risk_category] || 99) - (order[b.risk_category] || 99);
+                })
+                .map((risk, idx) => (
+                  <div key={idx} className="text-center">
+                    <Badge variant="outline" className={getRiskColor(risk.risk_category) + " mb-2"}>
+                      {risk.risk_category.charAt(0).toUpperCase() + risk.risk_category.slice(1)}
+                    </Badge>
+                    <p className="text-lg text-slate-900">{risk.patient_count}</p>
+                    {risk.care_gap_patients > 0 && (
+                      <p className="text-xs text-amber-600 mt-1 flex items-center justify-center gap-1">
+                        <AlertTriangle className="h-3 w-3" />
+                        {risk.care_gap_patients} gaps
+                      </p>
+                    )}
+                  </div>
+                ))}
+            </div>
+          </div>
+
+          {/* Trimester Risk Breakdown */}
+          {obstetricsRisk.by_trimester_and_risk && (
+            <div className="p-4 bg-gradient-to-br from-red-50 to-orange-50 rounded-lg border border-red-200">
+              <p className="text-sm text-slate-700 mb-3 flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-red-600" />
+                High & Medium Risk by Trimester
+              </p>
+              <div className="space-y-2">
+                {obstetricsRisk.by_trimester_and_risk
+                  .filter(item => item.risk_category === 'high' || item.risk_category === 'medium')
+                  .sort((a, b) => {
+                    const riskOrder: Record<string, number> = { high: 0, medium: 1 };
+                    const trimesterOrder: Record<string, number> = { T1: 0, T2: 1, T3: 2, unknown: 3, not_pregnant: 4 };
+                    const riskDiff = (riskOrder[a.risk_category] || 99) - (riskOrder[b.risk_category] || 99);
+                    if (riskDiff !== 0) return riskDiff;
+                    return (trimesterOrder[a.trimester] || 99) - (trimesterOrder[b.trimester] || 99);
+                  })
+                  .map((item, idx) => (
+                    <div key={idx} className="flex items-center justify-between bg-white rounded px-3 py-2 border border-slate-200">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 text-xs">
+                          {item.trimester === 'not_pregnant' ? 'Not Pregnant' : 
+                           item.trimester === 'unknown' ? 'Unknown' : 
+                           `Trimester ${item.trimester}`}
+                        </Badge>
+                        <Badge variant="outline" className={getRiskColor(item.risk_category) + " text-xs"}>
+                          {item.risk_category.charAt(0).toUpperCase() + item.risk_category.slice(1)}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm text-slate-900">{item.patient_count} patients</span>
+                        {item.care_gap_patients > 0 && (
+                          <span className="text-xs text-amber-700 flex items-center gap-1">
+                            <AlertTriangle className="h-3 w-3" />
+                            {item.care_gap_patients}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="space-y-3 max-h-80 overflow-y-auto">
+        {obstetrics
+          .sort((a, b) => b.patient_count - a.patient_count)
+          .map((item, index) => (
+          <div key={index} className="border border-slate-200 rounded-lg p-4 hover:bg-slate-50 transition-colors">
+            <div className="flex items-start justify-between mb-3">
+              <Badge variant="outline" className={getStageColor(item.stage)}>
+                {formatStageName(item.stage)}
+              </Badge>
+              <span className="text-lg text-slate-900">{item.patient_count}</span>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <p className="text-slate-500">Total Tasks</p>
+                <p className="text-slate-900">{item.total_tasks}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Open Tasks</p>
+                <p className="text-slate-900">{item.open_tasks}</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}

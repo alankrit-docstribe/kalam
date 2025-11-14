@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { fetchWithRefresh, setRefreshedTokens } from "@/lib/utils/server-fetch";
 
 /**
  * POST /api/schedules
@@ -7,16 +7,6 @@ import { cookies } from "next/headers";
  */
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const accessToken = cookieStore.get("access_token")?.value;
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { error: "Unauthorized - No access token found" },
-        { status: 401 }
-      );
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
     if (!apiUrl) {
       console.error("[Schedules API] API URL not configured");
@@ -29,18 +19,11 @@ export async function POST(request: Request) {
     // Parse request body
     const body = await request.json();
 
-    // console.log("[Schedules API] Creating schedule:", body);
-
     const backendUrl = `${apiUrl}/schedules`;
 
-    const response = await fetch(backendUrl, {
+    const response = await fetchWithRefresh(backendUrl, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(body),
+      body: body,
     });
 
     const data = await response.json().catch(() => ({}));
@@ -57,9 +40,8 @@ export async function POST(request: Request) {
       );
     }
 
-    // console.log("[Schedules API] Schedule created successfully:", data);
-
-    return NextResponse.json(data, { status: response.status });
+    const nextResponse = NextResponse.json(data, { status: response.status });
+    return setRefreshedTokens(nextResponse, response);
   } catch (error) {
     console.error("[Schedules API] Error:", error);
     return NextResponse.json(

@@ -1,20 +1,10 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { fetchWithRefresh, setRefreshedTokens } from "@/lib/utils/server-fetch";
 
 export const dynamic = "force-dynamic"; // do not statically cache
 
 export async function GET(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const accessToken = cookieStore.get("access_token")?.value;
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { error: "Unauthorized - No access token found" },
-        { status: 401 }
-      );
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
 
     if (!apiUrl) {
@@ -45,12 +35,8 @@ export async function GET(request: Request) {
 
     // console.log("[Patients Counts API] Calling backend:", backendUrl);
 
-    const upstream = await fetch(backendUrl, {
+    const upstream = await fetchWithRefresh(backendUrl, {
       method: "GET",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${accessToken}`,
-      },
     });
 
     if (!upstream.ok) {
@@ -74,7 +60,8 @@ export async function GET(request: Request) {
     //   JSON.stringify(data, null, 2)
     // );
 
-    return NextResponse.json(data);
+    const nextResponse = NextResponse.json(data);
+    return setRefreshedTokens(nextResponse, upstream);
   } catch (error) {
     console.error("[Patients Counts API] Error:", error);
     return NextResponse.json(

@@ -112,7 +112,7 @@ export default function MobileBottomBar() {
                     {/* Analytics - only show if user has permission */}
                     {hasPermission("analytics_view") && (
                       <button
-                        onClick={() => handleNavigation("/dashboard/analytics")}
+                        onClick={() => handleNavigation("/analytics")}
                         className="flex items-center gap-3 w-full px-4 py-3 rounded-lg hover:bg-muted transition-colors"
                       >
                         <BarChart className="h-5 w-5 text-muted-foreground" />

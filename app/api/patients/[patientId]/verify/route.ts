@@ -1,21 +1,11 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { fetchWithRefresh, setRefreshedTokens } from "@/lib/utils/server-fetch";
 
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ patientId: string }> }
 ) {
   try {
-    const cookieStore = await cookies();
-    const accessToken = cookieStore.get("access_token")?.value;
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { error: "Unauthorized - No access token found" },
-        { status: 401 }
-      );
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
     if (!apiUrl) {
       console.error("[Patient Verify API] API URL not configured");
@@ -75,14 +65,9 @@ export async function POST(
     // console.log(`[Patient Verify API] Verifying patient: ${patientId}`);
     // console.log(`[Patient Verify API] Payload:`, JSON.stringify(body, null, 2));
 
-    const response = await fetch(backendUrl, {
+    const response = await fetchWithRefresh(backendUrl, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(body),
+      body: body,
     });
 
     const data = await response.json().catch(() => ({}));
@@ -99,7 +84,8 @@ export async function POST(
     }
 
     // console.log(`[Patient Verify API] Patient verified successfully: ${patientId}`);
-    return NextResponse.json({ success: true, ...data }, { status: 200 });
+    const nextResponse = NextResponse.json({ success: true, ...data }, { status: 200 });
+    return setRefreshedTokens(nextResponse, response);
   } catch (error) {
     console.error("[Patient Verify API] Error:", error);
     return NextResponse.json(

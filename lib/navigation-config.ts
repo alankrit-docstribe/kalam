@@ -34,6 +34,12 @@ export const sidebarNavigationItems: NavigationItem[] = [
     permission: "tasks_view", // ✓ Matches backend
   },
   {
+    title: "Analytics",
+    href: "/analytics",
+    icon: BarChart,
+    permission: "analytics_view", // ✓ Matches backend
+  },
+  {
     title: "Settings",
     href: "/dashboard/settings",
     icon: Settings,
@@ -59,7 +65,7 @@ export const mobileBottomNavigationItems: NavigationItem[] = [
     title: "Analytics",
     href: "/analytics",
     icon: BarChart,
-    permission: "upload_page", // ✓ Matches backend
+    permission: "analytics_view", // ✓ Matches backend
   },
   {
     title: "More",

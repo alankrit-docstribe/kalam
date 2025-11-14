@@ -1,18 +1,8 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { fetchWithRefresh, setRefreshedTokens } from "@/lib/utils/server-fetch";
 
 export async function GET(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const accessToken = cookieStore.get("access_token")?.value;
-
-    if (!accessToken) {
-      return NextResponse.json(
-        { error: "Unauthorized - No access token found" },
-        { status: 401 }
-      );
-    }
-
     const apiUrl = process.env.NEXT_PUBLIC_APP_URL;
     if (!apiUrl) {
       console.error("[Patient Search API] API URL not configured");
@@ -55,12 +45,8 @@ export async function GET(request: Request) {
 
     // console.log("[Patient Search API] Fetching from:", backendUrl);
 
-    const response = await fetch(backendUrl, {
+    const response = await fetchWithRefresh(backendUrl, {
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
-      },
     });
 
     const data = await response.json().catch(() => ({}));
@@ -73,7 +59,8 @@ export async function GET(request: Request) {
       );
     }
 
-    return NextResponse.json({ success: true, ...data }, { status: 200 });
+    const nextResponse = NextResponse.json({ success: true, ...data }, { status: 200 });
+    return setRefreshedTokens(nextResponse, response);
   } catch (error) {
     console.error("[Patient Search API] Error:", error);
     return NextResponse.json(

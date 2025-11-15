@@ -810,7 +810,13 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
 
                                 <AccordionContent className="px-3 md:px-4 py-2.5 bg-slate-50/30 border-t border-slate-100">
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-2.5">
-                                    {group.tasks.map((task) => {
+                                    {group.tasks
+                                      .filter((task) => {
+                                        // Filter out tasks with "not_advised" status
+                                        const isNotAdvised = task.status?.toLowerCase().replace(/[_\s-]/g, '') === 'notadvised';
+                                        return !isNotAdvised;
+                                      })
+                                      .map((task) => {
                                       // console.log("Tasks",task)
                                       const TaskIcon = task.icon;
                                       const spanClass = shouldSpanFullWidth

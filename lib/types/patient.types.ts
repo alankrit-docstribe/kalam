@@ -200,6 +200,26 @@ export interface ANCRisk {
 export interface PregnancyEvidence {
   obstetric_markers: string[];
 }
+
+export interface CallDerivedInsights {
+  churn_risk: "low" | "medium" | "high" | null;
+  is_pregnant: boolean | null;
+  blocker_code: string | null;
+  payment_mode: string | null;
+  journey_stage: string | null;
+  priority_score: number | null;
+  conversion_flag: boolean | null;
+  revenue_segment: string | null;
+  commitment_level: string | null;
+  has_scans_booked: boolean | null;
+  next_action_date: string | null; // ISO date
+  next_action_type: string | null;
+  package_interest: string | null;
+  follow_up_required: boolean | null;
+  next_action_window: string | null;
+  has_delivery_booked: boolean | null;
+}
+
 export interface ClinicalSummary {
   meta: ClinicalMeta;
   chronic_flag: ChronicFlag;
@@ -223,6 +243,7 @@ export interface ClinicalSummary {
   pregnancy_dating: PregnancyDating[];
   anc_risk: ANCRisk[];
   pregnancy_evidence: PregnancyEvidence[];
+  call_derived_analytics: CallDerivedInsights[];
 }
 
 export interface Appointment {
@@ -406,6 +427,7 @@ export interface Patient {
   care_plan_filters?: CarePlanFilters; // Gynae/Obstetrics specific data
   appointments: Appointment[];
   call_history: CallHistory[];
+  call_derived_analytics?: CallDerivedInsights; // Call insights at patient level
   bookmarked: boolean | null;
   agent_worked_status: string | null;
   follow_up_date: string | null;

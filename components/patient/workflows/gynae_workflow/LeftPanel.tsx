@@ -36,6 +36,29 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       .join(" ");
   };
 
+  // Helper function to truncate doctor name to "Dr. [First Two Words]..."
+  const truncateDoctorName = (name: string): string => {
+    if (!name || name === "N/A") return name;
+
+    const words = name.split(" ");
+
+    // If name starts with "Dr." or "Dr", handle it
+    if (words[0]?.toLowerCase() === "dr." || words[0]?.toLowerCase() === "dr") {
+      if (words.length <= 3) {
+        // If total words are 3 or less (Dr. + 2 words), return as is
+        return name;
+      }
+      // Return "Dr. [next two words]..."
+      return `${words[0]} ${words[1]} ${words[2]}...`;
+    } else {
+      // If doesn't start with Dr., add it and take first 2 words
+      if (words.length <= 2) {
+        return `Dr. ${name}`;
+      }
+      return `Dr. ${words[0]} ${words[1]}...`;
+    }
+  };
+
   // Patient details state - initialize from API data
   const [age, setAge] = useState(patient?.phi?.age || "N/A");
   const [gender, setGender] = useState(patient?.phi?.gender || "N/A");
@@ -380,7 +403,9 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
               </div>
               <div className="flex justify-between">
                 <span>Doctor Name</span>
-                <span className="text-[#3f51b5] font-bold">{doctorName}</span>
+                <span className="text-[#3f51b5] font-bold" title={doctorName}>
+                  {truncateDoctorName(doctorName)}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span>Department</span>
@@ -437,6 +462,63 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                     {toTitleCase(factor)}
                   </Badge>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* Call Insights */}
+          {patient?.call_derived_analytics && (
+            <div>
+              <h3 className="text-sm mb-3 font-bold">Call Insights</h3>
+              <div className="flex flex-wrap gap-2">
+                {patient.call_derived_analytics.churn_risk && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
+                  >
+                    {toTitleCase(patient.call_derived_analytics.churn_risk)} Risk
+                  </Badge>
+                )}
+                {patient.call_derived_analytics.journey_stage && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
+                  >
+                    {patient.call_derived_analytics.journey_stage.replace(/_/g, " ").split(" ").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}
+                  </Badge>
+                )}
+                {patient.call_derived_analytics.blocker_code && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
+                  >
+                    {patient.call_derived_analytics.blocker_code.replace(/_/g, " ").split(" ").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}
+                  </Badge>
+                )}
+                {patient.call_derived_analytics.package_interest && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
+                  >
+                    {patient.call_derived_analytics.package_interest.replace(/_/g, " ").split(" ").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}
+                  </Badge>
+                )}
+                {patient.call_derived_analytics.next_action_type && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
+                  >
+                    {patient.call_derived_analytics.next_action_type.replace(/_/g, " ").split(" ").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}
+                  </Badge>
+                )}
+                {patient.call_derived_analytics.next_action_window && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
+                  >
+                    {patient.call_derived_analytics.next_action_window.replace(/_/g, " ").split(" ").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}
+                  </Badge>
+                )}
               </div>
             </div>
           )}

@@ -36,11 +36,11 @@ export function DashboardHeader({ dateWindow, onDateChange, activeTab = 'overvie
   };
 
   return (
-    <div className="px-4 pt-4 pb-2 md:pl-8">
-      <Card className="p-4">
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div className="flex items-center gap-4">
-            <h1 className="text-xl font-semibold text-gray-900">Analytics Dashboard</h1>
+    <div className="px-3 pt-3 pb-2 md:px-8">
+      <Card className="p-3 md:p-4 gap-3">
+        <div className="flex items-center justify-between flex-wrap gap-3 md:gap-4">
+          <div className="flex items-center gap-3 md:gap-4">
+            <h1 className="text-lg md:text-xl font-semibold text-gray-900">Analytics Dashboard</h1>
 
             {/* Tabs */}
             {onTabChange && (
@@ -71,31 +71,31 @@ export function DashboardHeader({ dateWindow, onDateChange, activeTab = 'overvie
             )}
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-2">
-              <label className="text-sm text-gray-600 font-medium">From:</label>
+          <div className="flex items-center gap-2 md:gap-3 flex-wrap text-xs md:text-sm">
+            <div className="flex items-center gap-1.5 md:gap-2">
+              <label className="text-[11px] md:text-sm text-gray-600 font-medium">From:</label>
               <Input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="h-9 text-sm w-40"
+                className="h-8 md:h-9 text-xs md:text-sm w-32 md:w-40"
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              <label className="text-sm text-gray-600 font-medium">To:</label>
+            <div className="flex items-center gap-1.5 md:gap-2">
+              <label className="text-[11px] md:text-sm text-gray-600 font-medium">To:</label>
               <Input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="h-9 text-sm w-40"
+                className="h-8 md:h-9 text-xs md:text-sm w-32 md:w-40"
               />
             </div>
 
             <Button
               onClick={handleApplyFilter}
               size="sm"
-              className="h-9"
+              className="h-8 md:h-9 text-xs md:text-sm px-3"
             >
               <Calendar className="h-4 w-4 mr-1" />
               Apply

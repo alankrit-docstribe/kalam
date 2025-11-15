@@ -103,7 +103,7 @@ export default function AnalyticsPage() {
         onTabChange={setActiveTab}
       />
 
-      <main className="max-w-[1600px] mx-auto px-4 py-5 space-y-5 md:pl-8 pb-20 md:pb-5">
+      <main className="max-w-[1600px] mx-auto px-3 md:px-8 py-4 space-y-4 md:space-y-5 pb-16 md:pb-5">
         {/* Tab Content */}
         {activeTab === 'overview' && (
           <>

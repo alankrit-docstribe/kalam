@@ -467,7 +467,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
           )}
 
           {/* Call Insights */}
-          {patient?.call_derived_analytics && (
+          {/* {patient?.call_derived_analytics && (
             <div>
               <h3 className="text-sm mb-3 font-bold">Call Insights</h3>
               <div className="flex flex-wrap gap-2">
@@ -521,7 +521,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                 )}
               </div>
             </div>
-          )}
+          )} */}
 
           {obstetricMarkers.length > 0 && (
             <div>

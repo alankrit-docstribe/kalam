@@ -71,6 +71,7 @@ export function ObstetricsOverview({ obstetrics, obstetricsRisk }: ObstetricsOve
 
   const totalPatients = obstetrics.reduce((sum, item) => sum + item.patient_count, 0);
   const totalOpenTasks = obstetrics.reduce((sum, item) => sum + item.open_tasks, 0);
+  const sortedObstetrics = [...obstetrics].sort((a, b) => b.patient_count - a.patient_count);
 
   return (
     <Card className="p-4">
@@ -167,30 +168,47 @@ export function ObstetricsOverview({ obstetrics, obstetricsRisk }: ObstetricsOve
         </div>
       )}
 
-      <div className="space-y-2 max-h-80 overflow-y-auto">
-        {obstetrics
-          .sort((a, b) => b.patient_count - a.patient_count)
-          .map((item, index) => (
-          <div key={index} className="border border-slate-200 rounded-lg p-2.5 hover:bg-slate-50 transition-colors">
-            <div className="flex items-start justify-between mb-2">
-              <Badge variant="outline" className={getStageColor(item.stage) + " text-xs"}>
-                {formatStageName(item.stage)}
-              </Badge>
-              <span className="text-sm font-semibold text-slate-900">{item.patient_count}</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <p className="text-slate-500">Total Tasks</p>
-                <p className="text-slate-900 font-medium">{item.total_tasks}</p>
-              </div>
-              <div>
-                <p className="text-slate-500">Open Tasks</p>
-                <p className="text-slate-900 font-medium">{item.open_tasks}</p>
-              </div>
-            </div>
-          </div>
-        ))}
+      <div className="mt-3">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs md:text-sm">
+            <thead>
+              <tr className="border-b border-slate-200">
+                <th className="py-1.5 pr-2 text-left font-semibold text-slate-700">Stage</th>
+                <th className="py-1.5 px-2 text-right font-semibold text-slate-700">Patients</th>
+                <th className="py-1.5 px-2 text-right font-semibold text-slate-700">Total tasks</th>
+                <th className="py-1.5 px-2 text-right font-semibold text-slate-700">Open tasks</th>
+                <th className="py-1.5 pl-2 text-right font-semibold text-slate-700">Total revenue</th>
+                <th className="py-1.5 pl-2 text-right font-semibold text-slate-700">Open revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sortedObstetrics.map((item, index) => (
+                <tr key={index} className="border-b border-slate-100 last:border-0">
+                  <td className="py-1.5 pr-2 align-middle">
+                    <Badge variant="outline" className={getStageColor(item.stage) + " text-[11px]"}>
+                      {formatStageName(item.stage)}
+                    </Badge>
+                  </td>
+                  <td className="py-1.5 px-2 text-right text-slate-900 font-semibold">
+                    {item.patient_count}
+                  </td>
+                  <td className="py-1.5 px-2 text-right text-slate-900">
+                    {item.total_tasks}
+                  </td>
+                  <td className="py-1.5 px-2 text-right text-slate-900">
+                    {item.open_tasks}
+                  </td>
+                  <td className="py-1.5 px-2 text-right text-slate-900">
+                    {item.total_revenue}
+                  </td>
+                  <td className="py-1.5 pl-2 text-right text-slate-900">
+                    {item.open_revenue}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </Card>
   );

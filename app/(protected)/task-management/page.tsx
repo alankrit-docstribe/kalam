@@ -1,6 +1,6 @@
 "use client"
 
-import React, { Suspense, useEffect, useMemo, useState } from "react"
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { useAuth } from "@/lib/context/auth-context"
 import { usePatientSearch } from "@/hook/usePatientSearch"
@@ -27,10 +27,10 @@ import { computeStatusItems, computeCategoryItems, computeStatusesForCategory } 
 import { mapPatientToTask } from "@/lib/utils/task-management/dataMappers"
 
 // Import types
-import type { TaskData } from "@/lib/types/task-management"
+import type { ObstetricsFilters } from "@/lib/types/task-management"
 
 // Import constants
-import { DEFAULT_WORKFLOW, DEFAULT_PAGE_SIZE, DEBOUNCE_DELAY_MS, MIN_SEARCH_LENGTH } from "@/lib/constants/task-management"
+import { DEFAULT_WORKFLOW, DEFAULT_PAGE_SIZE, DEBOUNCE_DELAY_MS, MIN_SEARCH_LENGTH, DEFAULT_OBSTETRICS_FILTERS } from "@/lib/constants/task-management"
 
 export default function Page() {
     const { user } = useAuth()
@@ -41,6 +41,7 @@ export default function Page() {
     const [departmentType, setDepartmentType] = usePersistentState("taskManagement.departmentType", DEFAULT_WORKFLOW)
     const [activeStatusTab, setActiveStatusTab] = usePersistentState("taskManagement.activeStatusTab", "")
     const [activeTaskCategory, setActiveTaskCategory] = usePersistentState("taskManagement.activeTaskCategory", "")
+    const [obstetricsFilters, setObstetricsFilters] = usePersistentState<ObstetricsFilters>("taskManagement.obstetricsFilters", DEFAULT_OBSTETRICS_FILTERS)
 
     // Local state
     const [searchOpen, setSearchOpen] = useState(false)
@@ -49,6 +50,7 @@ export default function Page() {
     const [currentPage, setCurrentPage] = usePersistentState<number>("taskManagement.currentPage", 1)
     const [pageSize, setPageSize] = usePersistentState<number>("taskManagement.pageSize", DEFAULT_PAGE_SIZE)
     const [paginationReady, setPaginationReady] = useState(false)
+    const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
     // Use local state for defaultsInitialized to ensure re-initialization on page mount
     // This ensures data is always fetched when navigating to the page
@@ -70,7 +72,8 @@ export default function Page() {
         workflowBuckets,
         workflows: user?.workflows,
         defaultsInitialized,
-        paginationReady
+        paginationReady,
+        obstetricsFilters
     })
 
     // Initialize filter defaults
@@ -131,6 +134,44 @@ export default function Page() {
             codes.some(code => w.workflow_code?.toLowerCase() === code.toLowerCase())
         )
     }, [departmentType, user?.workflows])
+
+    const activeTaskType = useMemo(() => {
+        if (!currentWorkflow?.task_types) return undefined
+        return currentWorkflow.task_types.find(tt => tt.id === activeTaskCategory)
+    }, [currentWorkflow, activeTaskCategory])
+
+    const shouldShowObstetricsFilters = useMemo(() => {
+        if (departmentType.toLowerCase() !== "gynae" || !activeTaskType) return false
+        const identifier = `${activeTaskType.code ?? ""} ${activeTaskType.name ?? ""}`.toLowerCase()
+        return identifier.includes("obstetric")
+    }, [departmentType, activeTaskType])
+
+    useEffect(() => {
+        if (!shouldShowObstetricsFilters && mobileFiltersOpen) {
+            setMobileFiltersOpen(false)
+        }
+    }, [shouldShowObstetricsFilters, mobileFiltersOpen, setMobileFiltersOpen])
+
+    const handleObstetricsFiltersChange = useCallback((value: ObstetricsFilters) => {
+        setObstetricsFilters(value)
+    }, [setObstetricsFilters])
+
+    const handleSearchOpenChange = useCallback((value: boolean) => {
+        setSearchOpen(value)
+        if (value) {
+            setMobileFiltersOpen(false)
+        }
+    }, [setMobileFiltersOpen, setSearchOpen])
+
+    const handleFilterToggle = useCallback(() => {
+        setMobileFiltersOpen(prev => {
+            const next = !prev
+            if (next) {
+                setSearchOpen(false)
+            }
+            return next
+        })
+    }, [setMobileFiltersOpen, setSearchOpen])
 
     const statusItems = useMemo(() => {
         return computeStatusItems(
@@ -292,6 +333,8 @@ export default function Page() {
     const previousFilters = React.useRef({
         status: activeStatusTab,
         category: activeTaskCategory,
+        trimester: obstetricsFilters.trimester,
+        edd: obstetricsFilters.eddPresent,
     })
     const hasInitializedFilters = React.useRef(false)
     useEffect(() => {
@@ -299,6 +342,8 @@ export default function Page() {
             previousFilters.current = {
                 status: activeStatusTab,
                 category: activeTaskCategory,
+                trimester: obstetricsFilters.trimester,
+                edd: obstetricsFilters.eddPresent,
             }
             hasInitializedFilters.current = false
             return
@@ -308,22 +353,30 @@ export default function Page() {
             previousFilters.current = {
                 status: activeStatusTab,
                 category: activeTaskCategory,
+                trimester: obstetricsFilters.trimester,
+                edd: obstetricsFilters.eddPresent,
             }
             hasInitializedFilters.current = true
             return
         }
 
-        const { status, category } = previousFilters.current
-        const hasFilterChanged = status !== activeStatusTab || category !== activeTaskCategory
+        const { status, category, trimester, edd } = previousFilters.current
+        const hasFilterChanged =
+            status !== activeStatusTab ||
+            category !== activeTaskCategory ||
+            trimester !== obstetricsFilters.trimester ||
+            edd !== obstetricsFilters.eddPresent
 
         if (hasFilterChanged) {
             setCurrentPage(1)
             previousFilters.current = {
                 status: activeStatusTab,
                 category: activeTaskCategory,
+                trimester: obstetricsFilters.trimester,
+                edd: obstetricsFilters.eddPresent,
             }
         }
-    }, [activeStatusTab, activeTaskCategory, defaultsInitialized, paginationReady])
+    }, [activeStatusTab, activeTaskCategory, obstetricsFilters.trimester, obstetricsFilters.eddPresent, defaultsInitialized, paginationReady])
 
     return (
         <div className="min-h-screen flex bg-gray-50 overflow-hidden">
@@ -334,10 +387,13 @@ export default function Page() {
                     tab={tab}
                     searchOpen={searchOpen}
                     searchQuery={searchQuery}
+                    filtersOpen={mobileFiltersOpen}
+                    showFilterToggle={shouldShowObstetricsFilters}
                     onDepartmentTypeChange={setDepartmentType}
                     onTabChange={setTab}
-                    onSearchOpenChange={setSearchOpen}
+                    onSearchOpenChange={handleSearchOpenChange}
                     onSearchQueryChange={setSearchQuery}
+                    onFilterToggle={handleFilterToggle}
                 />
 
                 {/* Mobile Filters */}
@@ -355,6 +411,10 @@ export default function Page() {
                         activeTaskCategory={activeTaskCategory}
                         onStatusSelect={setActiveStatusTab}
                         onCategorySelect={setActiveTaskCategory}
+                        showObstetricsFilters={shouldShowObstetricsFilters}
+                        obstetricsFilters={obstetricsFilters}
+                        onObstetricsFiltersChange={handleObstetricsFiltersChange}
+                        obstetricsFiltersVisible={mobileFiltersOpen}
                     />
                 </div>
 
@@ -427,6 +487,9 @@ export default function Page() {
                                         activeTaskCategory={activeTaskCategory}
                                         onStatusSelect={setActiveStatusTab}
                                         onCategorySelect={setActiveTaskCategory}
+                                        showObstetricsFilters={shouldShowObstetricsFilters}
+                                        obstetricsFilters={obstetricsFilters}
+                                        onObstetricsFiltersChange={handleObstetricsFiltersChange}
                                     />
                                 }
                             />

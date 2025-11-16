@@ -7,6 +7,7 @@ import {
   CalendarX,
   CalendarClock,
   CheckCircle,
+  Share2,
 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ interface TaskActionDrawerProps {
       | "reschedule"
       | "cancel"
       | "complete-appointment"
+      | "share-info"
   ) => void;
 }
 
@@ -45,6 +47,7 @@ export function TaskActionDrawer({
       | "reschedule"
       | "cancel"
       | "complete-appointment"
+      | "share-info"
   ) => {
     onActionSelect(action);
     // Don't close here - let parent handle closing after opening the specific action drawer
@@ -108,6 +111,20 @@ export function TaskActionDrawer({
         hoverIconBgColor: "group-hover:bg-purple-600",
         hoverTitleColor: "group-hover:text-purple-600",
         searchTerms: "follow up followup check patient reminder",
+      },
+      {
+        id: "share-info" as const,
+        title: "Share Info",
+        description: "Send packages via Email/WhatsApp",
+        icon: Share2,
+        borderColor: "border-pink-500/20",
+        hoverBorderColor: "hover:border-pink-500",
+        hoverBgColor: "hover:bg-pink-50/50",
+        iconBgColor: "bg-pink-100",
+        iconColor: "text-pink-600",
+        hoverIconBgColor: "group-hover:bg-pink-600",
+        hoverTitleColor: "group-hover:text-pink-600",
+        searchTerms: "share info email whatsapp template ankura",
       },
       // {
       //   id: "bill" as const,

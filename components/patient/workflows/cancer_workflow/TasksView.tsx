@@ -27,6 +27,7 @@ import { DeclinedDrawer } from "@/components/patient/v2/DeclinedDrawer";
 import { NegativeFeedbackDrawer } from "@/components/patient/v2/NegativeFeedbackDrawer";
 import { TaskActionDrawer } from "@/components/patient/v2/TaskActionDrawer";
 import { FollowUpDrawer } from "@/components/patient/v2/FollowUpDrawer";
+import { ShareInfoDrawer } from "@/components/patient/v2/ShareInfoDrawer";
 import { DeleteDrawer } from "@/components/patient/v2/DeleteDrawer";
 import { RescheduleDrawer } from "@/components/patient/v2/RescheduleDrawer";
 import { CancelDrawer } from "@/components/patient/v2/CancelDrawer";
@@ -154,6 +155,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [rescheduleDrawerOpen, setRescheduleDrawerOpen] = useState(false);
   const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
   const [completeAppointmentDrawerOpen, setCompleteAppointmentDrawerOpen] = useState(false);
+  const [shareInfoDrawerOpen, setShareInfoDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
   const [addTaskDrawerOpen, setAddTaskDrawerOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<{
@@ -469,6 +471,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
       | "reschedule"
       | "cancel"
       | "complete-appointment"
+      | "share-info"
   ) => {
     setTaskActionDrawerOpen(false);
     setTimeout(() => {
@@ -488,6 +491,8 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         setCancelDrawerOpen(true);
       } else if (action === "complete-appointment") {
         setCompleteAppointmentDrawerOpen(true);
+      } else if (action === "share-info") {
+        setShareInfoDrawerOpen(true);
       }
     }, 150);
   };
@@ -502,6 +507,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     setRescheduleDrawerOpen(false);
     setCancelDrawerOpen(false);
     setCompleteAppointmentDrawerOpen(false);
+    setShareInfoDrawerOpen(false);
     // Reopen action selection drawer
     setTaskActionDrawerOpen(true);
   };
@@ -1140,6 +1146,14 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         onClose={() => setTaskActionDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onActionSelect={handleActionSelect}
+      />
+      <ShareInfoDrawer
+        open={shareInfoDrawerOpen}
+        onClose={() => setShareInfoDrawerOpen(false)}
+        onBack={handleBackToActionSelect}
+        taskTitle={selectedTask?.title || ""}
+        patientName={patient.phi?.name}
+        patientPhone={patient.phi?.phone}
       />
 
       {/* Schedule Drawer */}

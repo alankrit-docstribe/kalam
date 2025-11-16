@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react"
 import { apiClient } from "@/lib/utils/api-client"
-import type { TaskData, Bucket, Workflow } from "@/lib/types/task-management"
+import type { TaskData, Bucket, Workflow, ObstetricsFilters } from "@/lib/types/task-management"
 import { mapPatientToTask } from "@/lib/utils/task-management/dataMappers"
 import { mapWorkflowKeyToParam, getBucketParam, parsePaginatedApiResponse } from "@/lib/utils/task-management/apiHelpers"
-import { WORKFLOW_CODE_MAP } from "@/lib/constants/task-management"
+import { DEFAULT_OBSTETRICS_FILTERS, WORKFLOW_CODE_MAP } from "@/lib/constants/task-management"
 
 interface UsePatientDataParams {
     departmentType: string
@@ -16,6 +16,7 @@ interface UsePatientDataParams {
     workflows: Workflow[] | undefined
     defaultsInitialized: boolean
     paginationReady: boolean
+    obstetricsFilters?: ObstetricsFilters
 }
 
 export function usePatientData(params: UsePatientDataParams) {
@@ -29,7 +30,8 @@ export function usePatientData(params: UsePatientDataParams) {
         workflowBuckets,
         workflows,
         defaultsInitialized,
-        paginationReady
+        paginationReady,
+        obstetricsFilters = DEFAULT_OBSTETRICS_FILTERS
     } = params
 
     const [patients, setPatients] = useState<TaskData[]>([])
@@ -118,6 +120,21 @@ export function usePatientData(params: UsePatientDataParams) {
                     url += `&action_type=${actionTypeParam}`
                 }
 
+                const isGynaeObstetrics = workflowKey === "gynae" && actionTypeParam?.toLowerCase() === "obstetrics"
+
+                if (isGynaeObstetrics) {
+                    const trimmedTrimester = obstetricsFilters?.trimester || DEFAULT_OBSTETRICS_FILTERS.trimester
+                    const eddPref = obstetricsFilters?.eddPresent || DEFAULT_OBSTETRICS_FILTERS.eddPresent
+
+                    if (trimmedTrimester && trimmedTrimester !== "all") {
+                        url += `&trimester=${trimmedTrimester}`
+                    }
+
+                    if (eddPref && eddPref !== "all") {
+                        url += `&edd_present=${eddPref}`
+                    }
+                }
+
                 const resp: unknown = await apiClient.get(url, {
                     headers: {
                         Accept: "application/json",
@@ -151,7 +168,8 @@ export function usePatientData(params: UsePatientDataParams) {
         workflowBuckets,
         workflows,
         defaultsInitialized,
-        paginationReady
+        paginationReady,
+        obstetricsFilters
     ])
 
     return { patients, loading, error, totalCount, totalPages }

@@ -8,10 +8,13 @@ interface TaskManagementMobileHeaderProps {
     tab: "patient" | "task"
     searchOpen: boolean
     searchQuery: string
+    filtersOpen: boolean
+    showFilterToggle?: boolean
     onDepartmentTypeChange: (value: string) => void
     onTabChange: (value: "patient" | "task") => void
     onSearchOpenChange: (value: boolean) => void
     onSearchQueryChange: (value: string) => void
+    onFilterToggle: () => void
 }
 
 export default function TaskManagementMobileHeader(props: TaskManagementMobileHeaderProps) {
@@ -20,10 +23,13 @@ export default function TaskManagementMobileHeader(props: TaskManagementMobileHe
         tab,
         searchOpen,
         searchQuery,
+        filtersOpen,
+        showFilterToggle = false,
         onDepartmentTypeChange,
         onTabChange,
         onSearchOpenChange,
-        onSearchQueryChange
+        onSearchQueryChange,
+        onFilterToggle
     } = props
 
     const availableWorkflows = useAvailableWorkflows()
@@ -87,20 +93,28 @@ export default function TaskManagementMobileHeader(props: TaskManagementMobileHe
                             </svg>
                         </Button>
 
-                        {/* Filter Icon */}
-                        <Button variant="ghost" size="icon" aria-label="Filter" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 text-gray-700 hover:bg-gray-100 rounded-full">
-                            <svg width="20" height="20" className="sm:w-[22px] sm:h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <line x1="4" y1="21" x2="4" y2="14" />
-                                <line x1="4" y1="10" x2="4" y2="3" />
-                                <line x1="12" y1="21" x2="12" y2="12" />
-                                <line x1="12" y1="8" x2="12" y2="3" />
-                                <line x1="20" y1="21" x2="20" y2="16" />
-                                <line x1="20" y1="12" x2="20" y2="3" />
-                                <line x1="1" y1="14" x2="7" y2="14" />
-                                <line x1="9" y1="8" x2="15" y2="8" />
-                                <line x1="17" y1="16" x2="23" y2="16" />
-                            </svg>
-                        </Button>
+                        {showFilterToggle && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Filter"
+                                className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-full ${filtersOpen ? "bg-primary text-white" : "text-gray-700 hover:bg-gray-100"}`}
+                                onClick={onFilterToggle}
+                                aria-pressed={filtersOpen}
+                            >
+                                <svg width="20" height="20" className="sm:w-[22px] sm:h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <line x1="4" y1="21" x2="4" y2="14" />
+                                    <line x1="4" y1="10" x2="4" y2="3" />
+                                    <line x1="12" y1="21" x2="12" y2="12" />
+                                    <line x1="12" y1="8" x2="12" y2="3" />
+                                    <line x1="20" y1="21" x2="20" y2="16" />
+                                    <line x1="20" y1="12" x2="20" y2="3" />
+                                    <line x1="1" y1="14" x2="7" y2="14" />
+                                    <line x1="9" y1="8" x2="15" y2="8" />
+                                    <line x1="17" y1="16" x2="23" y2="16" />
+                                </svg>
+                            </Button>
+                        )}
                     </div>
                 </div>
 

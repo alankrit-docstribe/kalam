@@ -99,6 +99,9 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       patient?.clinical_summary?.summary_note ||
       "No summary available"
   );
+  const hasObstetricsTask = (patient.task_actions ?? []).some(
+    (action) => (action.action_type || "").toLowerCase() === "obstetrics"
+  );
   // Handle pregnancy_dating which can be either an array or object
   const pregnancyDating = Array.isArray(
     patient?.clinical_summary?.pregnancy_dating
@@ -523,7 +526,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
             </div>
           )} */}
 
-          {obstetricMarkers.length > 0 && (
+          {hasObstetricsTask && obstetricMarkers.length > 0 && (
             <div>
               <h3 className="text-sm mb-3 font-bold">Pregnancy Tags</h3>
               <div className="flex flex-wrap gap-2">
@@ -541,7 +544,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
           )}
 
           {/* Pregnancy Evidence */}
-          {pregnancyNotes.length > 0 && (
+          {hasObstetricsTask && pregnancyNotes.length > 0 && (
             <div>
               <h3 className="text-sm mb-3 font-bold">Pregnancy Evidence</h3>
               <ul className="text-sm leading-relaxed space-y-2 list-disc pl-5">

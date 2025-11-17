@@ -1,8 +1,5 @@
 import {
   Calendar,
-  IndianRupee,
-  XCircle,
-  MessageSquareWarning,
   ClipboardList,
   CalendarX,
   CalendarClock,
@@ -146,20 +143,24 @@ export function TaskActionDrawer({
       //   hoverTitleColor: "group-hover:text-emerald-600",
       //   searchTerms: "bill billing payment invoice charge money",
       // },
-      {
-        id: "cancel" as const,
-        title: "Cancel Appointment",
-        description: "Cancel this scheduled Appointment",
-        icon: CalendarX,
-        borderColor: "border-orange-600/20",
-        hoverBorderColor: "hover:border-orange-600",
-        hoverBgColor: "hover:bg-orange-50/50",
-        iconBgColor: "bg-orange-100",
-        iconColor: "text-orange-600",
-        hoverIconBgColor: "group-hover:bg-orange-600",
-        hoverTitleColor: "group-hover:text-orange-600",
-        searchTerms: "cancel remove delete abort task",
-      },
+      ...(hasAppointment
+        ? [
+            {
+              id: "cancel" as const,
+              title: "Cancel Appointment",
+              description: "Cancel this scheduled Appointment",
+              icon: CalendarX,
+              borderColor: "border-orange-600/20",
+              hoverBorderColor: "hover:border-orange-600",
+              hoverBgColor: "hover:bg-orange-50/50",
+              iconBgColor: "bg-orange-100",
+              iconColor: "text-orange-600",
+              hoverIconBgColor: "group-hover:bg-orange-600",
+              hoverTitleColor: "group-hover:text-orange-600",
+              searchTerms: "cancel remove delete abort task",
+            },
+          ]
+        : []),
       // {
       //   id: 'declined' as const,
       //   title: 'Mark as Declined',

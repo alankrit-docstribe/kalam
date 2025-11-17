@@ -14,9 +14,6 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Kalaam",
   description: "Docstribe Kalaam",
-  icons: {
-    icon: "/images/docstribe-logo.png",
-  },
 };
 
 export default function RootLayout({

@@ -45,7 +45,7 @@ import { DeleteDrawer } from "@/components/patient/v2/DeleteDrawer";
 import { RescheduleDrawer } from "@/components/patient/v2/RescheduleDrawer";
 import { CancelDrawer } from "@/components/patient/v2/CancelDrawer";
 import { CompleteAppointmentDrawer } from "@/components/patient/v2/CompleteAppointmentDrawer";
-import type { Patient, TaskAction, Schedule, ScheduleOccurrence } from "@/lib/types/patient.types";
+import type { Patient, TaskAction, Schedule, ScheduleOccurrence, WorkflowStatus } from "@/lib/types/patient.types";
 import { useAuth } from "@/lib/context/auth-context";
 import { AddTaskFloatingButton } from "@/components/patient/v1/AddTaskFloatingButton";
 
@@ -63,6 +63,7 @@ interface Task {
   description: string;
   urgency: string;
   evidence: string;
+  createdAt?: Date;
 }
 
 interface TaskCategory {
@@ -101,6 +102,134 @@ interface ActionTypeGroup {
   borderColor: string;
   tasks: TaskWithDate[];
 }
+
+interface WorkflowStatusVisualStyle {
+  badgeBgClass: string;
+  badgeTextClass: string;
+  badgeBorderClass: string;
+  cardBorderClass: string;
+  cardHoverBorderClass: string;
+}
+
+const WORKFLOW_STATUS_COLOR_PALETTE: WorkflowStatusVisualStyle[] = [
+  {
+    badgeBgClass: "bg-blue-50",
+    badgeTextClass: "text-blue-700",
+    badgeBorderClass: "border-blue-200",
+    cardBorderClass: "border-blue-200",
+    cardHoverBorderClass: "hover:border-blue-400",
+  },
+  {
+    badgeBgClass: "bg-emerald-50",
+    badgeTextClass: "text-emerald-700",
+    badgeBorderClass: "border-emerald-200",
+    cardBorderClass: "border-emerald-200",
+    cardHoverBorderClass: "hover:border-emerald-400",
+  },
+  {
+    badgeBgClass: "bg-amber-50",
+    badgeTextClass: "text-amber-700",
+    badgeBorderClass: "border-amber-200",
+    cardBorderClass: "border-amber-200",
+    cardHoverBorderClass: "hover:border-amber-400",
+  },
+  {
+    badgeBgClass: "bg-violet-50",
+    badgeTextClass: "text-violet-700",
+    badgeBorderClass: "border-violet-200",
+    cardBorderClass: "border-violet-200",
+    cardHoverBorderClass: "hover:border-violet-400",
+  },
+  {
+    badgeBgClass: "bg-rose-50",
+    badgeTextClass: "text-rose-700",
+    badgeBorderClass: "border-rose-200",
+    cardBorderClass: "border-rose-200",
+    cardHoverBorderClass: "hover:border-rose-400",
+  },
+  {
+    badgeBgClass: "bg-cyan-50",
+    badgeTextClass: "text-cyan-700",
+    badgeBorderClass: "border-cyan-200",
+    cardBorderClass: "border-cyan-200",
+    cardHoverBorderClass: "hover:border-cyan-400",
+  },
+  {
+    badgeBgClass: "bg-indigo-50",
+    badgeTextClass: "text-indigo-700",
+    badgeBorderClass: "border-indigo-200",
+    cardBorderClass: "border-indigo-200",
+    cardHoverBorderClass: "hover:border-indigo-400",
+  },
+  {
+    badgeBgClass: "bg-slate-100",
+    badgeTextClass: "text-slate-700",
+    badgeBorderClass: "border-slate-200",
+    cardBorderClass: "border-slate-200",
+    cardHoverBorderClass: "hover:border-slate-400",
+  },
+];
+
+const DEFAULT_WORKFLOW_STATUS_STYLE: WorkflowStatusVisualStyle = {
+  badgeBgClass: "bg-slate-100",
+  badgeTextClass: "text-slate-700",
+  badgeBorderClass: "border-slate-200",
+  cardBorderClass: "border-slate-200",
+  cardHoverBorderClass: "hover:border-[#13538a]",
+};
+
+const flattenWorkflowStatuses = (statuses: WorkflowStatus[] = []) => {
+  const flattened: WorkflowStatus[] = [];
+
+  const traverse = (items?: WorkflowStatus[]) => {
+    if (!items || items.length === 0) return;
+    items.forEach((status) => {
+      flattened.push(status);
+      if (status.child_statuses?.length) {
+        traverse(status.child_statuses);
+      }
+    });
+  };
+
+  traverse(statuses);
+  return flattened;
+};
+
+const normalizeStatusKey = (value?: string) => {
+  if (!value) return "";
+  return value
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+};
+
+const formatTimeAgo = (date: Date) => {
+  const now = Date.now();
+  const diffMs = now - date.getTime();
+
+  if (Number.isNaN(diffMs) || diffMs < 0) {
+    return "Just now";
+  }
+
+  const seconds = Math.max(1, Math.floor(diffMs / 1000));
+  if (seconds < 60) {
+    return `${seconds} sec${seconds === 1 ? "" : "s"} ago`;
+  }
+
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    return `${minutes} min${minutes === 1 ? "" : "s"} ago`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) {
+    return `${hours} hr${hours === 1 ? "" : "s"} ago`;
+  }
+
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+};
 
 /**
  * Map action_type to default workflow task categories
@@ -310,6 +439,33 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
 
   const workflowStatuses = useMemo(() => matchedWorkflow?.statuses || [], [matchedWorkflow]);
 
+  const workflowStatusColorMap = useMemo(() => {
+    const map = new Map<string, WorkflowStatusVisualStyle>();
+    const flattenedStatuses = flattenWorkflowStatuses(workflowStatuses);
+
+    flattenedStatuses.forEach((status, index) => {
+      const paletteEntry =
+        WORKFLOW_STATUS_COLOR_PALETTE[index % WORKFLOW_STATUS_COLOR_PALETTE.length];
+      const keys = [
+        normalizeStatusKey(status.status_code),
+        normalizeStatusKey(status.status_name),
+        normalizeStatusKey(status.config?.label),
+      ].filter(Boolean) as string[];
+
+      keys.forEach((key) => {
+        if (!map.has(key)) {
+          map.set(key, paletteEntry);
+        }
+      });
+    });
+
+    if (!map.has("new")) {
+      map.set("new", WORKFLOW_STATUS_COLOR_PALETTE[0] || DEFAULT_WORKFLOW_STATUS_STYLE);
+    }
+
+    return map;
+  }, [workflowStatuses]);
+
   const configuredTaskTypeOptions = useMemo(() => {
     if (!matchedWorkflow?.task_types) return [];
 
@@ -369,6 +525,9 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     patient.task_actions?.forEach((action: TaskAction) => {
       const categoryMapping = mapActionTypeToCategory(action.action_type);
       const optimisticTitle = optimisticUpdates.get(action.action_id);
+      const createdAt = action.created_at ? new Date(action.created_at) : undefined;
+      const normalizedCreatedAt =
+        createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt : undefined;
 
       const task: TaskWithDate = {
         id: action.action_id,
@@ -383,6 +542,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         description: action.description || "",
         urgency: action.urgency || "medium",
         evidence: action.evidence || "",
+        createdAt: normalizedCreatedAt,
         categoryId: categoryMapping.categoryId,
         categoryName: categoryMapping.categoryName,
         icon: categoryMapping.icon,
@@ -628,27 +788,21 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
       .join(" ");
   };
 
-  const getStatusBadge = (status: string) => {
-    const statusLower = status?.toLowerCase?.() || "";
-    const statusStyles: Record<string, string> = {
-      completed: "bg-blue-100 text-blue-700",
-      pending: "bg-yellow-100 text-yellow-700",
-      booking: "bg-cyan-100 text-cyan-700",
-      "in progress": "bg-purple-100 text-purple-700",
-      inprogress: "bg-purple-100 text-purple-700",
-      declined: "bg-orange-100 text-orange-700",
-      cancelled: "bg-red-100 text-red-700",
-      canceled: "bg-red-100 text-red-700",
-      rescheduled: "bg-amber-100 text-amber-700",
-    };
+  const getWorkflowStatusStyle = (status: string): WorkflowStatusVisualStyle => {
+    const normalizedStatus = normalizeStatusKey(status);
+    if (normalizedStatus && workflowStatusColorMap.has(normalizedStatus)) {
+      return workflowStatusColorMap.get(normalizedStatus)!;
+    }
+    return DEFAULT_WORKFLOW_STATUS_STYLE;
+  };
 
-    const className =
-      statusStyles[statusLower] ||
-      statusStyles[formatStatusText(status).toLowerCase()] ||
-      "bg-slate-100 text-slate-700";
+  const getStatusBadge = (status: string) => {
+    const style = getWorkflowStatusStyle(status);
 
     return (
-      <Badge className={`${className} hover:bg-opacity-90 text-[10px]`}>
+      <Badge
+        className={`${style.badgeBgClass} ${style.badgeTextClass} border ${style.badgeBorderClass} text-[10px]`}
+      >
         {formatStatusText(status)}
       </Badge>
     );
@@ -841,6 +995,12 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                       const spanClass = shouldSpanFullWidth
                                         ? "md:col-span-2"
                                         : "";
+                                      const taskStatusStyle = getWorkflowStatusStyle(
+                                        task.workflow_status
+                                      );
+                                      const isNewWorkflowStatus =
+                                        normalizeStatusKey(task.workflow_status) ===
+                                        "new";
 
                                       return (
                                         <div
@@ -850,7 +1010,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                               handleTaskClick(task);
                                             }
                                           }}
-                                          className={`p-2.5 rounded-lg border transition-all cursor-pointer ${spanClass} bg-white border-slate-200 hover:border-[#13538a] hover:shadow-md flex flex-col justify-between h-full overflow-hidden`}
+                                          className={`p-2.5 rounded-lg border transition-all cursor-pointer ${spanClass} bg-white ${taskStatusStyle.cardBorderClass} ${taskStatusStyle.cardHoverBorderClass} hover:shadow-md flex flex-col justify-between h-full overflow-hidden`}
                                         >
                                           {editingTaskId === task.id ? (
                                             <div className="mb-2">
@@ -931,6 +1091,17 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                     task.title && (
                                                       <div className="text-[11px] text-slate-600 mt-1 ml-8">
                                                         {task.description}
+                                                      </div>
+                                                    )}
+                                                  {isNewWorkflowStatus &&
+                                                    task.createdAt && (
+                                                      <div className="ml-8 mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700 shadow-sm">
+                                                        <Clock className="h-3 w-3" />
+                                                        <span>
+                                                          {formatTimeAgo(
+                                                            task.createdAt
+                                                          )}
+                                                        </span>
                                                       </div>
                                                     )}
                                                   {task.followUpDate && (

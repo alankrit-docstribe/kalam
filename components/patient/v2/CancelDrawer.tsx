@@ -35,12 +35,23 @@ export function CancelDrawer({
   const [remarks, setRemarks] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Filter only scheduled appointments
-  const scheduledAppointments = appointments.filter(
-    (apt) => apt.status === "scheduled"
-  );
+  // Filter out appointments that are already cancelled/declined/not advised
+  const excludedStatuses = new Set([
+    "cancel",
+    "canceled",
+    "cancelled",
+    "decline",
+    "declined",
+    "delcline",
+    "not_advised",
+    "not advised",
+  ]);
+  const eligibleAppointments = appointments.filter((apt) => {
+    const status = apt.status?.toLowerCase();
+    return !status || !excludedStatuses.has(status);
+  });
 
-  // console.log('[CancelDrawer] Rendered with:', { open, taskTitle, scheduledAppointmentsCount: scheduledAppointments.length });
+  // console.log('[CancelDrawer] Rendered with:', { open, taskTitle, eligibleAppointmentsCount: eligibleAppointments.length });
 
   const handleCancel = async () => {
     // Validation
@@ -138,14 +149,14 @@ export function CancelDrawer({
               <Label className="text-sm text-slate-700">
                 Select Appointment to Cancel <span className="text-red-500">*</span>
               </Label>
-              {scheduledAppointments.length === 0 ? (
+              {eligibleAppointments.length === 0 ? (
                 <div className="text-center py-8 text-slate-500 text-sm">
-                  No scheduled appointments found
+                  No appointments available to cancel
                 </div>
               ) : (
                 <RadioGroup value={selectedAppointmentId} onValueChange={setSelectedAppointmentId}>
                   <div className="space-y-2">
-                    {scheduledAppointments.map((appointment) => (
+                    {eligibleAppointments.map((appointment) => (
                       <div
                         key={appointment.appointment_id}
                         className={`border-2 rounded-lg p-3 cursor-pointer transition-all ${

@@ -24,7 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { createCallHistory } from "@/lib/services/call-history.service";
 import { toast } from "sonner";
-import type { Appointment } from "@/lib/types/patient.types";
+import type { Appointment, TaskAction } from "@/lib/types/patient.types";
 
 interface CompleteAppointmentDrawerProps {
   open: boolean;
@@ -32,6 +32,7 @@ interface CompleteAppointmentDrawerProps {
   taskTitle: string;
   onBack?: () => void;
   appointments: Appointment[];
+  taskActions: TaskAction[];
   patientId: string;
   onCompleted?: () => void;
 }
@@ -42,21 +43,47 @@ export function CompleteAppointmentDrawer({
   taskTitle,
   onBack,
   appointments,
+  taskActions,
   patientId,
   onCompleted,
 }: CompleteAppointmentDrawerProps) {
   const [selectedAppointmentIds, setSelectedAppointmentIds] = useState<
     string[]
   >([]);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
   const [selectedDateTime, setSelectedDateTime] = useState<Date>();
   const [dateTimeOpen, setDateTimeOpen] = useState(false);
   const [remarks, setRemarks] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Filter only scheduled appointments
-  const scheduledAppointments = appointments.filter(
-    (apt) => apt.status === "scheduled"
+  // Filter appointments that are still eligible to be marked as visited
+  const excludedStatuses = new Set([
+    "cancel",
+    "canceled",
+    "cancelled",
+    "decline",
+    "declined",
+    "delcline",
+    "not_advised",
+    "not advised",
+    "no_show",
+    "no show",
+    "not_show",
+    "visited",
+    "completed",
+  ]);
+  const eligibleAppointments = appointments.filter((apt) => {
+    const status = apt.status?.toLowerCase();
+    return !status || !excludedStatuses.has(status);
+  });
+
+  // Tasks without associated appointments that still need completion
+  const tasksWithoutAppointment = taskActions.filter(
+    (task) => !task.associated_appointment_id
   );
+
+  const totalSelections =
+    selectedAppointmentIds.length + selectedTaskIds.length;
 
   // Generate time slots for every 30 minutes between 09:00 and 21:00
   const generateTimeSlots = () => {
@@ -82,8 +109,11 @@ export function CompleteAppointmentDrawer({
 
   const handleComplete = async () => {
     // Validation
-    if (selectedAppointmentIds.length === 0) {
-      toast.error("Please select at least one appointment to mark as visited");
+    const hasAppointments = selectedAppointmentIds.length > 0;
+    const hasTasks = selectedTaskIds.length > 0;
+
+    if (!hasAppointments && !hasTasks) {
+      toast.error("Please select at least one appointment or task to mark as visited");
       return;
     }
 
@@ -100,37 +130,77 @@ export function CompleteAppointmentDrawer({
       const istDate = new Date(selectedDateTime.getTime() + istOffset);
       const followUpDate = istDate.toISOString().replace("Z", "+05:30");
 
-      // Prepare meta_data with visited_data containing appointment_ids array
-      const metaData: any = {
-        call_duration: "5m 30s",
-        agent_name: "Nurse Assistant",
-        call_type: "outbound",
-        entity_type: "patient",
-        action: "complete_appointment",
-        visited_data: {
-          appointment_ids: selectedAppointmentIds,
-        },
-      };
-
-      // Prepare API payload for call_history
-      const payload = {
+      const basePayload = {
         patient_id: patientId,
         call_status: "connected",
         call_reason: "visited",
         call_sub_reason: "",
         remarks: remarks || "",
         follow_up_date: followUpDate,
-        meta_data: metaData,
       };
 
-      // console.log("[CompleteAppointmentDrawer] Submitting call history:", payload);
-      await createCallHistory(payload);
+      const buildMetaData = (
+        entityType: "patient" | "task_item",
+        visitedData: Record<string, string[]>,
+        selectedActionIds: string[]
+      ) => ({
+        call_duration: "5m 30s",
+        agent_name: "Nurse Assistant",
+        call_type: "outbound",
+        entity_type: entityType,
+        action: "complete_appointment",
+        visited_data: visitedData,
+        selected_actions: selectedActionIds,
+      });
 
-      const appointmentText =
-        selectedAppointmentIds.length === 1
-          ? "Appointment"
-          : `${selectedAppointmentIds.length} appointments`;
-      toast.success(`${appointmentText} marked as visited successfully`, {
+      const requests: Promise<unknown>[] = [];
+
+      if (hasAppointments) {
+        const appointmentPayload = {
+          ...basePayload,
+          meta_data: buildMetaData(
+            "patient",
+            {
+              appointment_ids: selectedAppointmentIds,
+            },
+            selectedAppointmentIds
+          ),
+        };
+        requests.push(createCallHistory(appointmentPayload));
+      }
+
+      if (hasTasks) {
+        const taskPayload = {
+          ...basePayload,
+          meta_data: buildMetaData(
+            "task_item",
+            {
+              visit_action_ids: selectedTaskIds,
+            },
+            selectedTaskIds
+          ),
+        };
+        requests.push(createCallHistory(taskPayload));
+      }
+
+      await Promise.all(requests);
+
+      const successParts = [];
+      if (hasAppointments) {
+        const appointmentText =
+          selectedAppointmentIds.length === 1
+            ? "Appointment"
+            : `${selectedAppointmentIds.length} appointments`;
+        successParts.push(`${appointmentText} marked as visited`);
+      }
+      if (hasTasks) {
+        const tasksText =
+          selectedTaskIds.length === 1
+            ? "Task"
+            : `${selectedTaskIds.length} tasks`;
+        successParts.push(`${tasksText} marked as visited`);
+      }
+      toast.success(successParts.join(" & "), {
         description: `Visit recorded for ${selectedDateTime.toLocaleString()}`,
       });
 
@@ -141,6 +211,7 @@ export function CompleteAppointmentDrawer({
 
       // Reset form
       setSelectedAppointmentIds([]);
+      setSelectedTaskIds([]);
       setSelectedDateTime(undefined);
       setRemarks("");
       onClose();
@@ -166,6 +237,7 @@ export function CompleteAppointmentDrawer({
   const handleCancel = () => {
     // Reset form
     setSelectedAppointmentIds([]);
+    setSelectedTaskIds([]);
     setSelectedDateTime(undefined);
     setRemarks("");
     onClose();
@@ -178,6 +250,17 @@ export function CompleteAppointmentDrawer({
         return prev.filter((id) => id !== appointmentId);
       } else {
         return [...prev, appointmentId];
+      }
+    });
+  };
+
+  const handleToggleTask = (taskId: string) => {
+    if (!taskId) return;
+    setSelectedTaskIds((prev) => {
+      if (prev.includes(taskId)) {
+        return prev.filter((id) => id !== taskId);
+      } else {
+        return [...prev, taskId];
       }
     });
   };
@@ -220,92 +303,157 @@ export function CompleteAppointmentDrawer({
                   Select Appointments to Mark as Visited{" "}
                   <span className="text-red-500">*</span>
                 </Label>
-                {selectedAppointmentIds.length > 0 && (
+                {totalSelections > 0 && (
                   <span className="text-xs text-teal-600 font-medium">
-                    {selectedAppointmentIds.length} selected
+                    {totalSelections} selected
                   </span>
                 )}
               </div>
-              {scheduledAppointments.length === 0 ? (
+              {eligibleAppointments.length === 0 &&
+              tasksWithoutAppointment.length === 0 ? (
                 <div className="text-center py-8 text-slate-500 text-sm">
-                  No scheduled appointments found
+                  No scheduled appointments or open tasks found
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {scheduledAppointments.map((appointment) => {
-                    const isSelected = selectedAppointmentIds.includes(
-                      appointment.appointment_id || ""
-                    );
-                    return (
-                      <div
-                        key={appointment.appointment_id}
-                        onClick={() =>
-                          handleToggleAppointment(
-                            appointment.appointment_id || ""
-                          )
-                        }
-                        className={`border-2 rounded-lg p-3 cursor-pointer transition-all ${
-                          isSelected
-                            ? "border-teal-600 bg-teal-50"
-                            : "border-slate-200 hover:border-teal-300"
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <Checkbox
-                            checked={isSelected}
-                            onCheckedChange={() =>
-                              handleToggleAppointment(
-                                appointment.appointment_id || ""
-                              )
+                <>
+                  {eligibleAppointments.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs uppercase text-slate-500 tracking-wide">
+                        Appointments
+                      </p>
+                      {eligibleAppointments.map((appointment) => {
+                        const appointmentId = appointment.appointment_id || "";
+                        const isSelected =
+                          appointmentId &&
+                          selectedAppointmentIds.includes(appointmentId);
+                        return (
+                          <div
+                            key={appointment.appointment_id}
+                            onClick={() =>
+                              handleToggleAppointment(appointmentId)
                             }
-                            id={`complete-${appointment.appointment_id}`}
-                            className="mt-1"
-                          />
-                          <label
-                            htmlFor={`complete-${appointment.appointment_id}`}
-                            className="flex-1 cursor-pointer"
-                            onClick={(e) => e.preventDefault()}
+                            className={`border-2 rounded-lg p-3 cursor-pointer transition-all ${
+                              isSelected
+                                ? "border-teal-600 bg-teal-50"
+                                : "border-slate-200 hover:border-teal-300"
+                            }`}
                           >
-                            {/* Show title from actions if available */}
-                            {appointment.actions &&
-                              appointment.actions.length > 0 &&
-                              appointment.actions[0].title && (
-                                <p className="text-sm font-semibold text-slate-900 mb-2">
-                                  {appointment.actions[0].title}
-                                </p>
-                              )}
-                            <div className="flex items-center gap-2 mb-1">
-                              <CalendarIcon className="w-4 h-4 text-slate-600" />
-                              <span className="text-sm font-medium text-slate-900">
-                                {new Date(
-                                  appointment.appointment_date || ""
-                                ).toLocaleString("en-US", {
-                                  dateStyle: "medium",
-                                  timeStyle: "short",
-                                })}
-                              </span>
+                            <div className="flex items-start gap-3">
+                              <Checkbox
+                                checked={isSelected}
+                                onCheckedChange={() =>
+                                  handleToggleAppointment(appointmentId)
+                                }
+                                id={`complete-${appointment.appointment_id}`}
+                                className="mt-1"
+                              />
+                              <label
+                                htmlFor={`complete-${appointment.appointment_id}`}
+                                className="flex-1 cursor-pointer"
+                                onClick={(e) => e.preventDefault()}
+                              >
+                                {/* Show title from actions if available */}
+                                {appointment.actions &&
+                                  appointment.actions.length > 0 &&
+                                  appointment.actions[0].title && (
+                                    <p className="text-sm font-semibold text-slate-900 mb-2">
+                                      {appointment.actions[0].title}
+                                    </p>
+                                  )}
+                                <div className="flex items-center gap-2 mb-1">
+                                  <CalendarIcon className="w-4 h-4 text-slate-600" />
+                                  <span className="text-sm font-medium text-slate-900">
+                                    {new Date(
+                                      appointment.appointment_date || ""
+                                    ).toLocaleString("en-US", {
+                                      dateStyle: "medium",
+                                      timeStyle: "short",
+                                    })}
+                                  </span>
+                                </div>
+                                {appointment.appointment_code && (
+                                  <p className="text-xs text-slate-500">
+                                    Code: {appointment.appointment_code}
+                                  </p>
+                                )}
+                                {appointment.doctor_name && (
+                                  <p className="text-xs text-slate-600 mt-1">
+                                    Doctor: {appointment.doctor_name}
+                                  </p>
+                                )}
+                                {appointment.department && (
+                                  <p className="text-xs text-slate-600">
+                                    Department: {appointment.department}
+                                  </p>
+                                )}
+                              </label>
                             </div>
-                            {appointment.appointment_code && (
-                              <p className="text-xs text-slate-500">
-                                Code: {appointment.appointment_code}
-                              </p>
-                            )}
-                            {appointment.doctor_name && (
-                              <p className="text-xs text-slate-600 mt-1">
-                                Doctor: {appointment.doctor_name}
-                              </p>
-                            )}
-                            {appointment.department && (
-                              <p className="text-xs text-slate-600">
-                                Department: {appointment.department}
-                              </p>
-                            )}
-                          </label>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {tasksWithoutAppointment.length > 0 && (
+                    <div className="space-y-2 pt-4 border-t border-slate-100">
+                      <p className="text-xs uppercase text-slate-500 tracking-wide">
+                        Tasks without scheduled appointment
+                      </p>
+                      {tasksWithoutAppointment.map((task) => {
+                        const taskId = task.action_id?.toString() || "";
+                        if (!taskId) {
+                          return null;
+                        }
+                        const isSelected = selectedTaskIds.includes(taskId);
+                        const dueDateLabel = task.due_date
+                          ? new Date(task.due_date).toLocaleString("en-US", {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })
+                          : null;
+                        return (
+                          <div
+                            key={taskId}
+                            onClick={() => handleToggleTask(taskId)}
+                            className={`border-2 rounded-lg p-3 cursor-pointer transition-all ${
+                              isSelected
+                                ? "border-teal-600 bg-teal-50"
+                                : "border-slate-200 hover:border-teal-300"
+                            }`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <Checkbox
+                                checked={isSelected}
+                                onCheckedChange={() => handleToggleTask(taskId)}
+                                id={`complete-task-${taskId}`}
+                                className="mt-1"
+                              />
+                              <label
+                                htmlFor={`complete-task-${taskId}`}
+                                className="flex-1 cursor-pointer"
+                                onClick={(e) => e.preventDefault()}
+                              >
+                                <p className="text-sm font-semibold text-slate-900 mb-2">
+                                  {task.title || "Untitled Task"}
+                                </p>
+                                {dueDateLabel && (
+                                  <p className="text-xs text-slate-600">
+                                    Target date: {dueDateLabel}
+                                  </p>
+                                )}
+                                {task.department && (
+                                  <p className="text-xs text-slate-600">
+                                    Department: {task.department}
+                                  </p>
+                                )}
+                              </label>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
@@ -447,7 +595,8 @@ export function CompleteAppointmentDrawer({
                 onClick={handleComplete}
                 disabled={
                   isSubmitting ||
-                  selectedAppointmentIds.length === 0 ||
+                  (selectedAppointmentIds.length === 0 &&
+                    selectedTaskIds.length === 0) ||
                   !selectedDateTime
                 }
                 className="px-6 h-10 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed"

@@ -1431,6 +1431,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         taskTitle={selectedTask?.title || ""}
         onBack={handleBackToActionSelect}
         appointments={patient.appointments || []}
+        taskActions={patient.task_actions || []}
         patientId={patient.patient_id}
         onCompleted={onPatientUpdate}
       />

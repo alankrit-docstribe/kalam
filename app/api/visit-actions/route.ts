@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     }
 
     const payload = await request.json()
-    const backendUrl = `${apiUrl}/visit-actions`
+    const backendUrl = `${apiUrl}/visit-actions/`
 
     // console.log("[Visit Actions API] Creating visit action", {
     //   backendUrl,

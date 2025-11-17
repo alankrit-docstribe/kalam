@@ -50,10 +50,21 @@ export function RescheduleDrawer({
   const [remarks, setRemarks] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Filter only scheduled appointments
-  const scheduledAppointments = appointments.filter(
-    (apt) => apt.status === "scheduled"
-  );
+  // Filter out appointments that should not be rescheduled again
+  const excludedStatuses = new Set([
+    "cancel",
+    "canceled",
+    "cancelled",
+    "decline",
+    "declined",
+    "delcline",
+    "not_advised",
+    "not advised",
+  ]);
+  const eligibleAppointments = appointments.filter((apt) => {
+    const status = apt.status?.toLowerCase();
+    return !status || !excludedStatuses.has(status);
+  });
 
   // Generate time slots for every 30 minutes between 09:00 and 21:00
   const generateTimeSlots = () => {
@@ -109,6 +120,11 @@ export function RescheduleDrawer({
       const response = await rescheduleAppointment(selectedAppointmentId, {
         reschedule_at: rescheduleAt,
         remarks: remarks.trim(),
+        action_items: [
+          {
+            action_id: "0a41ce44-982d-4b1a-af37-f61ae65c9248",
+          },
+        ],
       });
 
       // console.log("[RescheduleDrawer] Appointment rescheduled successfully:", response);
@@ -186,9 +202,9 @@ export function RescheduleDrawer({
                 Select Appointment to Reschedule{" "}
                 <span className="text-red-500">*</span>
               </Label>
-              {scheduledAppointments.length === 0 ? (
+              {eligibleAppointments.length === 0 ? (
                 <div className="text-center py-8 text-slate-500 text-sm">
-                  No scheduled appointments found
+                  No appointments available for rescheduling
                 </div>
               ) : (
                 <RadioGroup
@@ -196,7 +212,7 @@ export function RescheduleDrawer({
                   onValueChange={setSelectedAppointmentId}
                 >
                   <div className="space-y-2">
-                    {scheduledAppointments.map((appointment) => (
+                    {eligibleAppointments.map((appointment) => (
                       <div
                         key={appointment.appointment_id}
                         className={`border-2 rounded-lg p-3 cursor-pointer transition-all ${

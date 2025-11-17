@@ -1,12 +1,10 @@
 import {
   Calendar,
-  IndianRupee,
-  XCircle,
-  MessageSquareWarning,
   ClipboardList,
   CalendarX,
   CalendarClock,
   CheckCircle,
+  Share2,
 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -26,7 +24,9 @@ interface TaskActionDrawerProps {
       | "reschedule"
       | "cancel"
       | "complete-appointment"
+      | "share-info"
   ) => void;
+  hasAppointment?: boolean;
 }
 
 export function TaskActionDrawer({
@@ -34,6 +34,7 @@ export function TaskActionDrawer({
   onClose,
   taskTitle,
   onActionSelect,
+  hasAppointment = false,
 }: TaskActionDrawerProps) {
   const handleActionClick = (
     action:
@@ -45,6 +46,7 @@ export function TaskActionDrawer({
       | "reschedule"
       | "cancel"
       | "complete-appointment"
+      | "share-info"
   ) => {
     onActionSelect(action);
     // Don't close here - let parent handle closing after opening the specific action drawer
@@ -67,20 +69,24 @@ export function TaskActionDrawer({
         hoverTitleColor: "group-hover:text-[#13538a]",
         searchTerms: "schedule task appointment set time date",
       },
-      {
-        id: "reschedule" as const,
-        title: "Reschedule Appointment",
-        description: "Change the scheduled date and time",
-        icon: CalendarClock,
-        borderColor: "border-blue-600/20",
-        hoverBorderColor: "hover:border-blue-600",
-        hoverBgColor: "hover:bg-blue-50/50",
-        iconBgColor: "bg-blue-100",
-        iconColor: "text-blue-600",
-        hoverIconBgColor: "group-hover:bg-blue-600",
-        hoverTitleColor: "group-hover:text-blue-600",
-        searchTerms: "reschedule change modify update time date",
-      },
+      ...(hasAppointment
+        ? [
+            {
+              id: "reschedule" as const,
+              title: "Reschedule Appointment",
+              description: "Change the scheduled date and time",
+              icon: CalendarClock,
+              borderColor: "border-blue-600/20",
+              hoverBorderColor: "hover:border-blue-600",
+              hoverBgColor: "hover:bg-blue-50/50",
+              iconBgColor: "bg-blue-100",
+              iconColor: "text-blue-600",
+              hoverIconBgColor: "group-hover:bg-blue-600",
+              hoverTitleColor: "group-hover:text-blue-600",
+              searchTerms: "reschedule change modify update time date",
+            },
+          ]
+        : []),
       {
         id: "complete-appointment" as const,
         title: "Complete Appointment",
@@ -109,6 +115,20 @@ export function TaskActionDrawer({
         hoverTitleColor: "group-hover:text-purple-600",
         searchTerms: "follow up followup check patient reminder",
       },
+      {
+        id: "share-info" as const,
+        title: "Share Info",
+        description: "Send packages via Email/WhatsApp",
+        icon: Share2,
+        borderColor: "border-pink-500/20",
+        hoverBorderColor: "hover:border-pink-500",
+        hoverBgColor: "hover:bg-pink-50/50",
+        iconBgColor: "bg-pink-100",
+        iconColor: "text-pink-600",
+        hoverIconBgColor: "group-hover:bg-pink-600",
+        hoverTitleColor: "group-hover:text-pink-600",
+        searchTerms: "share info email whatsapp template ankura",
+      },
       // {
       //   id: "bill" as const,
       //   title: "Bill Task",
@@ -123,20 +143,24 @@ export function TaskActionDrawer({
       //   hoverTitleColor: "group-hover:text-emerald-600",
       //   searchTerms: "bill billing payment invoice charge money",
       // },
-      {
-        id: "cancel" as const,
-        title: "Cancel Appointment",
-        description: "Cancel this scheduled Appointment",
-        icon: CalendarX,
-        borderColor: "border-orange-600/20",
-        hoverBorderColor: "hover:border-orange-600",
-        hoverBgColor: "hover:bg-orange-50/50",
-        iconBgColor: "bg-orange-100",
-        iconColor: "text-orange-600",
-        hoverIconBgColor: "group-hover:bg-orange-600",
-        hoverTitleColor: "group-hover:text-orange-600",
-        searchTerms: "cancel remove delete abort task",
-      },
+      ...(hasAppointment
+        ? [
+            {
+              id: "cancel" as const,
+              title: "Cancel Appointment",
+              description: "Cancel this scheduled Appointment",
+              icon: CalendarX,
+              borderColor: "border-orange-600/20",
+              hoverBorderColor: "hover:border-orange-600",
+              hoverBgColor: "hover:bg-orange-50/50",
+              iconBgColor: "bg-orange-100",
+              iconColor: "text-orange-600",
+              hoverIconBgColor: "group-hover:bg-orange-600",
+              hoverTitleColor: "group-hover:text-orange-600",
+              searchTerms: "cancel remove delete abort task",
+            },
+          ]
+        : []),
       // {
       //   id: 'declined' as const,
       //   title: 'Mark as Declined',
@@ -166,7 +190,7 @@ export function TaskActionDrawer({
       //   searchTerms: "negative feedback complaint issue problem concern report",
       // }
     ],
-    []
+    [hasAppointment]
   );
 
   return (

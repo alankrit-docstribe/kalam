@@ -106,7 +106,14 @@ export function computeCategoryItems(
                     }
                 }
 
-                count = Object.values(taskTypeData || {}).reduce((sum, val) => sum + (val as number || 0), 0)
+                const excludedKeys = new Set(["todays", "today", "pending"])
+                count = Object.entries(taskTypeData || {}).reduce((sum, [bucketCode, val]) => {
+                    const safeCode = bucketCode.toLowerCase()
+                    if (excludedKeys.has(safeCode)) {
+                        return sum
+                    }
+                    return sum + (val as number || 0)
+                }, 0)
             } else {
                 count = Object.values(buckets).reduce((sum, val) => sum + (val as number || 0), 0)
             }

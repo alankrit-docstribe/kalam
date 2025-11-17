@@ -147,6 +147,9 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
     careGapFlag || hasChronicDisease || hasMultipleChronicDisease;
 
   const trimesterFlag = patient?.clinical_summary?.pregnancy_dating?.trimester;
+  const hasObstetricsTask = (patient.task_actions ?? []).some(
+    (action) => (action.action_type || "").toLowerCase() === "obstetrics"
+  );
 
   // Update local state when patient prop changes
   React.useEffect(() => {
@@ -409,216 +412,221 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
 
       {/* Care Plan Info - Gynae Workflow Specific */}
       <div className="px-3 md:px-6 pb-2 flex items-center gap-2 md:gap-3 text-xs md:text-sm overflow-x-auto md:overflow-x-visible scrollbar-hide">
-        {/* Pregnancy Confirmed Badge */}
-        {carePlanData.pregnancy_confirmed !== undefined &&
-          carePlanData.pregnancy_confirmed !== null && (
+        {hasObstetricsTask && (
+          <>
+            {/* Pregnancy Confirmed Badge */}
+            {carePlanData.pregnancy_confirmed !== undefined &&
+              carePlanData.pregnancy_confirmed !== null && (
+                <EditableFieldPopover
+                  title="Update Pregnancy Confirmation"
+                  label="Pregnancy Confirmed"
+                  value={carePlanData.pregnancy_confirmed ? "Yes" : "No"}
+                  fieldType="select"
+                  options={["Yes", "No"]}
+                  onSave={(value) =>
+                    handleCarePlanTagUpdate("pregnancy_confirmed", value)
+                  }
+                >
+                  <Badge
+                    variant="secondary"
+                    className={`whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1 ${
+                      carePlanData.pregnancy_confirmed
+                        ? "bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    <Baby className="w-3.5 h-3.5" />
+                    {carePlanData.pregnancy_confirmed
+                      ? "Pregnancy Confirmed"
+                      : "Pregnancy Not Confirmed"}
+                  </Badge>
+                </EditableFieldPopover>
+              )}
+
+            {/* EMP (Pregnancy Month) Badge */}
+            {carePlanData.emp != null && isValidValue(carePlanData.emp) && (
+              <EditableFieldPopover
+                title="Update EMP"
+                label="EMP (Months)"
+                value={carePlanData.emp?.toString() ?? ""}
+                onSave={(value) => handleCarePlanTagUpdate("emp", value)}
+              >
+                <Badge
+                  variant="secondary"
+                  className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1"
+                >
+                  <Heart className="w-3.5 h-3.5" />
+                  EMP: {carePlanData.emp}{" "}
+                  {carePlanData.emp === 1 ? "Month" : "Months"}
+                </Badge>
+              </EditableFieldPopover>
+            )}
+
+            {/* LMP Badge - Always Show */}
             <EditableFieldPopover
-              title="Update Pregnancy Confirmation"
-              label="Pregnancy Confirmed"
-              value={carePlanData.pregnancy_confirmed ? "Yes" : "No"}
-              fieldType="select"
-              options={["Yes", "No"]}
-              onSave={(value) =>
-                handleCarePlanTagUpdate("pregnancy_confirmed", value)
+              title={
+                carePlanData.lmp && isValidValue(carePlanData.lmp)
+                  ? "Update LMP"
+                  : "Add LMP"
               }
+              label="Last Menstrual Period"
+              value={
+                carePlanData.lmp && isValidValue(carePlanData.lmp)
+                  ? carePlanData.lmp
+                  : ""
+              }
+              fieldType="calendar"
+              onSave={(value) => handleCarePlanTagUpdate("lmp", value)}
             >
               <Badge
                 variant="secondary"
-                className={`whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1 ${
-                  carePlanData.pregnancy_confirmed
-                    ? "bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
+                className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 cursor-pointer text-[11px] md:text-xs"
               >
-                <Baby className="w-3.5 h-3.5" />
-                {carePlanData.pregnancy_confirmed
-                  ? "Pregnancy Confirmed"
-                  : "Pregnancy Not Confirmed"}
+                <Calendar className="w-3 h-3 md:w-3.5 md:h-3.5 flex-shrink-0" />
+                <span className="hidden sm:inline">LMP: </span>
+                <span className="sm:hidden">LMP: </span>
+                {carePlanData.lmp && isValidValue(carePlanData.lmp) ? (
+                  carePlanData.lmp
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Not Set</span>
+                    <span className="sm:hidden">Add</span>
+                  </>
+                )}
               </Badge>
             </EditableFieldPopover>
-          )}
 
-        {/* EMP (Pregnancy Month) Badge */}
-        {carePlanData.emp != null && isValidValue(carePlanData.emp) && (
-          <EditableFieldPopover
-            title="Update EMP"
-            label="EMP (Months)"
-            value={carePlanData.emp?.toString() ?? ""}
-            onSave={(value) => handleCarePlanTagUpdate("emp", value)}
-          >
-            <Badge
-              variant="secondary"
-              className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1"
-            >
-              <Heart className="w-3.5 h-3.5" />
-              EMP: {carePlanData.emp}{" "}
-              {carePlanData.emp === 1 ? "Month" : "Months"}
-            </Badge>
-          </EditableFieldPopover>
-        )}
-
-        {/* LMP Badge - Always Show */}
-        <EditableFieldPopover
-          title={
-            carePlanData.lmp && isValidValue(carePlanData.lmp)
-              ? "Update LMP"
-              : "Add LMP"
-          }
-          label="Last Menstrual Period"
-          value={
-            carePlanData.lmp && isValidValue(carePlanData.lmp)
-              ? carePlanData.lmp
-              : ""
-          }
-          fieldType="calendar"
-          onSave={(value) => handleCarePlanTagUpdate("lmp", value)}
-        >
-          <Badge
-            variant="secondary"
-            className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 cursor-pointer text-[11px] md:text-xs"
-          >
-            <Calendar className="w-3 h-3 md:w-3.5 md:h-3.5 flex-shrink-0" />
-            <span className="hidden sm:inline">LMP: </span>
-            <span className="sm:hidden">LMP: </span>
-            {carePlanData.lmp && isValidValue(carePlanData.lmp) ? (
-              carePlanData.lmp
-            ) : (
-              <>
-                <span className="hidden sm:inline">Not Set</span>
-                <span className="sm:hidden">Add</span>
-              </>
-            )}
-          </Badge>
-        </EditableFieldPopover>
-
-        {/* EDD Badge - Always Show */}
-        <EditableFieldPopover
-          title={
-            carePlanData.edd && isValidValue(carePlanData.edd)
-              ? "Update EDD"
-              : "Add EDD"
-          }
-          label="Expected Date of Delivery"
-          value={
-            carePlanData.edd && isValidValue(carePlanData.edd)
-              ? carePlanData.edd
-              : ""
-          }
-          fieldType="calendar"
-          onSave={(value) => handleCarePlanTagUpdate("edd", value)}
-        >
-          <Badge
-            variant="secondary"
-            className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 cursor-pointer text-[11px] md:text-xs"
-          >
-            <Calendar className="w-3 h-3 md:w-3.5 md:h-3.5 flex-shrink-0" />
-            <span className="hidden sm:inline">EDD: </span>
-            <span className="sm:hidden">EDD: </span>
-            {carePlanData.edd && isValidValue(carePlanData.edd) ? (
-              carePlanData.edd
-            ) : (
-              <>
-                <span className="hidden sm:inline">Not Set</span>
-                <span className="sm:hidden">Add</span>
-              </>
-            )}
-          </Badge>
-        </EditableFieldPopover>
-
-        {trimesterFlag && trimesterFlag.toLowerCase() !== "unknown" && (
-          <Badge
-            variant="secondary"
-            className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1"
-          >
-            <Heart className="w-3.5 h-3.5" />
-            Trimester: {trimesterFlag}
-          </Badge>
-        )}
-
-        {/* Gravida */}
-        {carePlanData.gravida != null && isValidValue(carePlanData.gravida) && (
-          <EditableFieldPopover
-            title="Update Gravida"
-            label="Gravida"
-            value={carePlanData.gravida?.toString() ?? ""}
-            onSave={(value) => handleCarePlanTagUpdate("gravida", value)}
-          >
-            <Badge
-              variant="outline"
-              className="text-xs border-[#13538a] text-[#13538a]"
-            >
-              G: {carePlanData.gravida}
-            </Badge>
-          </EditableFieldPopover>
-        )}
-
-        {/* Para */}
-        {carePlanData.para != null && isValidValue(carePlanData.para) && (
-          <EditableFieldPopover
-            title="Update Para"
-            label="Para"
-            value={carePlanData.para?.toString() ?? ""}
-            onSave={(value) => handleCarePlanTagUpdate("para", value)}
-          >
-            <Badge
-              variant="outline"
-              className="text-xs border-[#13538a] text-[#13538a]"
-            >
-              P: {carePlanData.para}
-            </Badge>
-          </EditableFieldPopover>
-        )}
-
-        {/* Live */}
-        {carePlanData.live != null && isValidValue(carePlanData.live) && (
-          <EditableFieldPopover
-            title="Update Live Births"
-            label="Live Births"
-            value={carePlanData.live?.toString() ?? ""}
-            onSave={(value) => handleCarePlanTagUpdate("live", value)}
-          >
-            <Badge
-              variant="outline"
-              className="text-xs border-[#13538a] text-[#13538a]"
-            >
-              L: {carePlanData.live}
-            </Badge>
-          </EditableFieldPopover>
-        )}
-
-        {/* Abortion */}
-        {carePlanData.abortion != null &&
-          isValidValue(carePlanData.abortion) && (
+            {/* EDD Badge - Always Show */}
             <EditableFieldPopover
-              title="Update Abortions"
-              label="Abortions"
-              value={carePlanData.abortion?.toString() ?? ""}
-              onSave={(value) => handleCarePlanTagUpdate("abortion", value)}
+              title={
+                carePlanData.edd && isValidValue(carePlanData.edd)
+                  ? "Update EDD"
+                  : "Add EDD"
+              }
+              label="Expected Date of Delivery"
+              value={
+                carePlanData.edd && isValidValue(carePlanData.edd)
+                  ? carePlanData.edd
+                  : ""
+              }
+              fieldType="calendar"
+              onSave={(value) => handleCarePlanTagUpdate("edd", value)}
             >
               <Badge
-                variant="outline"
-                className="text-xs border-[#13538a] text-[#13538a]"
+                variant="secondary"
+                className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 cursor-pointer text-[11px] md:text-xs"
               >
-                A: {carePlanData.abortion}
+                <Calendar className="w-3 h-3 md:w-3.5 md:h-3.5 flex-shrink-0" />
+                <span className="hidden sm:inline">EDD: </span>
+                <span className="sm:hidden">EDD: </span>
+                {carePlanData.edd && isValidValue(carePlanData.edd) ? (
+                  carePlanData.edd
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Not Set</span>
+                    <span className="sm:hidden">Add</span>
+                  </>
+                )}
               </Badge>
             </EditableFieldPopover>
-          )}
 
-        {/* Death */}
-        {carePlanData.death != null && carePlanData.death > 0 && (
-          <EditableFieldPopover
-            title="Update Infant Deaths"
-            label="Infant Deaths"
-            value={carePlanData.death?.toString() ?? ""}
-            onSave={(value) => handleCarePlanTagUpdate("death", value)}
-          >
-            <Badge
-              variant="outline"
-              className="text-xs border-[#13538a] text-[#13538a]"
-            >
-              D: {carePlanData.death}
-            </Badge>
-          </EditableFieldPopover>
+            {trimesterFlag && trimesterFlag.toLowerCase() !== "unknown" && (
+              <Badge
+                variant="secondary"
+                className="bg-[#13538a]/10 text-[#13538a] hover:bg-[#13538a]/20 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1"
+              >
+                <Heart className="w-3.5 h-3.5" />
+                Trimester: {trimesterFlag}
+              </Badge>
+            )}
+
+            {/* Gravida */}
+            {carePlanData.gravida != null &&
+              isValidValue(carePlanData.gravida) && (
+                <EditableFieldPopover
+                  title="Update Gravida"
+                  label="Gravida"
+                  value={carePlanData.gravida?.toString() ?? ""}
+                  onSave={(value) => handleCarePlanTagUpdate("gravida", value)}
+                >
+                  <Badge
+                    variant="outline"
+                    className="text-xs border-[#13538a] text-[#13538a]"
+                  >
+                    G: {carePlanData.gravida}
+                  </Badge>
+                </EditableFieldPopover>
+              )}
+
+            {/* Para */}
+            {carePlanData.para != null && isValidValue(carePlanData.para) && (
+              <EditableFieldPopover
+                title="Update Para"
+                label="Para"
+                value={carePlanData.para?.toString() ?? ""}
+                onSave={(value) => handleCarePlanTagUpdate("para", value)}
+              >
+                <Badge
+                  variant="outline"
+                  className="text-xs border-[#13538a] text-[#13538a]"
+                >
+                  P: {carePlanData.para}
+                </Badge>
+              </EditableFieldPopover>
+            )}
+
+            {/* Live */}
+            {carePlanData.live != null && isValidValue(carePlanData.live) && (
+              <EditableFieldPopover
+                title="Update Live Births"
+                label="Live Births"
+                value={carePlanData.live?.toString() ?? ""}
+                onSave={(value) => handleCarePlanTagUpdate("live", value)}
+              >
+                <Badge
+                  variant="outline"
+                  className="text-xs border-[#13538a] text-[#13538a]"
+                >
+                  L: {carePlanData.live}
+                </Badge>
+              </EditableFieldPopover>
+            )}
+
+            {/* Abortion */}
+            {carePlanData.abortion != null &&
+              isValidValue(carePlanData.abortion) && (
+                <EditableFieldPopover
+                  title="Update Abortions"
+                  label="Abortions"
+                  value={carePlanData.abortion?.toString() ?? ""}
+                  onSave={(value) => handleCarePlanTagUpdate("abortion", value)}
+                >
+                  <Badge
+                    variant="outline"
+                    className="text-xs border-[#13538a] text-[#13538a]"
+                  >
+                    A: {carePlanData.abortion}
+                  </Badge>
+                </EditableFieldPopover>
+              )}
+
+            {/* Death */}
+            {carePlanData.death != null && carePlanData.death > 0 && (
+              <EditableFieldPopover
+                title="Update Infant Deaths"
+                label="Infant Deaths"
+                value={carePlanData.death?.toString() ?? ""}
+                onSave={(value) => handleCarePlanTagUpdate("death", value)}
+              >
+                <Badge
+                  variant="outline"
+                  className="text-xs border-[#13538a] text-[#13538a]"
+                >
+                  D: {carePlanData.death}
+                </Badge>
+              </EditableFieldPopover>
+            )}
+          </>
         )}
 
         {/* Diagnosis */}

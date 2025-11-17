@@ -59,6 +59,7 @@ export interface TaskAction {
   evidence: string;
   title: string;
   follow_up_date?: string; // Follow-up date for task scheduling
+  created_at?: string;
 }
 
 export interface ClinicalMeta {

@@ -18,6 +18,7 @@ import { DeclinedDrawer } from "./DeclinedDrawer";
 import { NegativeFeedbackDrawer } from "./NegativeFeedbackDrawer";
 import { TaskActionDrawer } from "./TaskActionDrawer";
 import { FollowUpDrawer } from "./FollowUpDrawer";
+import { ShareInfoDrawer } from "./ShareInfoDrawer";
 import { DeleteDrawer } from "./DeleteDrawer";
 import { RescheduleDrawer } from "./RescheduleDrawer";
 import { CancelDrawer } from "./CancelDrawer";
@@ -61,6 +62,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [rescheduleDrawerOpen, setRescheduleDrawerOpen] = useState(false);
   const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
   const [completeAppointmentDrawerOpen, setCompleteAppointmentDrawerOpen] = useState(false);
+  const [shareInfoDrawerOpen, setShareInfoDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
   const [addTaskDrawerOpen, setAddTaskDrawerOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<{
@@ -325,7 +327,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     // You can open schedule drawer with multiple task IDs
   };
 
-  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel' | 'complete-appointment') => {
+  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel' | 'complete-appointment' | 'share-info') => {
     // console.log('[TasksView] Action selected:', action);
     // console.log('[TasksView] Selected task:', selectedTask);
 
@@ -355,6 +357,8 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         // console.log('[TasksView] Setting completeAppointmentDrawerOpen to TRUE');
         setCompleteAppointmentDrawerOpen(true);
         // console.log('[TasksView] Called setCompleteAppointmentDrawerOpen(true)');
+      } else if (action === 'share-info') {
+        setShareInfoDrawerOpen(true);
       }
     }, 150);
   };
@@ -369,6 +373,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     setRescheduleDrawerOpen(false);
     setCancelDrawerOpen(false);
     setCompleteAppointmentDrawerOpen(false);
+    setShareInfoDrawerOpen(false);
     // Reopen action selection drawer
     setTaskActionDrawerOpen(true);
   };
@@ -635,6 +640,15 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         onClose={() => setTaskActionDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onActionSelect={handleActionSelect}
+        hasAppointment={patient.appointments && patient.appointments.length > 0}
+      />
+      <ShareInfoDrawer
+        open={shareInfoDrawerOpen}
+        onClose={() => setShareInfoDrawerOpen(false)}
+        onBack={handleBackToActionSelect}
+        taskTitle={selectedTask?.title || ""}
+        patientName={patient.phi?.name}
+        patientPhone={patient.phi?.phone}
       />
 
       {/* Schedule Drawer */}

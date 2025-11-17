@@ -60,6 +60,14 @@ export type ChipItem = {
     active?: boolean
 }
 
+export type ObstetricsTrimesterFilter = "all" | "T1" | "T2" | "T3" | "unknown" | "not_pregnant"
+export type ObstetricsEddFilter = "all" | "true" | "false"
+
+export type ObstetricsFilters = {
+    trimester: ObstetricsTrimesterFilter
+    eddPresent: ObstetricsEddFilter
+}
+
 export type ApiParams = {
     workflow: string
     bucket: string

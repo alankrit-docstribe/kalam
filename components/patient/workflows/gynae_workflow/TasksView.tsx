@@ -1334,6 +1334,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         onClose={() => setTaskActionDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onActionSelect={handleActionSelect}
+        hasAppointment={patient.appointments && patient.appointments.length > 0}
       />
       <ShareInfoDrawer
         open={shareInfoDrawerOpen}

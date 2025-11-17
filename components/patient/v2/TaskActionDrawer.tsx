@@ -29,6 +29,7 @@ interface TaskActionDrawerProps {
       | "complete-appointment"
       | "share-info"
   ) => void;
+  hasAppointment?: boolean;
 }
 
 export function TaskActionDrawer({
@@ -36,6 +37,7 @@ export function TaskActionDrawer({
   onClose,
   taskTitle,
   onActionSelect,
+  hasAppointment = false,
 }: TaskActionDrawerProps) {
   const handleActionClick = (
     action:
@@ -70,20 +72,24 @@ export function TaskActionDrawer({
         hoverTitleColor: "group-hover:text-[#13538a]",
         searchTerms: "schedule task appointment set time date",
       },
-      {
-        id: "reschedule" as const,
-        title: "Reschedule Appointment",
-        description: "Change the scheduled date and time",
-        icon: CalendarClock,
-        borderColor: "border-blue-600/20",
-        hoverBorderColor: "hover:border-blue-600",
-        hoverBgColor: "hover:bg-blue-50/50",
-        iconBgColor: "bg-blue-100",
-        iconColor: "text-blue-600",
-        hoverIconBgColor: "group-hover:bg-blue-600",
-        hoverTitleColor: "group-hover:text-blue-600",
-        searchTerms: "reschedule change modify update time date",
-      },
+      ...(hasAppointment
+        ? [
+            {
+              id: "reschedule" as const,
+              title: "Reschedule Appointment",
+              description: "Change the scheduled date and time",
+              icon: CalendarClock,
+              borderColor: "border-blue-600/20",
+              hoverBorderColor: "hover:border-blue-600",
+              hoverBgColor: "hover:bg-blue-50/50",
+              iconBgColor: "bg-blue-100",
+              iconColor: "text-blue-600",
+              hoverIconBgColor: "group-hover:bg-blue-600",
+              hoverTitleColor: "group-hover:text-blue-600",
+              searchTerms: "reschedule change modify update time date",
+            },
+          ]
+        : []),
       {
         id: "complete-appointment" as const,
         title: "Complete Appointment",
@@ -183,7 +189,7 @@ export function TaskActionDrawer({
       //   searchTerms: "negative feedback complaint issue problem concern report",
       // }
     ],
-    []
+    [hasAppointment]
   );
 
   return (

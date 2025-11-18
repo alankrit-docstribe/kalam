@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CallLogCard, CallLogEntry } from './CallHistoryV2';
+import { CallLogCard, CallLogEntry, CallStatus } from './CallHistoryV2';
 import type { Patient } from '@/lib/types/patient.types';
 import { Phone } from 'lucide-react';
 import { CallInsightsPanel } from './CallInsightsPanel';
@@ -13,21 +13,23 @@ export function CallHistoryWrapper({ patient }: CallHistoryWrapperProps) {
   const [activeView, setActiveView] = useState(callInsights ? 'insights' : 'history');
 
   // Transform patient call_history data to CallLogEntry format
-  const callLogEntries: CallLogEntry[] = (patient.call_history || []).map((call: any) => {
-    const callMeta = call.call_meta || call.meta_data || {};
+  const callLogEntries: CallLogEntry[] = (patient.call_history || [])
+    .map((call: any) => {
+      const callMeta = call.call_meta || call.meta_data || {};
 
-    return {
-      id: call.id || call.call_id || '',
-      taskTitle: callMeta.task_name || 'Unknown Task',
-      performedBy: callMeta.agent_name || 'Unknown Coordinator',
-      status: call.call_status?.toLowerCase() === 'connected' ? 'connected' : 'not-connected',
-      reason: formatCallReason(call.call_reason || ''),
-      subReason: call.sub_reason || call.call_sub_reason ? formatCallReason(call.sub_reason || call.call_sub_reason) : undefined,
-      remarks: call.remarks || 'No remarks provided',
-      followUpDate: call.follow_up_date || undefined,
-      timestamp: call.created_at || new Date().toISOString(),
-    };
-  });
+      return {
+        id: call.id || call.call_id || '',
+        taskTitle: callMeta.task_name || 'Unknown Task',
+        performedBy: callMeta.agent_name || 'Unknown Coordinator',
+        status: (call.call_status?.toLowerCase() === 'connected' ? 'connected' : 'not-connected') as CallStatus,
+        reason: formatCallReason(call.call_reason || ''),
+        subReason: call.sub_reason || call.call_sub_reason ? formatCallReason(call.sub_reason || call.call_sub_reason) : undefined,
+        remarks: call.remarks || 'No remarks provided',
+        followUpDate: call.follow_up_date || undefined,
+        timestamp: call.created_at || new Date().toISOString(),
+      };
+    })
+    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
   // Format call reason from snake_case to Title Case
   function formatCallReason(reason: string): string {

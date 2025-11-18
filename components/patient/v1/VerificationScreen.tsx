@@ -216,7 +216,7 @@ export function VerificationScreen({
 
           // Redirect immediately to the merged patient's profile
           setTimeout(() => {
-            router.push(`/patient/${mergedPatientId}`);
+            router.push(`/patient/${mergedPatientId}/profile`);
           }, 2000);
           return;
         }

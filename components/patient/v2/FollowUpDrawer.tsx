@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Calendar as CalendarIcon, Clock, ArrowLeft } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,36 @@ export function FollowUpDrawer({
   const [remarks, setRemarks] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
+  const [selectedTaskTypes, setSelectedTaskTypes] = useState<Set<string>>(new Set());
+
+  // Helper function to format task type to title case and remove underscores
+  const formatTaskType = (taskType: string): string => {
+    return taskType
+      .replace(/_/g, ' ')
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
+  // Group task actions by action_type (task type)
+  const taskTypeGroups = useMemo(() => {
+    const groups = new Map<string, TaskAction[]>();
+    taskActions.forEach((action) => {
+      const taskType = action.action_type || "Other";
+      // Filter out medication task types
+      if (taskType.toLowerCase() === "medication") return;
+
+      if (!groups.has(taskType)) {
+        groups.set(taskType, []);
+      }
+      groups.get(taskType)!.push(action);
+    });
+    return Array.from(groups.entries()).map(([taskType, tasks]) => ({
+      taskType,
+      displayName: formatTaskType(taskType),
+      tasks,
+    }));
+  }, [taskActions]);
 
   // Filter to get only active and visible main call reasons
   const callReasons = workflowStatuses.filter(
@@ -109,6 +139,35 @@ export function FollowUpDrawer({
     });
   };
 
+  // Handle task type selection - selects/deselects all tasks in that type
+  const handleTaskTypeSelection = (taskType: string) => {
+    const group = taskTypeGroups.find(g => g.taskType === taskType);
+    if (!group) return;
+
+    const taskIdsInGroup = group.tasks
+      .map(t => t.action_id)
+      .filter((id): id is string => Boolean(id));
+
+    setSelectedTaskTypes((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(taskType)) {
+        // Deselect all tasks in this type
+        newSet.delete(taskType);
+        setSelectedTaskIds((prevIds) =>
+          prevIds.filter(id => !taskIdsInGroup.includes(id))
+        );
+      } else {
+        // Select all tasks in this type
+        newSet.add(taskType);
+        setSelectedTaskIds((prevIds) => {
+          const combined = [...prevIds, ...taskIdsInGroup];
+          return Array.from(new Set(combined));
+        });
+      }
+      return newSet;
+    });
+  };
+
   // Generate time slots for every 30 minutes between 09:00 AM and 09:00 PM
   const generateTimeSlots = () => {
     const slots: string[] = [];
@@ -136,6 +195,11 @@ export function FollowUpDrawer({
 
     if (subReasons.length > 0 && !callSubReason) {
       toast.error("Call sub reason is required");
+      return;
+    }
+
+    if (taskTypeGroups.length > 0 && selectedTaskIds.length === 0) {
+      toast.error("Please select at least one task type");
       return;
     }
 
@@ -328,38 +392,42 @@ export function FollowUpDrawer({
               </div>
             )}
 
-            {/* Task Actions Selection - Show for all call reasons */}
-            {taskActions.length > 0 && (
+            {/* Task Type Selection - Show for all call reasons */}
+            {taskTypeGroups.length > 0 && (
               <div className="space-y-2">
                 <Label className="text-sm text-slate-700">
-                  Select Task Actions (Optional)
+                  Select Task Types <span className="text-red-500">*</span>
                 </Label>
                 <div className="border border-slate-300 rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
-                  {taskActions.map((action) => (
+                  {taskTypeGroups.map((group) => (
                     <div
-                      key={action.action_id}
+                      key={group.taskType}
                       className="flex items-start gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer"
-                      onClick={() => handleActionSelection(action.action_id)}
+                      onClick={() => handleTaskTypeSelection(group.taskType)}
                     >
                       <input
                         type="checkbox"
-                        checked={selectedTaskIds.includes(action.action_id)}
-                        onChange={() => handleActionSelection(action.action_id)}
+                        checked={selectedTaskTypes.has(group.taskType)}
+                        onChange={() => handleTaskTypeSelection(group.taskType)}
                         className="mt-1 rounded border-slate-300"
                       />
                       <div className="flex-1">
                         <p className="text-sm font-medium text-slate-900">
-                          {action.title}
+                          {group.displayName}
+                          <span className="text-slate-500 ml-1">
+                            ({group.tasks.length} task{group.tasks.length > 1 ? "s" : ""})
+                          </span>
                         </p>
-                        {action.description && (
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            {action.description}
-                          </p>
-                        )}
                       </div>
                     </div>
                   ))}
                 </div>
+                {selectedTaskIds.length > 0 && (
+                  <p className="text-xs text-slate-600">
+                    {selectedTaskIds.length} task
+                    {selectedTaskIds.length > 1 ? "s" : ""} selected
+                  </p>
+                )}
               </div>
             )}
 
@@ -465,6 +533,7 @@ export function FollowUpDrawer({
                 disabled={
                   !callReason ||
                   (subReasons.length > 0 && !callSubReason) ||
+                  (taskTypeGroups.length > 0 && selectedTaskIds.length === 0) ||
                   !remarks.trim() ||
                   isSubmitting
                 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Calendar as CalendarIcon, Clock, ArrowLeft } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,39 @@ export function ScheduleDrawer({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  // Helper function to format task type to title case and remove underscores
+  const formatTaskType = (taskType: string): string => {
+    return taskType
+      .replace(/_/g, ' ')
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
+  // Group task actions by action_type (task type)
+  const taskTypeGroups = useMemo(() => {
+    const groups = new Map<string, TaskAction[]>();
+    taskActions.forEach((action) => {
+      const taskType = action.action_type || "Other";
+      // Filter out medication task types
+      if (taskType.toLowerCase() === "medication") return;
+
+      if (!groups.has(taskType)) {
+        groups.set(taskType, []);
+      }
+      groups.get(taskType)!.push(action);
+    });
+    return Array.from(groups.entries()).map(([taskType, tasks]) => ({
+      taskType,
+      displayName: formatTaskType(taskType),
+      tasks,
+    }));
+  }, [taskActions]);
+
+  // Track selected task types
+  const [selectedTaskTypes, setSelectedTaskTypes] = useState<Set<string>>(new Set());
+
   const selectedBookingCount = taskActions.reduce((count, action) => {
     if (action.action_id && selectedTaskIds.includes(action.action_id)) {
       return count + 1;
@@ -153,6 +186,35 @@ export function ScheduleDrawer({
         ? prev.filter((id) => id !== actionId)
         : [...prev, actionId]
     );
+  };
+
+  // Handle task type selection - selects/deselects all tasks in that type
+  const handleTaskTypeSelection = (taskType: string) => {
+    const group = taskTypeGroups.find(g => g.taskType === taskType);
+    if (!group) return;
+
+    const taskIdsInGroup = group.tasks
+      .map(t => t.action_id)
+      .filter((id): id is string => Boolean(id));
+
+    setSelectedTaskTypes((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(taskType)) {
+        // Deselect all tasks in this type
+        newSet.delete(taskType);
+        setSelectedTaskIds((prevIds) =>
+          prevIds.filter(id => !taskIdsInGroup.includes(id))
+        );
+      } else {
+        // Select all tasks in this type
+        newSet.add(taskType);
+        setSelectedTaskIds((prevIds) => {
+          const combined = new Set([...prevIds, ...taskIdsInGroup]);
+          return Array.from(combined);
+        });
+      }
+      return newSet;
+    });
   };
 
   const handleSchedule = async () => {
@@ -394,42 +456,35 @@ export function ScheduleDrawer({
 
           {/* Form Content */}
           <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 md:py-6 space-y-4 md:space-y-5">
-            {/* Task Selection (Simple Booking) */}
-            {schedulingType === "SIMPLE" && taskActions.length > 0 && (
+            {/* Task Type Selection (Simple Booking) */}
+            {schedulingType === "SIMPLE" && taskTypeGroups.length > 0 && (
               <div className="space-y-2">
                 <Label className="text-sm text-slate-700">
-                  Select Tasks to Book
+                  Select Task Types to Book
                 </Label>
                 <div className="border border-slate-300 rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
-                  {taskActions.map((action) => (
+                  {taskTypeGroups.map((group) => (
                     <div
-                      key={action.action_id}
+                      key={group.taskType}
                       className="flex items-start gap-2 p-2 hover:bg-slate-50 rounded"
                     >
                       <Checkbox
-                        id={`book-${action.action_id}`}
-                        checked={
-                          action.action_id
-                            ? selectedTaskIds.includes(action.action_id)
-                            : false
-                        }
+                        id={`book-type-${group.taskType}`}
+                        checked={selectedTaskTypes.has(group.taskType)}
                         onCheckedChange={() =>
-                          action.action_id &&
-                          handleTaskSelection(action.action_id)
+                          handleTaskTypeSelection(group.taskType)
                         }
                         className="mt-1 border-slate-300 data-[state=checked]:bg-[#13538a] data-[state=checked]:border-[#13538a]"
                       />
                       <Label
-                        htmlFor={`book-${action.action_id}`}
+                        htmlFor={`book-type-${group.taskType}`}
                         className="flex-1 cursor-pointer"
                       >
                         <p className="text-sm font-medium text-slate-900">
-                          {action.title}{" "}
-                          {action.action_type && (
-                            <span className="text-slate-500">
-                              ({action.action_type})
-                            </span>
-                          )}
+                          {group.displayName}
+                          <span className="text-slate-500 ml-1">
+                            ({group.tasks.length} task{group.tasks.length > 1 ? "s" : ""})
+                          </span>
                         </p>
                       </Label>
                     </div>

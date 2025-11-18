@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Calendar as CalendarIcon, Clock, ArrowLeft } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,7 @@ export function CompleteAppointmentDrawer({
   const [dateTimeOpen, setDateTimeOpen] = useState(false);
   const [remarks, setRemarks] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedTaskTypes, setSelectedTaskTypes] = useState<Set<string>>(new Set());
 
   // Filter appointments that are still eligible to be marked as visited
   const excludedStatuses = new Set([
@@ -81,6 +82,35 @@ export function CompleteAppointmentDrawer({
   const tasksWithoutAppointment = taskActions.filter(
     (task) => !task.associated_appointment_id
   );
+
+  // Helper function to format task type to title case and remove underscores
+  const formatTaskType = (taskType: string): string => {
+    return taskType
+      .replace(/_/g, ' ')
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
+  // Group task actions by action_type (task type)
+  const taskTypeGroups = useMemo(() => {
+    const groups = new Map<string, TaskAction[]>();
+    tasksWithoutAppointment.forEach((action) => {
+      const taskType = action.action_type || "Other";
+      // Filter out medication task types
+      if (taskType.toLowerCase() === "medication") return;
+
+      if (!groups.has(taskType)) {
+        groups.set(taskType, []);
+      }
+      groups.get(taskType)!.push(action);
+    });
+    return Array.from(groups.entries()).map(([taskType, tasks]) => ({
+      taskType,
+      displayName: formatTaskType(taskType),
+      tasks,
+    }));
+  }, [tasksWithoutAppointment]);
 
   const totalSelections =
     selectedAppointmentIds.length + selectedTaskIds.length;
@@ -265,6 +295,35 @@ export function CompleteAppointmentDrawer({
     });
   };
 
+  // Handle task type selection - selects/deselects all tasks in that type
+  const handleTaskTypeSelection = (taskType: string) => {
+    const group = taskTypeGroups.find(g => g.taskType === taskType);
+    if (!group) return;
+
+    const taskIdsInGroup = group.tasks
+      .map(t => t.action_id)
+      .filter((id): id is string => Boolean(id));
+
+    setSelectedTaskTypes((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(taskType)) {
+        // Deselect all tasks in this type
+        newSet.delete(taskType);
+        setSelectedTaskIds((prevIds) =>
+          prevIds.filter(id => !taskIdsInGroup.includes(id))
+        );
+      } else {
+        // Select all tasks in this type
+        newSet.add(taskType);
+        setSelectedTaskIds((prevIds) => {
+          const combined = [...prevIds, ...taskIdsInGroup];
+          return Array.from(new Set(combined));
+        });
+      }
+      return newSet;
+    });
+  };
+
   return (
     <Sheet open={open} onOpenChange={onClose}>
       <SheetContent
@@ -394,27 +453,17 @@ export function CompleteAppointmentDrawer({
                     </div>
                   )}
 
-                  {tasksWithoutAppointment.length > 0 && (
+                  {taskTypeGroups.length > 0 && (
                     <div className="space-y-2 pt-4 border-t border-slate-100">
                       <p className="text-xs uppercase text-slate-500 tracking-wide">
-                        Tasks without scheduled appointment
+                        Task Types without scheduled appointment
                       </p>
-                      {tasksWithoutAppointment.map((task) => {
-                        const taskId = task.action_id?.toString() || "";
-                        if (!taskId) {
-                          return null;
-                        }
-                        const isSelected = selectedTaskIds.includes(taskId);
-                        const dueDateLabel = task.due_date
-                          ? new Date(task.due_date).toLocaleString("en-US", {
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            })
-                          : null;
+                      {taskTypeGroups.map((group) => {
+                        const isSelected = selectedTaskTypes.has(group.taskType);
                         return (
                           <div
-                            key={taskId}
-                            onClick={() => handleToggleTask(taskId)}
+                            key={group.taskType}
+                            onClick={() => handleTaskTypeSelection(group.taskType)}
                             className={`border-2 rounded-lg p-3 cursor-pointer transition-all ${
                               isSelected
                                 ? "border-teal-600 bg-teal-50"
@@ -424,28 +473,24 @@ export function CompleteAppointmentDrawer({
                             <div className="flex items-start gap-3">
                               <Checkbox
                                 checked={isSelected}
-                                onCheckedChange={() => handleToggleTask(taskId)}
-                                id={`complete-task-${taskId}`}
+                                onCheckedChange={() => handleTaskTypeSelection(group.taskType)}
+                                id={`complete-tasktype-${group.taskType}`}
                                 className="mt-1"
                               />
                               <label
-                                htmlFor={`complete-task-${taskId}`}
+                                htmlFor={`complete-tasktype-${group.taskType}`}
                                 className="flex-1 cursor-pointer"
                                 onClick={(e) => e.preventDefault()}
                               >
                                 <p className="text-sm font-semibold text-slate-900 mb-2">
-                                  {task.title || "Untitled Task"}
+                                  {group.displayName}
+                                  <span className="text-slate-500 ml-1 font-normal">
+                                    ({group.tasks.length} task{group.tasks.length > 1 ? "s" : ""})
+                                  </span>
                                 </p>
-                                {dueDateLabel && (
-                                  <p className="text-xs text-slate-600">
-                                    Target date: {dueDateLabel}
-                                  </p>
-                                )}
-                                {task.department && (
-                                  <p className="text-xs text-slate-600">
-                                    Department: {task.department}
-                                  </p>
-                                )}
+                                <p className="text-xs text-slate-600">
+                                  All tasks in this type will be marked as visited
+                                </p>
                               </label>
                             </div>
                           </div>

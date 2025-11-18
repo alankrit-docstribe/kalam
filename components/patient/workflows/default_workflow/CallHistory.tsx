@@ -11,6 +11,7 @@ interface CallMeta {
   call_duration: string;
   entity_type?: string;
   booking_date?: string;
+  selected_actions?: string[];
 }
 
 interface CallHistoryItem {
@@ -62,29 +63,30 @@ export function CallHistory({ patient }: CallHistoryProps) {
       call_duration: toStringOrDefault(source?.call_duration, ""),
       entity_type: toOptionalString(source?.entity_type),
       booking_date: toOptionalString(source?.booking_date),
+      selected_actions: Array.isArray(source?.selected_actions) ? source.selected_actions : undefined,
     };
   };
 
   // Extract call history from patient data
   // Map the API response structure to our component's expected structure
-  const callHistoryData: CallHistoryItem[] = (patient.call_history || []).map((call: unknown) => {
-    const callData = call as Record<string, unknown>;
-    return {
-      id: (callData.id || callData.call_id || "") as string,
-      call_status: (callData.call_status || "") as string,
-      call_reason: (callData.call_reason || "") as string,
-      remarks: (callData.remarks || "") as string,
-      follow_up_date: (callData.follow_up_date || null) as string | null,
-      created_at: (callData.created_at || "") as string,
-      updated_at: (callData.updated_at || "") as string,
-      call_meta: (callData.call_meta || callData.meta_data || {}) as CallMeta,
-      patient_relation: (callData.patient_relation || null) as string | null,
-      updated_by: (callData.updated_by || null) as string | null,
-      workflow_type: (callData.workflow_type || "") as string,
-      sub_reason: (callData.sub_reason || callData.call_sub_reason || "") as string
   const callHistoryData: CallHistoryItem[] = (patient.call_history ?? []).map((record) => {
     const call = record as ExtendedCallHistory;
     const rawMeta = (call.call_meta ?? call.meta_data) as Partial<CallMeta> | undefined;
+
+    return {
+      id: (call.id ?? call.call_id ?? "") as string,
+      call_status: call.call_status ?? "",
+      call_reason: call.call_reason ?? "",
+      remarks: call.remarks ?? "",
+      follow_up_date: call.follow_up_date ?? null,
+      created_at: call.created_at ?? "",
+      updated_at: call.updated_at ?? "",
+      call_meta: buildCallMeta(rawMeta),
+      patient_relation: call.patient_relation ?? null,
+      updated_by: call.updated_by ?? null,
+      workflow_type: call.workflow_type ?? "",
+      sub_reason: call.sub_reason ?? call.call_sub_reason ?? "",
+    };
   });
 
   const formatDate = (dateString: string) => {
@@ -131,6 +133,48 @@ export function CallHistory({ patient }: CallHistoryProps) {
       default:
         return 'bg-slate-100 text-slate-800';
     }
+  };
+
+  // Helper function to format task type to title case and remove underscores
+  const formatTaskType = (taskType: string): string => {
+    return taskType
+      .replace(/_/g, ' ')
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
+  // Get task types from selected actions
+  const getTaskTypesDisplay = (call: CallHistoryItem): string => {
+    const selectedActionIds = call.call_meta.selected_actions || [];
+
+    if (selectedActionIds.length === 0) {
+      // Fallback to task_name if no selected_actions
+      return call.call_meta.task_name || 'N/A';
+    }
+
+    // Find matching tasks and group by type
+    const taskTypeMap = new Map<string, number>();
+
+    selectedActionIds.forEach(actionId => {
+      const task = patient.task_actions?.find(t => t.action_id === actionId);
+      if (task && task.action_type) {
+        const taskType = task.action_type;
+        // Filter out medication
+        if (taskType.toLowerCase() !== 'medication') {
+          taskTypeMap.set(taskType, (taskTypeMap.get(taskType) || 0) + 1);
+        }
+      }
+    });
+
+    if (taskTypeMap.size === 0) {
+      return call.call_meta.task_name || 'N/A';
+    }
+
+    // Format as "Task Type (count), Task Type (count)"
+    return Array.from(taskTypeMap.entries())
+      .map(([type, count]) => `${formatTaskType(type)}${count > 1 ? ` (${count})` : ''}`)
+      .join(', ');
   };
 
   return (
@@ -181,12 +225,12 @@ export function CallHistory({ patient }: CallHistoryProps) {
                 </div>
               </div>
 
-              {/* Task Name */}
+              {/* Task Types */}
               <div className="flex items-start gap-2">
                 <FileText className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <span className="text-xs text-slate-500">Task: </span>
-                  <span className="text-sm">{call.call_meta.task_name}</span>
+                  <span className="text-xs text-slate-500">Task Types: </span>
+                  <span className="text-sm">{getTaskTypesDisplay(call)}</span>
                 </div>
               </div>
 

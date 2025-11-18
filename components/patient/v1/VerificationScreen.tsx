@@ -98,6 +98,13 @@ export function VerificationScreen({
     //   tempData
     // });
 
+    // Validate age is within range
+    const ageNumber = parseInt(dataToVerify.age);
+    if (!dataToVerify.age || isNaN(ageNumber) || ageNumber < 1 || ageNumber > 100) {
+      toast.error('Please enter a valid age between 1 and 100');
+      return;
+    }
+
     // Check if phone number is empty
     if (!dataToVerify.phone || dataToVerify.phone.trim() === '') {
       // console.log('[VerificationScreen] Blocked: phone is empty');
@@ -283,11 +290,16 @@ export function VerificationScreen({
       return;
     }
 
-    // Age validation: only numbers
+    // Age validation: only numbers between 1 and 100
     if (field === 'age') {
       const numericValue = value.replace(/\D/g, '');
-      setTempData(prev => ({ ...prev, [field]: numericValue }));
-      setHasEdits(true);
+      const ageNumber = parseInt(numericValue) || 0;
+
+      // Only allow values between 1 and 100, or empty string for editing
+      if (numericValue === '' || (ageNumber >= 1 && ageNumber <= 100)) {
+        setTempData(prev => ({ ...prev, [field]: numericValue }));
+        setHasEdits(true);
+      }
       return;
     }
 
@@ -297,13 +309,17 @@ export function VerificationScreen({
 
   const handleAgeIncrement = () => {
     const currentAge = parseInt(tempData.age) || 0;
-    setTempData(prev => ({ ...prev, age: String(currentAge + 1) }));
-    setHasEdits(true);
+    // Only increment if less than 100
+    if (currentAge < 100) {
+      setTempData(prev => ({ ...prev, age: String(currentAge + 1) }));
+      setHasEdits(true);
+    }
   };
 
   const handleAgeDecrement = () => {
     const currentAge = parseInt(tempData.age) || 0;
-    if (currentAge > 0) {
+    // Only decrement if greater than 1
+    if (currentAge > 1) {
       setTempData(prev => ({ ...prev, age: String(currentAge - 1) }));
       setHasEdits(true);
     }

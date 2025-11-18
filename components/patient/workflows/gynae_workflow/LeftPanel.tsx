@@ -352,7 +352,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                     : "N/A"}
                 </p>
               </div>
-              <div className="flex justify-between items-center">
+              {/* <div className="flex justify-between items-center">
                 <span>DocstribeId</span>
                 <div className="flex items-center gap-2">
                   <span className="text-[#13538a] font-bold">{uhid}</span>
@@ -361,7 +361,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                     onClick={() => copyToClipboard(uhid, "DocstribeId")}
                   />
                 </div>
-              </div>
+              </div> */}
               <div className="flex justify-between items-center">
                 <span>UHID</span>
                 <div className="flex items-center gap-2">

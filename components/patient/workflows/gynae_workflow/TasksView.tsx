@@ -254,7 +254,7 @@ function mapActionTypeToCategory(actionType: string): {
       categoryName: "IP Admission",
       icon: Bed,
       iconBgColor: "bg-red-100",
-      borderColor: "border-l-red-500",
+      borderColor: "bg-red-500",
     };
   }
 
@@ -273,7 +273,7 @@ function mapActionTypeToCategory(actionType: string): {
       categoryName: "Radiology",
       icon: Activity,
       iconBgColor: "bg-purple-100",
-      borderColor: "border-l-purple-500",
+      borderColor: "bg-purple-500",
     };
   }
 
@@ -289,7 +289,7 @@ function mapActionTypeToCategory(actionType: string): {
       categoryName: "Lab Test",
       icon: FlaskConical,
       iconBgColor: "bg-cyan-100",
-      borderColor: "border-l-cyan-500",
+      borderColor: "bg-cyan-500",
     };
   }
 
@@ -305,7 +305,7 @@ function mapActionTypeToCategory(actionType: string): {
       categoryName: "Medication",
       icon: Pill,
       iconBgColor: "bg-green-100",
-      borderColor: "border-l-green-500",
+      borderColor: "bg-green-500",
     };
   }
 
@@ -322,7 +322,7 @@ function mapActionTypeToCategory(actionType: string): {
       categoryName: "Follow Up",
       icon: CalendarCheck,
       iconBgColor: "bg-blue-100",
-      borderColor: "border-l-blue-500",
+      borderColor: "bg-blue-500",
     };
   }
 
@@ -336,7 +336,7 @@ function mapActionTypeToCategory(actionType: string): {
       categoryName: "Referral",
       icon: UserPlus,
       iconBgColor: "bg-orange-100",
-      borderColor: "border-l-orange-500",
+      borderColor: "bg-orange-500",
     };
   }
 
@@ -353,7 +353,7 @@ function mapActionTypeToCategory(actionType: string): {
       categoryName: "Obstetrics",
       icon: Baby,
       iconBgColor: "bg-pink-100",
-      borderColor: "border-l-pink-500",
+      borderColor: "bg-pink-500",
     };
   }
 
@@ -363,7 +363,7 @@ function mapActionTypeToCategory(actionType: string): {
     categoryName: "Other Tasks",
     icon: ClipboardList,
     iconBgColor: "bg-slate-100",
-    borderColor: "border-l-slate-500",
+    borderColor: "bg-slate-500",
   };
 }
 
@@ -524,6 +524,12 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     // Process each task action
     patient.task_actions?.forEach((action: TaskAction) => {
       const categoryMapping = mapActionTypeToCategory(action.action_type);
+
+      // Skip medication tasks entirely
+      if (categoryMapping.categoryId === 'medication') {
+        return;
+      }
+
       const optimisticTitle = optimisticUpdates.get(action.action_id);
       const createdAt = action.created_at ? new Date(action.created_at) : undefined;
       const normalizedCreatedAt =
@@ -858,21 +864,24 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
               return "border-blue-100";
             })();
 
-            // Define category order: IP Admission → Radiology → Lab Test → Medication → Follow Up → Referral → Obstetrics → Other
+            // Define category order: IP Admission → Radiology → Obstetrics → Lab Test → Follow Up → Referral → Other
             const categoryOrder: Record<string, number> = {
               'ip-admission': 1,
               'radiology': 2,
-              'lab-test': 3,
-              'medication': 4,
+              'obstetrics': 3,
+              'lab-test': 4,
               'follow-up': 5,
               'referral': 6,
-              'obstetrics': 7,
-              'other': 8,
+              'other': 7,
             };
 
             const groupedTasks = Array.from(
               category.tasks
                 .reduce((map, task) => {
+                  // Skip medication tasks entirely
+                  if (task.categoryId === 'medication') {
+                    return map;
+                  }
                   if (!map.has(task.categoryId)) {
                     map.set(task.categoryId, {
                       id: task.categoryId,
@@ -952,10 +961,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                               >
                                 {/* Colored Strip for entire accordion */}
                                 <div
-                                  className={`absolute left-0 top-0 bottom-0 w-1 ${group.borderColor.replace(
-                                    "border-l-",
-                                    "bg-"
-                                  )} z-10`}
+                                  className={`absolute left-0 top-0 bottom-0 w-1 ${group.borderColor} z-10`}
                                 ></div>
 
                                 <AccordionTrigger className="px-3 md:px-4 py-2 hover:no-underline hover:bg-slate-50/50 transition-all">
@@ -971,10 +977,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                           {group.name}
                                         </span>
                                         <span
-                                          className={`inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-md text-[11px] font-semibold text-white ${group.borderColor.replace(
-                                            "border-l-",
-                                            "bg-"
-                                          )} shadow-sm`}
+                                          className={`inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-md text-[11px] font-semibold text-white ${group.borderColor} shadow-sm`}
                                         >
                                           {group.tasks.length}
                                         </span>

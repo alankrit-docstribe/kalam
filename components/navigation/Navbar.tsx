@@ -100,7 +100,7 @@ export default function Navbar() {
           </button>
           <div className="flex flex-col">
             <span className="text-base font-semibold leading-tight">Kalaam</span>
-            <span className="text-[10px] text-primary-foreground/70 leading-tight">by docscribe</span>
+            <span className="text-[10px] text-primary-foreground/70 leading-tight">by docstribe</span>
           </div>
         </div>
 

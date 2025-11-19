@@ -122,6 +122,17 @@ export function FollowUpDrawer({
 
   const subReasons = getSubReasons(callReason);
 
+  // Check if follow-up date is required based on call sub reason
+  const isFollowUpDateRequired = () => {
+    const noFollowUpSubReasons = [
+      "invalid_number",
+      "wrong_number",
+      "no_number",
+      "closed_enquiry",
+    ];
+    return !noFollowUpSubReasons.includes(callSubReason);
+  };
+
   // Reset sub-reason when main reason changes
   const handleCallReasonChange = (newReason: string) => {
     setCallReason(newReason);
@@ -203,6 +214,11 @@ export function FollowUpDrawer({
       return;
     }
 
+    if (isFollowUpDateRequired() && !followUpDate) {
+      toast.error("Follow-up date is required");
+      return;
+    }
+
     if (!remarks.trim()) {
       toast.error("Remarks are required");
       return;
@@ -213,7 +229,11 @@ export function FollowUpDrawer({
 
       // Determine call_status based on call_reason
       const callStatus =
-        callReason === "couldnt_reach_patient" ? "not_connected" : "connected";
+        callReason === "couldnt_reach_patient" ||
+        callReason === "couldnt_reach" ||
+        callReason === "Couldn't Reach"
+          ? "not_connected"
+          : "connected";
 
       // Format follow-up date and time
       let followUpDateTime: string | undefined;
@@ -432,10 +452,11 @@ export function FollowUpDrawer({
             )}
 
             {/* Follow-up Date and Time */}
-            <div className="space-y-2">
-              <Label className="text-sm text-slate-700">
-                Follow-up Date & Time <span className="text-red-500">*</span>
-              </Label>
+            {isFollowUpDateRequired() && (
+              <div className="space-y-2">
+                <Label className="text-sm text-slate-700">
+                  Follow-up Date & Time <span className="text-red-500">*</span>
+                </Label>
               <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
                 <DialogTrigger asChild>
                   <Button
@@ -500,7 +521,8 @@ export function FollowUpDrawer({
                   </div>
                 </DialogContent>
               </Dialog>
-            </div>
+              </div>
+            )}
 
             {/* Remarks */}
             <div className="space-y-2">
@@ -534,6 +556,7 @@ export function FollowUpDrawer({
                   !callReason ||
                   (subReasons.length > 0 && !callSubReason) ||
                   (taskTypeGroups.length > 0 && selectedTaskIds.length === 0) ||
+                  (isFollowUpDateRequired() && !followUpDate) ||
                   !remarks.trim() ||
                   isSubmitting
                 }

@@ -62,8 +62,14 @@ export function RescheduleDrawer({
     "not advised",
   ]);
   const eligibleAppointments = appointments.filter((apt) => {
-    const status = apt.status?.toLowerCase();
-    return !status || !excludedStatuses.has(status);
+    const status = apt.status?.toLowerCase().trim();
+    // Exclude if status is in excluded list or contains "cancel" or "decline"
+    return (
+      !status ||
+      (!excludedStatuses.has(status) &&
+        !status.includes("cancel") &&
+        !status.includes("decline"))
+    );
   });
 
   // Generate time slots for every 30 minutes between 09:00 and 21:00

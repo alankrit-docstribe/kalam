@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Copy, Edit, X, PhoneCall } from "lucide-react";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   Drawer,
   DrawerClose,
@@ -28,6 +29,7 @@ interface LeftPanelProps {
 
 export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   const { user } = useAuth();
+  const router = useRouter();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Patient details state - initialize from API data
@@ -277,7 +279,24 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       const response = await updatePatientProfile(patient.patient_id, updates);
 
       if (response.success) {
-        toast.success("Patient details updated successfully");
+        // Check if patient was merged and needs redirect
+        const responseData = response.data as any;
+        if (responseData?.redirect_patient_id && responseData?.merge_action === "merged") {
+          const redirectPatientId = responseData.redirect_patient_id;
+          const mergedFromId = responseData.merged_from_patient_id;
+
+          toast.success(
+            `Patient merged successfully! Redirecting to merged patient profile...`,
+            { duration: 3000 }
+          );
+
+          // Redirect to the merged patient's profile
+          setTimeout(() => {
+            router.push(`/patient/${redirectPatientId}`);
+          }, 1500);
+        } else {
+          toast.success("Patient details updated successfully");
+        }
       } else {
         throw new Error("Failed to update patient details");
       }

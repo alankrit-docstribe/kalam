@@ -74,10 +74,13 @@ export function mapPatientToTask(item: Record<string, unknown>, index: number): 
                 riskCategory === "medium" ? "Medium Risk" : "Low Risk"
 
     // Derive a basic status from API fields
-    const statusRaw = String(item["agent_worked_status"] || item["status"] || "")
+    const statusRaw = String(item["agent_worked_status"] || "")
     let status: TaskData["status"] = "Not Worked"
     if (/completed/i.test(statusRaw)) status = "Completed"
     else if (/worked|in[_\s-]*progress/i.test(statusRaw)) status = "Worked"
+
+    // Get the actual status from patient data
+    const agentWorkedStatus = String(item["status"] || "")
 
     // Derive a simple task count signal from care gaps and revenue pending
     const careGaps = ((clinical["care_gaps_present"] as Record<string, unknown>)?.["gaps"] as unknown[]) || []
@@ -88,6 +91,7 @@ export function mapPatientToTask(item: Record<string, unknown>, index: number): 
         id,
         riskLevel,
         status,
+        agentWorkedStatus,
         taskCount,
         name: fullName,
         age,

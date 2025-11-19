@@ -457,6 +457,9 @@ export default function Page() {
                                     date={task.lastVisit}
                                     timeAgo=""
                                     patientId={task.patientId}
+                                    is_verified={task.is_verified}
+                                    activeStatusTab={activeStatusTab}
+                                    agentWorkedStatus={task.agentWorkedStatus}
                                 />
                             ))}
                         </div>

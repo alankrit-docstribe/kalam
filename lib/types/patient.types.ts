@@ -50,6 +50,7 @@ export interface TaskAction {
   action_type: string;
   action_text?: string;
   due_date: string;
+  status_action_date?: string; // Last action timestamp used as scheduling fallback
   associated_appointment_id: string;
   status: string;
   source: string;

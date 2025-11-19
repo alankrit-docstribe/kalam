@@ -31,6 +31,7 @@ export type TaskData = {
   id: string
   riskLevel: "High Risk" | "Rising Risk" | "Medium Risk" | "Low Risk"
   status: "Not Worked" | "Worked" | "Completed"
+  agentWorkedStatus?: string
   taskCount: number
   name: string
   age: number
@@ -91,7 +92,8 @@ const DEFAULT_COLUMNS: ColumnDef[] = [
   { id: "clientUhid", label: "ID", width: 130, visible: true, sortable: true, filterable: true },
   { id: "phone", label: "Phone", width: 130, visible: true, sortable: false, filterable: true },
   { id: "age", label: "Age/Gender", width: 110, visible: true, sortable: true },
-  { id: "status", label: "Status", width: 110, visible: true, sortable: true, filterable: true },
+  { id: "status", label: "Worked/Not Worked", width: 140, visible: true, sortable: true, filterable: true },
+  { id: "agentWorkedStatus", label: "Status", width: 110, visible: true, sortable: true, filterable: true },
   { id: "verified", label: "Verified", width: 100, visible: true, sortable: true },
   { id: "doctorInfo", label: "Doctor Info", width: 240, visible: true, sortable: true, filterable: true },
   { id: "diseaseCohort", label: "Disease Cohort", width: 160, visible: false, sortable: true, filterable: true },
@@ -135,10 +137,18 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                        currentBucket?.name?.toUpperCase() === "NEW" ||
                        activeStatusTab?.toUpperCase() === "NEW"
 
+    // Check if this is "todays" or "pending" bucket
+    const bucketCodeUpper = currentBucket?.bucket_code?.toUpperCase() || activeStatusTab?.toUpperCase() || ""
+    const isTodaysOrPending = bucketCodeUpper === "TODAYS" || bucketCodeUpper === "PENDING"
+
     return DEFAULT_COLUMNS.map(col => {
       // Only show verified column when activeStatusTab is "new"
       if (col.id === "verified") {
         return { ...col, visible: isNewBucket }
+      }
+      // Only show agentWorkedStatus column in "todays" or "pending" buckets
+      if (col.id === "agentWorkedStatus") {
+        return { ...col, visible: isTodaysOrPending }
       }
       return col
     })
@@ -579,6 +589,16 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                         )}
                       >
                         {task.status}
+                      </span>
+                    )}
+                    {column.id === "agentWorkedStatus" && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap",
+                          "bg-blue-100 text-blue-700 border border-blue-300"
+                        )}
+                      >
+                        {task.agentWorkedStatus ? toTitleCase(task.agentWorkedStatus.replace(/_/g, ' ')) : "N/A"}
                       </span>
                     )}
                     {column.id === "verified" && (

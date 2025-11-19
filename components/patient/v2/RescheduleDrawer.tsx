@@ -117,14 +117,21 @@ export function RescheduleDrawer({
       //   remarks,
       // });
 
+      const selectedAppointment = appointments.find(
+        (apt) => apt.appointment_id === selectedAppointmentId
+      );
+
+      const actionItems =
+        selectedAppointment?.actions?.map((action) => ({
+          action_id: action.action_id,
+          title: action.title,
+          description: action.description,
+        })) || [];
+
       const response = await rescheduleAppointment(selectedAppointmentId, {
         reschedule_at: rescheduleAt,
         remarks: remarks.trim(),
-        action_items: [
-          {
-            action_id: "0a41ce44-982d-4b1a-af37-f61ae65c9248",
-          },
-        ],
+        ...(actionItems.length > 0 ? { action_items: actionItems } : {}),
       });
 
       // console.log("[RescheduleDrawer] Appointment rescheduled successfully:", response);

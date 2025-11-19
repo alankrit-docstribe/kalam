@@ -26,6 +26,7 @@ export type TaskData = {
     id: string
     riskLevel: "High Risk" | "Rising Risk" | "Medium Risk" | "Low Risk"
     status: "Not Worked" | "Worked" | "Completed"
+    agentWorkedStatus?: string
     taskCount: number
     name: string
     age: number

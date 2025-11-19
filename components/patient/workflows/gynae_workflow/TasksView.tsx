@@ -556,8 +556,9 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         borderColor: categoryMapping.borderColor,
       };
 
-      // Parse follow_up_date, fallback to due_date when follow up not set
-      const schedulingDate = action.follow_up_date || action.due_date;
+      // Parse follow_up_date, fallback to status_action_date when follow up not set
+      const schedulingDate =
+        action.follow_up_date || action.status_action_date || action.due_date;
       if (schedulingDate) {
         const followUpDate = new Date(schedulingDate);
         followUpDate.setHours(0, 0, 0, 0); // Start of follow-up day

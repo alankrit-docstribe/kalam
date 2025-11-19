@@ -16,6 +16,18 @@ type TaskCardProps = {
   bookmarked?: boolean
   onBookmark?: () => void
   patientId?: string
+  is_verified?: boolean
+  activeStatusTab?: string
+  agentWorkedStatus?: string
+}
+
+const toTitleCase = (str: string) => {
+  if (!str) return str
+  return str
+    .toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
 }
 
 export default function TaskCard(props: TaskCardProps) {
@@ -29,6 +41,9 @@ export default function TaskCard(props: TaskCardProps) {
     bookmarked = false,
     onBookmark,
     patientId,
+    is_verified = false,
+    activeStatusTab,
+    agentWorkedStatus,
   } = props
 
   // Filter out risk badges
@@ -36,6 +51,10 @@ export default function TaskCard(props: TaskCardProps) {
     const lowerText = b.text.toLowerCase();
     return !lowerText.includes('risk');
   });
+
+  // Check if this is "todays" or "pending" bucket
+  const bucketUpper = activeStatusTab?.toUpperCase() || ""
+  const showAgentWorkedStatus = (bucketUpper === "TODAYS" || bucketUpper === "PENDING") && agentWorkedStatus
 
   const handleCardClick = (e: React.MouseEvent) => {
     // Don't navigate if clicking on action buttons
@@ -100,6 +119,26 @@ export default function TaskCard(props: TaskCardProps) {
                   </span>
                 )
               })}
+              {is_verified && (
+                <span
+                  className={cn(
+                    "px-1.5 sm:px-1.5 py-0.5 inline-flex items-center rounded-md text-[11px] sm:text-[10px] font-medium",
+                    "bg-green-100 text-green-700"
+                  )}
+                >
+                  Verified
+                </span>
+              )}
+              {showAgentWorkedStatus && (
+                <span
+                  className={cn(
+                    "px-1.5 sm:px-1.5 py-0.5 inline-flex items-center rounded-md text-[11px] sm:text-[10px] font-medium border",
+                    "bg-blue-100 text-blue-700 border-blue-300"
+                  )}
+                >
+                  {toTitleCase(agentWorkedStatus.replace(/_/g, ' '))}
+                </span>
+              )}
             </div>
 
             {/* Time - parallel to chips */}

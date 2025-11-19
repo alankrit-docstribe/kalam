@@ -186,6 +186,13 @@ export function CompleteAppointmentDrawer({
       const requests: Promise<unknown>[] = [];
 
       if (hasAppointments) {
+        // Get all action IDs from the selected appointments
+        const selectedAppointmentActionIds = eligibleAppointments
+          .filter(apt => selectedAppointmentIds.includes(apt.appointment_id || ""))
+          .flatMap(apt => apt.actions || [])
+          .map(action => action.action_id)
+          .filter((id): id is string => Boolean(id));
+
         const appointmentPayload = {
           ...basePayload,
           meta_data: buildMetaData(
@@ -193,7 +200,7 @@ export function CompleteAppointmentDrawer({
             {
               appointment_ids: selectedAppointmentIds,
             },
-            selectedAppointmentIds
+            selectedAppointmentActionIds
           ),
         };
         requests.push(createCallHistory(appointmentPayload));
@@ -411,13 +418,18 @@ export function CompleteAppointmentDrawer({
                                 className="flex-1 cursor-pointer"
                                 onClick={(e) => e.preventDefault()}
                               >
-                                {/* Show title from actions if available */}
+                                {/* Show titles from all actions if available */}
                                 {appointment.actions &&
-                                  appointment.actions.length > 0 &&
-                                  appointment.actions[0].title && (
-                                    <p className="text-sm font-semibold text-slate-900 mb-2">
-                                      {appointment.actions[0].title}
-                                    </p>
+                                  appointment.actions.length > 0 && (
+                                    <div className="mb-2">
+                                      {appointment.actions.map((action, index) => (
+                                        action.title && (
+                                          <p key={index} className="text-sm font-semibold text-slate-900">
+                                            {action.title}
+                                          </p>
+                                        )
+                                      ))}
+                                    </div>
                                   )}
                                 <div className="flex items-center gap-2 mb-1">
                                   <CalendarIcon className="w-4 h-4 text-slate-600" />

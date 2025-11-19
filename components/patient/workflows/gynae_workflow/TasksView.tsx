@@ -651,8 +651,20 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     setTaskActionDrawerOpen(true);
   };
 
-  const handleDelete = (e: React.MouseEvent, task: Task) => {
+  const handleDelete = async (e: React.MouseEvent, task: Task) => {
     e.stopPropagation();
+
+    const taskAction = patient.task_actions?.find(
+      (action) => action.action_id === task.id
+    );
+    const workflowStatus = taskAction?.workflow_status?.toLowerCase();
+
+    if (workflowStatus === "booking") {
+      const { toast } = await import("sonner");
+      toast.error("Tasks in booking status cannot be deleted.");
+      return;
+    }
+
     setSelectedTask({ title: task.title, id: task.id, actionId: task.id });
     setDeleteDrawerOpen(true);
   };
@@ -1465,9 +1477,9 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                   <Button
                                                     size="sm"
                                                     variant="outline"
-                                                    onClick={(e) =>
-                                                      handleDelete(e, task)
-                                                    }
+                                                    onClick={(e) => {
+                                                      void handleDelete(e, task);
+                                                    }}
                                                     className="h-6 px-2 text-[11px] border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700 whitespace-nowrap"
                                                   >
                                                     <Trash2 className="w-3 h-3 mr-1" />

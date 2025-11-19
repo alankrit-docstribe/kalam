@@ -324,10 +324,11 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
 
       if (response.success) {
         // Check if patient was merged and needs redirect
-        const responseData = response.data as any;
-        if (responseData?.redirect_patient_id && responseData?.merge_action === "merged") {
-          const redirectPatientId = responseData.redirect_patient_id;
-          const mergedFromId = responseData.merged_from_patient_id;
+        // redirect_patient_id and merge_action are at root level of response
+        const responseAny = response as any;
+        if (responseAny?.redirect_patient_id && responseAny?.merge_action === "merged") {
+          const redirectPatientId = responseAny.redirect_patient_id;
+          const mergedFromId = responseAny.merged_from_patient_id;
 
           toast.success(
             `Patient merged successfully! Redirecting to merged patient profile...`,

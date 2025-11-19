@@ -482,28 +482,8 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   }, [matchedWorkflow])
 
   const taskTypeOptions = useMemo(() => {
-    const seen = new Set<string>()
-    const options: { label: string; value: string }[] = []
-
-    configuredTaskTypeOptions.forEach((option) => {
-      if (!seen.has(option.value)) {
-        seen.add(option.value)
-        options.push(option)
-      }
-    })
-
-      ; (patient.task_actions || [])
-        .map((action) => action.action_type)
-        .filter((type): type is string => Boolean(type))
-        .forEach((type) => {
-          if (!seen.has(type)) {
-            seen.add(type)
-            options.push({ label: type, value: type })
-          }
-        })
-
-    return options
-  }, [patient.task_actions, configuredTaskTypeOptions])
+    return configuredTaskTypeOptions
+  }, [configuredTaskTypeOptions])
 
   // Helper function to find schedule for a task
   const findScheduleForTask = (taskTitle: string): Schedule | undefined => {
@@ -521,8 +501,19 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     const pending: TaskWithDate[] = [];
     const upcoming: TaskWithDate[] = [];
 
+    // Create a set of allowed task type codes from configured task types
+    const allowedTaskTypeCodes = new Set(
+      configuredTaskTypeOptions.map(option => option.value.toLowerCase().trim())
+    );
+
     // Process each task action
     patient.task_actions?.forEach((action: TaskAction) => {
+      // Filter: Only show tasks whose action_type matches configured task types
+      const actionTypeLower = action.action_type?.toLowerCase().trim();
+      if (!actionTypeLower || !allowedTaskTypeCodes.has(actionTypeLower)) {
+        return;
+      }
+
       const categoryMapping = mapActionTypeToCategory(action.action_type);
 
       // Skip medication tasks entirely
@@ -638,7 +629,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         defaultOpen: false,
       },
     ].filter((cat) => cat.count > 0);
-  }, [patient.task_actions, optimisticUpdates]);
+  }, [patient.task_actions, optimisticUpdates, configuredTaskTypeOptions]);
 
   const handleTaskClick = (task: Task) => {
     const taskAction = patient.task_actions?.find(

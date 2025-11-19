@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Patient } from "@/lib/types/patient.types";
+import { useAuth } from "@/lib/context/auth-context";
+import { getAllVerificationFieldsFromUhid } from "@/lib/utils/uhid-parser";
 
 interface LeftPanelProps {
   patient: Patient;
@@ -25,6 +27,7 @@ interface LeftPanelProps {
 }
 
 export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
+  const { user } = useAuth();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Helper function to convert to title case
@@ -246,27 +249,54 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       department?: string;
     } = {};
 
-    // Check what actually changed
-    if (tempAge !== age) {
-      updates.age = tempAge;
-    }
-    if (tempGender !== gender) {
-      updates.gender = tempGender;
-    }
+    // Track which fields actually changed
+    const changedFields: string[] = [];
+
+    // Get verification fields from auth context
+    const verificationFields = user?.verification_fields?.form_fields || [];
+    const verificationFieldKeys = verificationFields.map(field => field.field_key);
+
+    // Special handling for uhid changes - parse and extract verification fields
+    let uhidChanged = false;
     if (tempUhid !== uhid) {
-      updates.uhid = tempUhid;
+      uhidChanged = true;
+
+      // Parse the new uhid to get verification field values
+      const parsedFields = getAllVerificationFieldsFromUhid(tempUhid, verificationFields);
+
+      // Add parsed fields to updates (don't add raw uhid)
+      Object.entries(parsedFields).forEach(([fieldKey, fieldValue]) => {
+        if (verificationFieldKeys.includes(fieldKey)) {
+          updates[fieldKey as keyof typeof updates] = fieldValue;
+          changedFields.push(fieldKey);
+        }
+      });
     }
-    if (tempPhone !== phone) {
+
+    // Check what actually changed (non-uhid fields)
+    if (tempAge !== age && !uhidChanged) {
+      updates.age = tempAge;
+      changedFields.push('age');
+    }
+    if (tempGender !== gender && !uhidChanged) {
+      updates.gender = tempGender;
+      changedFields.push('gender');
+    }
+    if (tempPhone !== phone && !uhidChanged) {
       updates.phone = tempPhone;
+      changedFields.push('phone');
     }
     if (tempSecondaryPhone !== secondaryPhone) {
       updates.secondary_phone = tempSecondaryPhone;
+      changedFields.push('secondary_phone');
     }
     if (tempDoctorName !== doctorName) {
       updates.doctor_name = tempDoctorName;
+      changedFields.push('doctor_name');
     }
     if (tempDepartment !== department) {
       updates.department = tempDepartment;
+      changedFields.push('department');
     }
 
     // If nothing changed, just close the drawer
@@ -274,6 +304,33 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       setIsDrawerOpen(false);
       toast.info("No changes to save");
       return;
+    }
+
+    // Check if any changed field is a verification field
+    const hasVerificationFieldEdit = changedFields.some(field =>
+      verificationFieldKeys.includes(field)
+    );
+
+    // If a verification field was edited, include ALL verification fields in the payload
+    if (hasVerificationFieldEdit && verificationFieldKeys.length > 0) {
+      // Map field keys to current values
+      const fieldValueMap: Record<string, string> = uhidChanged
+        ? getAllVerificationFieldsFromUhid(tempUhid, verificationFields)
+        : {
+            age: tempAge,
+            gender: tempGender.toUpperCase(), // Convert gender to uppercase
+            phone: tempPhone,
+            secondary_phone: tempSecondaryPhone,
+            doctor_name: tempDoctorName,
+            department: tempDepartment,
+          };
+
+      // Add all verification fields to updates (even if not changed)
+      verificationFieldKeys.forEach(fieldKey => {
+        if (fieldKey in fieldValueMap) {
+          updates[fieldKey as keyof typeof updates] = fieldValueMap[fieldKey];
+        }
+      });
     }
 
     const previousState = {

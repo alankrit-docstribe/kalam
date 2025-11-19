@@ -222,13 +222,11 @@ export function VerificationScreen({
           const mergedPatientId = data.patient_id;
           console.log('[VerificationScreen] Patient merged, redirecting to:', mergedPatientId);
 
-          toast.success(response_data.message || data.message || 'Patient merged successfully!', {
-            description: `Redirecting to merged patient profile...`
-          });
+          toast.success('Patient merged successfully!');
 
           // Redirect to the merged patient's profile - no delay to avoid page refresh issues
           // Don't call onVerify() as that triggers a refetch which can cause page reload
-          router.push(`/patient/${mergedPatientId}/profile`);
+          router.push(`/patient/${mergedPatientId}`);
           return;
         }
 

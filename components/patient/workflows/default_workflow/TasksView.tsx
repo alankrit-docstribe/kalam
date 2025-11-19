@@ -349,6 +349,11 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
 
     // Process each task action
     patient.task_actions?.forEach((action: TaskAction) => {
+      // Filter out tasks with "not_advised" status or workflow_status
+      if (action.status === "not_advised" || action.workflow_status === "not_advised") {
+        return;
+      }
+
       const categoryMapping = mapActionTypeToCategory(action.action_type);
       const optimisticTitle = optimisticUpdates.get(action.action_id);
 
@@ -819,9 +824,10 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-2.5">
                                     {group.tasks
                                       .filter((task) => {
-                                        // Filter out tasks with "not_advised" status
-                                        const isNotAdvised = task.status?.toLowerCase().replace(/[_\s-]/g, '') === 'notadvised';
-                                        return !isNotAdvised;
+                                        // Filter out tasks with "not_advised" status or workflow_status
+                                        const isNotAdvisedStatus = task.status?.toLowerCase().replace(/[_\s-]/g, '') === 'notadvised';
+                                        const isNotAdvisedWorkflow = task.workflow_status?.toLowerCase().replace(/[_\s-]/g, '') === 'notadvised';
+                                        return !isNotAdvisedStatus && !isNotAdvisedWorkflow;
                                       })
                                       .map((task) => {
                                       // console.log("Tasks",task)

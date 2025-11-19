@@ -53,6 +53,7 @@ export interface TaskAction {
   status_action_date?: string; // Last action timestamp used as scheduling fallback
   associated_appointment_id: string;
   status: string;
+  workflow_status?: string;
   source: string;
   revenue_potential: number;
   workflow_type: string | null;
@@ -270,7 +271,7 @@ export interface CallHistoryMetaData {
   call_type?: string;
   appointment_data?: AppointmentData;
 
-  [key: string]: string | number | boolean | undefined; // Allow additional metadata fields
+  [key: string]: string | number | boolean | string[] | undefined | AppointmentData; // Allow additional metadata fields including arrays
 }
 
 export interface CallDerivedAnalytics {

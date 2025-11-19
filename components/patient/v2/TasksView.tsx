@@ -115,6 +115,11 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     const categories = new Map<string, TaskCategory>();
 
     patient.task_actions?.forEach((action) => {
+      // Filter out tasks with status or workflow_status "not_advised"
+      if (action.status === "not_advised" || action.workflow_status === "not_advised") {
+        return;
+      }
+
       const categoryKey = action.action_type || action.workflow_type || "other";
 
       if (!categories.has(categoryKey)) {

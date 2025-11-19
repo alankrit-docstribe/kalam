@@ -196,18 +196,23 @@ export function VerificationScreen({
         //   statusText: response.statusText
         // });
 
-        const data = await response.json();
-        console.log('[VerificationScreen] API Response data:', data);
+        const response_data = await response.json();
+        console.log('[VerificationScreen] API Response data:', JSON.stringify(response_data, null, 2));
+
+        // Extract the actual data - it might be nested in a 'data' property
+        const data = response_data.data || response_data;
+
         console.log('[VerificationScreen] Checking merge condition:', {
           hasVerificationResult: !!data.verification_result,
           action: data.verification_result?.action,
           hasPatientId: !!data.patient_id,
-          patientId: data.patient_id
+          patientId: data.patient_id,
+          dataKeys: Object.keys(data)
         });
 
         if (!response.ok) {
           setIsVerifying(false);
-          toast.error(data.error || 'Failed to verify patient');
+          toast.error(response_data.error || 'Failed to verify patient');
           return;
         }
 
@@ -217,19 +222,19 @@ export function VerificationScreen({
           const mergedPatientId = data.patient_id;
           console.log('[VerificationScreen] Patient merged, redirecting to:', mergedPatientId);
 
-          toast.success(data.message || 'Patient merged successfully!', {
+          toast.success(response_data.message || data.message || 'Patient merged successfully!', {
             description: `Redirecting to merged patient profile...`
           });
 
-          // Redirect immediately to the merged patient's profile
-          setTimeout(() => {
-            router.push(`/patient/${mergedPatientId}/profile`);
-          }, 2000);
+          // Redirect to the merged patient's profile - no delay to avoid page refresh issues
+          // Don't call onVerify() as that triggers a refetch which can cause page reload
+          router.push(`/patient/${mergedPatientId}/profile`);
           return;
         }
 
         // Success - wait for animation then call onVerify
         setTimeout(() => {
+          setIsVerifying(false);
           onVerify();
           toast.success('Patient details verified successfully!');
         }, 2000);

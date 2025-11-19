@@ -54,7 +54,8 @@ export function DeleteDrawer({
           task_id: taskId || "",
           task_name: taskName || taskTitle,
           action: "delete",
-          entity_type: "task_item"
+          entity_type: "patient",
+          selected_actions: taskId ? [taskId] : []
         }
       };
 

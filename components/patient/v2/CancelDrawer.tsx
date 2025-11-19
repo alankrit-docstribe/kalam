@@ -35,7 +35,7 @@ export function CancelDrawer({
   const [remarks, setRemarks] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Filter out appointments that are already cancelled/declined/not advised
+  // Filter out appointments that are already cancelled/declined/not advised/completed
   const excludedStatuses = new Set([
     "cancel",
     "canceled",
@@ -45,6 +45,8 @@ export function CancelDrawer({
     "delcline",
     "not_advised",
     "not advised",
+    "completed",
+    "complete",
   ]);
   const eligibleAppointments = appointments.filter((apt) => {
     const status = apt.status?.toLowerCase();
@@ -184,11 +186,6 @@ export function CancelDrawer({
                                 })}
                               </span>
                             </div>
-                            {appointment.appointment_code && (
-                              <p className="text-xs text-slate-500">
-                                Code: {appointment.appointment_code}
-                              </p>
-                            )}
                             {appointment.doctor_name && (
                               <p className="text-xs text-slate-600 mt-1">
                                 Doctor: {appointment.doctor_name}

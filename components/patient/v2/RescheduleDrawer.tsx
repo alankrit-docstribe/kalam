@@ -50,26 +50,11 @@ export function RescheduleDrawer({
   const [remarks, setRemarks] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Filter out appointments that should not be rescheduled again
-  const excludedStatuses = new Set([
-    "cancel",
-    "canceled",
-    "cancelled",
-    "decline",
-    "declined",
-    "delcline",
-    "not_advised",
-    "not advised",
-  ]);
+  // Only show scheduled and rescheduled appointments
   const eligibleAppointments = appointments.filter((apt) => {
     const status = apt.status?.toLowerCase().trim();
-    // Exclude if status is in excluded list or contains "cancel" or "decline"
-    return (
-      !status ||
-      (!excludedStatuses.has(status) &&
-        !status.includes("cancel") &&
-        !status.includes("decline"))
-    );
+    // Only include appointments with "scheduled" or "rescheduled" status
+    return status === "scheduled" || status === "rescheduled";
   });
 
   // Generate time slots for every 30 minutes between 09:00 and 21:00
@@ -255,11 +240,6 @@ export function RescheduleDrawer({
                                 })}
                               </span>
                             </div>
-                            {appointment.appointment_code && (
-                              <p className="text-xs text-slate-500">
-                                Code: {appointment.appointment_code}
-                              </p>
-                            )}
                             {appointment.doctor_name && (
                               <p className="text-xs text-slate-600 mt-1">
                                 Doctor: {appointment.doctor_name}

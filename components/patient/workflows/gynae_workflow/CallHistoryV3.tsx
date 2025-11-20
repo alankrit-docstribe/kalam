@@ -171,12 +171,16 @@ export function CallHistory({ callData = [] }: CallHistoryProps) {
               <div className="space-y-2">
                 <div>
                   <div className="text-slate-500 text-[10px] mb-0.5">Reason</div>
-                  <div className="text-slate-900 text-xs">{call.reason}</div>
+                  <div className="text-slate-900 text-xs font-semibold bg-slate-100 px-2 py-1 rounded">
+                    {call.reason}
+                  </div>
                 </div>
                 {call.subReason && (
                   <div>
                     <div className="text-slate-500 text-[10px] mb-0.5">Sub-reason</div>
-                    <div className="text-slate-700 text-xs">{call.subReason}</div>
+                    <div className="text-slate-700 text-xs font-medium bg-slate-50 px-2 py-1 rounded">
+                      {call.subReason}
+                    </div>
                   </div>
                 )}
               </div>

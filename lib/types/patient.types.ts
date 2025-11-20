@@ -269,6 +269,8 @@ export interface CallHistoryMetaData {
   call_duration?: string;
   agent_name?: string;
   call_type?: string;
+  task_name?: string; // Legacy fallback for task name
+  selected_actions?: string[]; // Array of task action IDs that were selected for this call
   appointment_data?: AppointmentData;
 
   [key: string]: string | number | boolean | string[] | undefined | AppointmentData; // Allow additional metadata fields including arrays

@@ -4,9 +4,16 @@ import { Badge } from '@/components/ui/badge';
 
 export type CallStatus = 'connected' | 'not-connected';
 
+export interface TaskDetail {
+  title: string;
+  actionType: string;
+  count?: number; // Number of tasks in this action type group
+}
+
 export interface CallLogEntry {
   id: string;
   taskTitle: string;
+  tasks: TaskDetail[]; // Array of tasks with their titles and action types
   performedBy: string;
   status: CallStatus;
   reason: string;
@@ -46,17 +53,56 @@ export function CallLogCard({ entry }: CallLogCardProps) {
 
   const isConnected = entry.status === 'connected';
 
+  // Helper to format action type
+  const formatActionType = (actionType: string): string => {
+    return actionType
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+  };
+
+  // Get badge color based on action type
+  const getActionTypeBadgeColor = (actionType: string): string => {
+    const type = actionType.toLowerCase();
+    if (type.includes('ip_admission')) return 'bg-purple-100 text-purple-700';
+    if (type.includes('follow_up')) return 'bg-blue-100 text-blue-700';
+    if (type.includes('medication')) return 'bg-green-100 text-green-700';
+    if (type.includes('obstetrics')) return 'bg-pink-100 text-pink-700';
+    if (type.includes('investigation')) return 'bg-orange-100 text-orange-700';
+    if (type.includes('procedure')) return 'bg-indigo-100 text-indigo-700';
+    return 'bg-gray-100 text-gray-700';
+  };
+
   return (
-    <Card className="p-4 hover:border-gray-300 transition-colors duration-200 border-l-4" 
+    <Card className="p-4 hover:border-gray-300 transition-colors duration-200 border-l-4"
           style={{ borderLeftColor: isConnected ? '#10b981' : '#ef4444' }}>
       <div className="grid grid-cols-12 gap-4">
         {/* Left Column - Task & Coordinator Info */}
         <div className="col-span-5 space-y-2">
-          <div className="flex items-center gap-2">
-            <Phone className={`w-4 h-4 ${isConnected ? 'text-emerald-600' : 'text-red-600'}`} />
-            <h3 className="text-sm font-semibold text-gray-900">{entry.taskTitle}</h3>
-          </div>
-          
+          {/* Task Details - Grouped by Action Type */}
+          {entry.tasks.length > 0 ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <Phone className={`w-4 h-4 flex-shrink-0 ${isConnected ? 'text-emerald-600' : 'text-red-600'}`} />
+              {entry.tasks.map((task, index) => (
+                <Badge
+                  key={index}
+                  className={`text-xs px-2 py-0.5 font-medium ${getActionTypeBadgeColor(task.actionType)}`}
+                  variant="secondary"
+                >
+                  {formatActionType(task.actionType)}
+                  {task.count && task.count > 1 && (
+                    <span className="ml-1 font-semibold">({task.count})</span>
+                  )}
+                </Badge>
+              ))}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Phone className={`w-4 h-4 ${isConnected ? 'text-emerald-600' : 'text-red-600'}`} />
+              <h3 className="text-sm font-semibold text-gray-900">{entry.taskTitle}</h3>
+            </div>
+          )}
+
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <User className="w-3.5 h-3.5 text-gray-400" />
             <span>{entry.performedBy}</span>

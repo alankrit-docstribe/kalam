@@ -101,7 +101,7 @@ export function CallHistoryWrapper({ patient }: CallHistoryWrapperProps) {
         id: call.id || call.call_id || '',
         tasks: taskDetails.tasks,
         taskTitle: taskDetails.taskTitle,
-        contactName: callMeta.agent_name || 'Unknown Coordinator',
+        contactName: call.updated_by?.name || 'Unknown Coordinator',
         timestamp: call.created_at ? formatTimestamp(call.created_at) : new Date().toLocaleDateString(),
         status: (call.call_status?.toLowerCase() === 'connected' ? 'connected' : 'not-connected') as 'connected' | 'not-connected',
         reason: formatCallReason(call.call_reason || ''),

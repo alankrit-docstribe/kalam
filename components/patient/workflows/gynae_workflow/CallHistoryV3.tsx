@@ -143,7 +143,7 @@ export function CallHistory({ callData = [] }: CallHistoryProps) {
               {/* Contact & Date Info */}
               <div className="space-y-2">
                 <div>
-                  <div className="text-slate-500 text-[10px] mb-0.5">Contact</div>
+                  <div className="text-slate-500 text-[10px] mb-0.5">Care Coordinator</div>
                   <div className="flex items-center gap-1.5 text-slate-900">
                     <User className="w-3 h-3 text-slate-400" />
                     <span className="text-xs">{call.contactName}</span>

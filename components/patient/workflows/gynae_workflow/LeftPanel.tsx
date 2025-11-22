@@ -65,6 +65,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   };
 
   // Patient details state - initialize from API data
+  const [name, setName] = useState(patient?.phi?.name || "N/A");
   const [age, setAge] = useState(patient?.phi?.age || "N/A");
   const [gender, setGender] = useState(patient?.phi?.gender || "N/A");
   const [uhid, setUhid] = useState(patient?.uhid || "N/A");
@@ -172,6 +173,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
 
   // Update state when patient prop changes
   useEffect(() => {
+    setName(patient?.phi?.name || "N/A");
     setAge(patient?.phi?.age || "N/A");
     setGender(patient?.phi?.gender || "N/A");
     setUhid(patient?.uhid || "N/A");
@@ -206,6 +208,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   }, [patient]);
 
   // Temporary state for drawer editing
+  const [tempName, setTempName] = useState(name);
   const [tempAge, setTempAge] = useState(age);
   const [tempGender, setTempGender] = useState(gender);
   const [tempUhid, setTempUhid] = useState(uhid);
@@ -228,6 +231,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
   };
 
   const handleEditClick = () => {
+    setTempName(name);
     setTempAge(age);
     setTempGender(gender);
     setTempUhid(uhid);
@@ -276,6 +280,10 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     }
 
     // Check what actually changed (non-uhid fields)
+    if (tempName !== name) {
+      updates.name = tempName;
+      changedFields.push('name');
+    }
     if (tempAge !== age && !uhidChanged) {
       updates.age = tempAge;
       changedFields.push('age');
@@ -319,6 +327,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       const fieldValueMap: Record<string, string> = uhidChanged
         ? getAllVerificationFieldsFromUhid(tempUhid, verificationFields)
         : {
+            name: tempName,
             age: tempAge,
             gender: tempGender.toUpperCase(), // Convert gender to uppercase
             phone: tempPhone,
@@ -336,6 +345,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     }
 
     const previousState = {
+      name,
       age,
       gender,
       uhid,
@@ -346,6 +356,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     };
 
     // Optimistically update UI before calling API
+    setName(tempName);
     setAge(tempAge);
     setGender(tempGender);
     setUhid(tempUhid);
@@ -386,6 +397,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       }
     } catch (error) {
       // Revert to previous state if API fails
+      setName(previousState.name);
       setAge(previousState.age);
       setGender(previousState.gender);
       setUhid(previousState.uhid);
@@ -416,6 +428,10 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
               />
             </div>
             <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span>Name</span>
+                <span className="font-semibold">{toTitleCase(name)}</span>
+              </div>
               <div className="flex justify-between">
                 <span>Age</span>
                 <span>{age}</span>
@@ -654,6 +670,16 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
 
           <div className="flex-1 overflow-y-auto px-4">
             <div className="space-y-4 pb-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  value={tempName}
+                  onChange={(e) => setTempName(e.target.value)}
+                  className="border border-[#13538a]/30 focus:ring-2 focus:ring-[#13538a] focus:border-[#13538a]"
+                />
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="age">Age</Label>
                 <Input

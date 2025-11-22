@@ -40,30 +40,30 @@ export function ChipRow({
       <div className="relative">
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide px-1 pr-8">
           {items.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            onClick={() => onSelect?.(item.value)}
-            className={cn(
-              "px-3 py-1.5 text-[13px] font-medium whitespace-nowrap rounded border transition-colors",
-              item.active
-                ? "bg-primary text-white border-primary"
-                : "text-foreground bg-background border-border hover:bg-muted/50"
-            )}
-            aria-pressed={item.active}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <span>{item.label}</span>
-              {typeof item.count === "number" && (
-                <Badge
-                  variant={item.active ? "secondary" : "outline"}
-                  className={cn("px-1.5 py-0 text-[11px]")}
-                >
-                  {item.count}
-                </Badge>
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => onSelect?.(item.value)}
+              className={cn(
+                "px-3 py-1.5 text-[13px] font-medium whitespace-nowrap rounded border transition-colors",
+                item.active
+                  ? "bg-primary text-white border-primary"
+                  : "text-foreground bg-background border-border hover:bg-muted/50"
               )}
-            </span>
-          </button>
+              aria-pressed={item.active}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <span>{item.label}</span>
+                {typeof item.count === "number" && (
+                  <Badge
+                    variant={item.active ? "secondary" : "outline"}
+                    className={cn("px-1.5 py-0 text-[11px]")}
+                  >
+                    {item.count}
+                  </Badge>
+                )}
+              </span>
+            </button>
           ))}
         </div>
         <div className="absolute right-0 top-0 bottom-0 flex items-center justify-center bg-gradient-to-l from-background via-background/80 to-transparent pl-12 pr-2 pointer-events-none">

@@ -498,12 +498,7 @@ export function FollowUpDrawer({
                       </Label>
                       <Select
                         value={followUpTime}
-                        onValueChange={(time) => {
-                          setFollowUpTime(time);
-                          if (followUpDate) {
-                            setCalendarOpen(false);
-                          }
-                        }}
+                        onValueChange={setFollowUpTime}
                       >
                         <SelectTrigger className="w-full h-10 border-slate-300">
                           <Clock className="mr-2 h-4 w-4 text-slate-500" />
@@ -517,6 +512,24 @@ export function FollowUpDrawer({
                           ))}
                         </SelectContent>
                       </Select>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-4 border-t">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setCalendarOpen(false)}
+                        className="px-4 h-9"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => setCalendarOpen(false)}
+                        disabled={!followUpDate}
+                        className="px-4 h-9 bg-[#13538a] hover:bg-[#13538a]/90"
+                      >
+                        Confirm
+                      </Button>
                     </div>
                   </div>
                 </DialogContent>

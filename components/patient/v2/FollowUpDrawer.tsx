@@ -351,9 +351,9 @@ export function FollowUpDrawer({
               )}
               <div>
                 <h2 className="text-base md:text-lg">Follow Up</h2>
-                <p className="text-xs md:text-sm text-white/80 mt-1">
+                {/* <p className="text-xs md:text-sm text-white/80 mt-1">
                   {taskTitle}
-                </p>
+                </p> */}
               </div>
             </div>
           </div>
@@ -375,6 +375,7 @@ export function FollowUpDrawer({
                       <SelectItem
                         key={status.status_code}
                         value={status.status_code}
+                        className="hover:text-white focus:text-white data-[highlighted]:text-white"
                       >
                         {status.status_name}
                       </SelectItem>
@@ -403,6 +404,7 @@ export function FollowUpDrawer({
                       <SelectItem
                         key={status.status_code}
                         value={status.status_code}
+                        className="hover:text-white focus:text-white data-[highlighted]:text-white"
                       >
                         {status.status_name}
                       </SelectItem>
@@ -498,12 +500,7 @@ export function FollowUpDrawer({
                       </Label>
                       <Select
                         value={followUpTime}
-                        onValueChange={(time) => {
-                          setFollowUpTime(time);
-                          if (followUpDate) {
-                            setCalendarOpen(false);
-                          }
-                        }}
+                        onValueChange={setFollowUpTime}
                       >
                         <SelectTrigger className="w-full h-10 border-slate-300">
                           <Clock className="mr-2 h-4 w-4 text-slate-500" />
@@ -517,6 +514,24 @@ export function FollowUpDrawer({
                           ))}
                         </SelectContent>
                       </Select>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-4 border-t">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setCalendarOpen(false)}
+                        className="px-4 h-9"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => setCalendarOpen(false)}
+                        disabled={!followUpDate}
+                        className="px-4 h-9 bg-[#13538a] hover:bg-[#13538a]/90"
+                      >
+                        Confirm
+                      </Button>
                     </div>
                   </div>
                 </DialogContent>

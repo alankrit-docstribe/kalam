@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Zap,
   Syringe,
@@ -181,6 +181,20 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [expandedSchedules, setExpandedSchedules] = useState<
     Map<string, boolean>
   >(new Map());
+  // Track if there is at least one appointment that can be rescheduled/cancelled
+  const hasScheduledOrRescheduledAppointments = useMemo(() => {
+    return (patient.appointments || []).some((appointment) => {
+      const status = (appointment.status || "").toLowerCase().trim();
+      return status === "scheduled" || status === "rescheduled";
+    });
+  }, [patient.appointments]);
+
+  useEffect(() => {
+    if (!hasScheduledOrRescheduledAppointments) {
+      setRescheduleDrawerOpen(false);
+      setCancelDrawerOpen(false);
+    }
+  }, [hasScheduledOrRescheduledAppointments]);
 
   // Determine workflow metadata (statuses + configured task types)
   const matchedWorkflow = useMemo(() => {
@@ -499,9 +513,13 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
       } else if (action === "follow-up") {
         setFollowUpDrawerOpen(true);
       } else if (action === "reschedule") {
-        setRescheduleDrawerOpen(true);
+        if (hasScheduledOrRescheduledAppointments) {
+          setRescheduleDrawerOpen(true);
+        }
       } else if (action === "cancel") {
-        setCancelDrawerOpen(true);
+        if (hasScheduledOrRescheduledAppointments) {
+          setCancelDrawerOpen(true);
+        }
       } else if (action === "complete-appointment") {
         setCompleteAppointmentDrawerOpen(true);
       } else if (action === "share-info") {
@@ -1159,7 +1177,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         onClose={() => setTaskActionDrawerOpen(false)}
         taskTitle={selectedTask?.title || ""}
         onActionSelect={handleActionSelect}
-        hasAppointment={patient.appointments && patient.appointments.length > 0}
+        hasAppointment={hasScheduledOrRescheduledAppointments}
       />
       <ShareInfoDrawer
         open={shareInfoDrawerOpen}

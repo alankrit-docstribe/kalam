@@ -375,6 +375,7 @@ export function FollowUpDrawer({
                       <SelectItem
                         key={status.status_code}
                         value={status.status_code}
+                        className="hover:text-white focus:text-white data-[highlighted]:text-white"
                       >
                         {status.status_name}
                       </SelectItem>
@@ -403,6 +404,7 @@ export function FollowUpDrawer({
                       <SelectItem
                         key={status.status_code}
                         value={status.status_code}
+                        className="hover:text-white focus:text-white data-[highlighted]:text-white"
                       >
                         {status.status_name}
                       </SelectItem>

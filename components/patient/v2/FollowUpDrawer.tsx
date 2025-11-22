@@ -351,9 +351,9 @@ export function FollowUpDrawer({
               )}
               <div>
                 <h2 className="text-base md:text-lg">Follow Up</h2>
-                <p className="text-xs md:text-sm text-white/80 mt-1">
+                {/* <p className="text-xs md:text-sm text-white/80 mt-1">
                   {taskTitle}
-                </p>
+                </p> */}
               </div>
             </div>
           </div>

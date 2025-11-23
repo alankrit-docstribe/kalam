@@ -326,9 +326,12 @@ export interface WorkflowStatus {
   is_active: boolean;
   is_initial_state: boolean;
   is_terminal: boolean;
-  config: {
-    label: string;
-    description: string;
+  config?: {
+    label?: string;
+    description?: string;
+    is_visible?: boolean;
+    is_secondary?: boolean;
+    actions?: string[];
   };
   child_statuses?: WorkflowStatus[]; // Sub-statuses for hierarchical statuses
 }

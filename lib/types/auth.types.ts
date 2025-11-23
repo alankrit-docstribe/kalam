@@ -77,6 +77,9 @@ export interface WorkflowStatus {
   config?: {
     label?: string;
     description?: string;
+    is_visible?: boolean;
+    is_secondary?: boolean;
+    actions?: string[];
   };
   child_statuses?: WorkflowStatus[]; // Sub-statuses for hierarchical statuses
 }
@@ -86,6 +89,7 @@ export interface WorkflowTaskType {
   name: string;
   code: string;
   is_active: boolean;
+  hidden_workflow_statuses: string[];
 }
 
 export interface Workflow {

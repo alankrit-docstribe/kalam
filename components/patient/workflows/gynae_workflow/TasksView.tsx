@@ -1611,6 +1611,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         taskId={selectedTask?.actionId}
         taskName={selectedTask?.title}
         taskActions={patient.task_actions || []}
+        taskTypes={matchedWorkflow?.task_types || []}
       />
 
       {/* Delete Drawer */}

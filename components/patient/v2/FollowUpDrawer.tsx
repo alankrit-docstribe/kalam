@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { WorkflowStatus, TaskAction } from "@/lib/types/patient.types";
+import type { WorkflowTaskType } from "@/lib/types/auth.types";
 import { createCallHistory } from "@/lib/services/call-history.service";
 import { toast } from "sonner";
 
@@ -34,6 +35,7 @@ interface FollowUpDrawerProps {
   patientId: string;
   taskId?: string;
   taskName?: string;
+  taskTypes?: WorkflowTaskType[];
   taskActions?: TaskAction[];
 }
 
@@ -46,6 +48,7 @@ export function FollowUpDrawer({
   patientId,
   taskId,
   taskName,
+  taskTypes = [],
   taskActions = [],
 }: FollowUpDrawerProps) {
   const [callReason, setCallReason] = useState("");
@@ -86,11 +89,30 @@ export function FollowUpDrawer({
       tasks,
     }));
   }, [taskActions]);
+  // Get hidden workflow statuses based on selected task types
+  const getHiddenStatuses = useMemo(() => {
+    if (selectedTaskTypes.size === 0) return new Set<string>();
+    
+    const hiddenStatusCodes = new Set<string>();
+    selectedTaskTypes.forEach((selectedTaskTypeCode) => {
+      const taskType = taskTypes.find(tt => tt.code === selectedTaskTypeCode);
+      if (taskType && taskType.hidden_workflow_statuses) {
+        taskType.hidden_workflow_statuses.forEach(code => hiddenStatusCodes.add(code));
+      }
+    });
+    
+    return hiddenStatusCodes;
+  }, [selectedTaskTypes, taskTypes]);
 
-  // Filter to get only active and visible main call reasons
-  const callReasons = workflowStatuses.filter(
-    (status) => status.is_active && status.config?.is_visible !== false
-  );
+  // Filter to get only active and visible main call reasons, excluding hidden ones
+  const callReasons = useMemo(() => {
+    return workflowStatuses.filter(
+      (status) => 
+        status.is_active && 
+        status.config?.is_visible !== false &&
+        !getHiddenStatuses.has(status.status_code)
+    );
+  }, [workflowStatuses, getHiddenStatuses]);
 
   // console.log('[FollowUpDrawer] Workflow statuses:', {
   //   totalStatuses: workflowStatuses.length,
@@ -360,14 +382,61 @@ export function FollowUpDrawer({
 
           {/* Form Content */}
           <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 md:py-6 space-y-4 md:space-y-5">
+            {/* Task Type Selection - Show for all call reasons */}
+            {taskTypeGroups.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-sm text-slate-700">
+                  Select Task Types <span className="text-red-500">*</span>
+                </Label>
+                <div className="border border-slate-300 rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                  {taskTypeGroups.map((group) => (
+                    <div
+                      key={group.taskType}
+                      className="flex items-start gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer"
+                      onClick={() => handleTaskTypeSelection(group.taskType)}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedTaskTypes.has(group.taskType)}
+                        onChange={() => handleTaskTypeSelection(group.taskType)}
+                        className="mt-1 rounded border-slate-300"
+                      />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-slate-900">
+                          {group.displayName}
+                          <span className="text-slate-500 ml-1">
+                            ({group.tasks.length} task{group.tasks.length > 1 ? "s" : ""})
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {selectedTaskIds.length > 0 && (
+                  <p className="text-xs text-slate-600">
+                    {selectedTaskIds.length} task
+                    {selectedTaskIds.length > 1 ? "s" : ""} selected
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Call Reason */}
             <div className="space-y-2">
               <Label className="text-sm text-slate-700">
                 Call Reason <span className="text-red-500">*</span>
               </Label>
-              <Select value={callReason} onValueChange={handleCallReasonChange}>
+              <Select 
+                value={callReason} 
+                onValueChange={handleCallReasonChange}
+                disabled={taskTypeGroups.length > 0 && selectedTaskIds.length === 0}
+              >
                 <SelectTrigger className="w-full h-10 border-slate-300">
-                  <SelectValue placeholder="Select call reason" />
+                  <SelectValue placeholder={
+                    taskTypeGroups.length > 0 && selectedTaskIds.length === 0 
+                      ? "Please select task type first" 
+                      : "Select call reason"
+                  } />
                 </SelectTrigger>
                 <SelectContent className="max-h-[300px]">
                   {callReasons.length > 0 ? (
@@ -411,45 +480,6 @@ export function FollowUpDrawer({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            )}
-
-            {/* Task Type Selection - Show for all call reasons */}
-            {taskTypeGroups.length > 0 && (
-              <div className="space-y-2">
-                <Label className="text-sm text-slate-700">
-                  Select Task Types <span className="text-red-500">*</span>
-                </Label>
-                <div className="border border-slate-300 rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
-                  {taskTypeGroups.map((group) => (
-                    <div
-                      key={group.taskType}
-                      className="flex items-start gap-2 p-2 hover:bg-slate-50 rounded cursor-pointer"
-                      onClick={() => handleTaskTypeSelection(group.taskType)}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedTaskTypes.has(group.taskType)}
-                        onChange={() => handleTaskTypeSelection(group.taskType)}
-                        className="mt-1 rounded border-slate-300"
-                      />
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-slate-900">
-                          {group.displayName}
-                          <span className="text-slate-500 ml-1">
-                            ({group.tasks.length} task{group.tasks.length > 1 ? "s" : ""})
-                          </span>
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {selectedTaskIds.length > 0 && (
-                  <p className="text-xs text-slate-600">
-                    {selectedTaskIds.length} task
-                    {selectedTaskIds.length > 1 ? "s" : ""} selected
-                  </p>
-                )}
               </div>
             )}
 

@@ -349,7 +349,7 @@ export async function getPrescriptions(filters?: {
       qs.set("date", filters.date);
     }
     if (filters?.limit !== undefined) {
-      qs.set("page_size", filters.limit.toString());
+      qs.set("limit", filters.limit.toString());
     }
     if (filters?.offset !== undefined && filters?.limit !== undefined) {
       // Convert offset to page number: page = (offset / limit) + 1

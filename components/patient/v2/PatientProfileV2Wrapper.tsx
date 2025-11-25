@@ -53,7 +53,7 @@ function formatGenderValue(gender?: string | null): string {
 }
 
 export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperProps) {
-  const { patient, loading, error, refetch } = usePatientProfile(patientId);
+  const { patient, loading, error, refetch, updatePatient } = usePatientProfile(patientId);
   const { user } = useAuth();
 
   const parsedUHIDData = useMemo(() => {
@@ -147,8 +147,12 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
 
     const handleVerification = async () => {
       // console.log('[PatientProfileV2Wrapper] Verification completed, refetching patient data');
-      // After successful verification, refetch the patient data
-      await refetch();
+      
+      // Optimistically update patient to verified to show profile immediately
+      updatePatient({ is_verified: true });
+
+      // After successful verification, refetch the patient data in background
+      await refetch(true);
     };
 
     // Get user ID

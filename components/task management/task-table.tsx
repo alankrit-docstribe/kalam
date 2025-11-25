@@ -60,7 +60,7 @@ export default function TaskTable({ tasks }: TaskTableProps) {
       case "Not Worked":
         return "bg-red-100 text-red-700";
       case "Worked":
-        return "bg-green-100 text-green-700";
+        return "bg-blue-100 text-blue-700";
       case "Completed":
         return "bg-green-100 text-green-700";
       default:

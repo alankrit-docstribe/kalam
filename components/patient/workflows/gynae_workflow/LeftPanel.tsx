@@ -21,8 +21,6 @@ import type { Patient } from "@/lib/types/patient.types";
 import { useAuth } from "@/lib/context/auth-context";
 import { getAllVerificationFieldsFromUhid } from "@/lib/utils/uhid-parser";
 
-import { AtlasLoader } from "@/components/ui/atlas-loader";
-
 interface LeftPanelProps {
   patient: Patient;
   isMobile?: boolean;
@@ -262,9 +260,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
 
     // Get verification fields from auth context
     const verificationFields = user?.verification_fields?.form_fields || [];
-    const verificationFieldKeys = verificationFields.map(
-      (field) => field.field_key
-    );
+    const verificationFieldKeys = verificationFields.map(field => field.field_key);
 
     // Special handling for uhid changes - parse and extract verification fields
     let uhidChanged = false;
@@ -272,10 +268,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
       uhidChanged = true;
 
       // Parse the new uhid to get verification field values
-      const parsedFields = getAllVerificationFieldsFromUhid(
-        tempUhid,
-        verificationFields
-      );
+      const parsedFields = getAllVerificationFieldsFromUhid(tempUhid, verificationFields);
 
       // Add parsed fields to updates (don't add raw uhid)
       Object.entries(parsedFields).forEach(([fieldKey, fieldValue]) => {
@@ -289,31 +282,31 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     // Check what actually changed (non-uhid fields)
     if (tempName !== name) {
       updates.name = tempName;
-      changedFields.push("name");
+      changedFields.push('name');
     }
     if (tempAge !== age && !uhidChanged) {
       updates.age = tempAge;
-      changedFields.push("age");
+      changedFields.push('age');
     }
     if (tempGender !== gender && !uhidChanged) {
       updates.gender = tempGender;
-      changedFields.push("gender");
+      changedFields.push('gender');
     }
     if (tempPhone !== phone && !uhidChanged) {
       updates.phone = tempPhone;
-      changedFields.push("phone");
+      changedFields.push('phone');
     }
     if (tempSecondaryPhone !== secondaryPhone) {
       updates.secondary_phone = tempSecondaryPhone;
-      changedFields.push("secondary_phone");
+      changedFields.push('secondary_phone');
     }
     if (tempDoctorName !== doctorName) {
       updates.doctor_name = tempDoctorName;
-      changedFields.push("doctor_name");
+      changedFields.push('doctor_name');
     }
     if (tempDepartment !== department) {
       updates.department = tempDepartment;
-      changedFields.push("department");
+      changedFields.push('department');
     }
 
     // If nothing changed, just close the drawer
@@ -324,7 +317,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
     }
 
     // Check if any changed field is a verification field
-    const hasVerificationFieldEdit = changedFields.some((field) =>
+    const hasVerificationFieldEdit = changedFields.some(field =>
       verificationFieldKeys.includes(field)
     );
 
@@ -344,7 +337,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
           };
 
       // Add all verification fields to updates (even if not changed)
-      verificationFieldKeys.forEach((fieldKey) => {
+      verificationFieldKeys.forEach(fieldKey => {
         if (fieldKey in fieldValueMap) {
           updates[fieldKey as keyof typeof updates] = fieldValueMap[fieldKey];
         }
@@ -383,10 +376,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
         // Check if patient was merged and needs redirect
         // redirect_patient_id and merge_action are at root level of response
         const responseAny = response as any;
-        if (
-          responseAny?.redirect_patient_id &&
-          responseAny?.merge_action === "merged"
-        ) {
+        if (responseAny?.redirect_patient_id && responseAny?.merge_action === "merged") {
           const redirectPatientId = responseAny.redirect_patient_id;
           const mergedFromId = responseAny.merged_from_patient_id;
 
@@ -534,25 +524,6 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                 <span>{assignedTo}</span>
               </div>
             </div>
-          </div>
-
-          {/* About Patient */}
-          <div>
-            <h3 className="text-sm mb-3 font-bold">About Patient</h3>
-            {aboutPatient === "No summary available" && patient.is_verified ? (
-              <AtlasLoader />
-            ) : aboutPatient === "No summary available" ? (
-              <p className="text-sm leading-relaxed">{aboutPatient}</p>
-            ) : (
-              <ul className="text-sm leading-relaxed list-disc pl-5 space-y-1">
-                {aboutPatient
-                  .split(".")
-                  .filter((s) => s.trim())
-                  .map((sentence, index) => (
-                    <li key={index}>{sentence.trim()}</li>
-                  ))}
-              </ul>
-            )}
           </div>
 
           {/* Possible Symptoms */}

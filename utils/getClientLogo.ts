@@ -8,6 +8,7 @@ export const getClientLogo = () => {
     kalam: "/images/kalam-logo.png",
     velan: "/images/velan-logo.jpg",
     ankura: "/images/ankura-logo2.png",
+    sant_parmanand: "/images/sant_parmanand_logo.png",
     demo: "/images/docstribe-logo.png",
   };
 

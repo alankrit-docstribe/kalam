@@ -5,12 +5,12 @@ import { motion } from "framer-motion";
 export function AtlasLoader() {
   return (
     <div className="relative w-full min-h-[300px] flex flex-col items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-blue-50/50 via-indigo-50/50 to-blue-100/50 p-6 shadow-sm">
-      
       {/* 1. Epic Light Bluish Gradient Animation (Background Pulse) */}
       <motion.div
         className="absolute inset-0 opacity-40"
         style={{
-          background: "radial-gradient(circle at 50% 50%, rgba(19, 83, 138, 0.15), transparent 70%)",
+          background:
+            "radial-gradient(circle at 50% 50%, rgba(19, 83, 138, 0.15), transparent 70%)",
         }}
         animate={{
           scale: [1, 1.2, 1],
@@ -32,27 +32,27 @@ export function AtlasLoader() {
           duration: 2,
           repeat: Infinity,
           ease: "easeInOut",
-          repeatDelay: 0.5
+          repeatDelay: 0.5,
         }}
       />
-      
+
       {/* 3. Floating Dark Blue Sparkles ✨ */}
       {[...Array(5)].map((_, i) => (
         <motion.div
           key={i}
           className="absolute pointer-events-none"
-          initial={{ 
-            opacity: 0, 
+          initial={{
+            opacity: 0,
             scale: 0,
             x: 0,
-            y: 0 
+            y: 0,
           }}
           animate={{
             opacity: [0, 1, 0],
             scale: [0.5, 1.2, 0.5],
             y: -30 - Math.random() * 20, // Float upwards
             x: (Math.random() - 0.5) * 30, // Slight horizontal drift
-            rotate: [0, 15, -15, 0]
+            rotate: [0, 15, -15, 0],
           }}
           transition={{
             duration: 2 + Math.random(),
@@ -64,8 +64,9 @@ export function AtlasLoader() {
             left: `${20 + Math.random() * 60}%`,
             top: `${40 + Math.random() * 40}%`,
             fontSize: `${16 + Math.random() * 8}px`,
-            color: '#13538a', // Fallback color
-            filter: "hue-rotate(200deg) brightness(0.8) saturate(200%) drop-shadow(0 0 2px rgba(19, 83, 138, 0.5))" // Shift emoji hue to blue
+            color: "#13538a", // Fallback color
+            filter:
+              "hue-rotate(200deg) brightness(0.8) saturate(200%) drop-shadow(0 0 2px rgba(19, 83, 138, 0.5))", // Shift emoji hue to blue
           }}
         >
           ✨
@@ -75,12 +76,12 @@ export function AtlasLoader() {
       {/* Content */}
       <div className="relative z-10 flex flex-col items-center justify-center text-center space-y-2">
         <div className="relative overflow-hidden">
-            <span className="text-sm font-bold tracking-wide uppercase bg-clip-text text-transparent bg-gradient-to-r from-[#13538a] via-[#3b82f6] to-[#13538a] bg-[length:200%_auto] animate-gradient">
-                Generating Summary
-            </span>
+          <span className="text-sm font-bold tracking-wide uppercase bg-clip-text text-transparent bg-gradient-to-r from-[#13538a] via-[#3b82f6] to-[#13538a] bg-[length:200%_auto] animate-gradient">
+            Generating Summary
+          </span>
         </div>
         <p className="text-xs text-[#13538a]/70 font-medium max-w-[90%]">
-            AI is analyzing patient records...
+          AI is analyzing patient records...
         </p>
       </div>
     </div>

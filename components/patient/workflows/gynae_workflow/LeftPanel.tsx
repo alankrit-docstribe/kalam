@@ -676,8 +676,6 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
               </ul>
             </div>
           )}
-
-
         </div>
       </div>
 

@@ -110,6 +110,9 @@ export default function TaskCard(props: TaskCardProps) {
                   if (lowerText.includes("low risk")) {
                     return "bg-green-100 text-green-700";
                   }
+                  if (lowerText === "worked") {
+                    return "bg-green-100 text-green-700";
+                  }
                   if (lowerText.includes("tasks:")) {
                     return "bg-blue-100 text-blue-700";
                   }
@@ -141,8 +144,10 @@ export default function TaskCard(props: TaskCardProps) {
               {showAgentWorkedStatus && (
                 <span
                   className={cn(
-                    "px-1.5 sm:px-1.5 py-0.5 inline-flex items-center rounded-md text-[11px] sm:text-[10px] font-medium border bg-green-100 text-green-700",
-                    "bg-blue-100 text-blue-700 border-blue-300"
+                    "px-1.5 sm:px-1.5 py-0.5 inline-flex items-center rounded-md text-[11px] sm:text-[10px] font-medium border",
+                    agentWorkedStatus?.toLowerCase() === "worked"
+                      ? "bg-green-100 text-green-700 border-green-300"
+                      : "bg-blue-100 text-blue-700 border-blue-300"
                   )}
                 >
                   {toTitleCase(agentWorkedStatus.replace(/_/g, " "))}

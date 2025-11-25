@@ -711,8 +711,10 @@ export default function AdvancedTaskTable({
                     {column.id === "agentWorkedStatus" && (
                       <span
                         className={cn(
-                          "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap",
-                          "bg-blue-100 text-blue-700 border border-blue-300"
+                          "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap border",
+                          task.agentWorkedStatus?.toLowerCase() === "worked"
+                            ? "bg-green-100 text-green-700 border-green-300"
+                            : "bg-blue-100 text-blue-700 border-blue-300"
                         )}
                       >
                         {task.agentWorkedStatus

@@ -459,6 +459,7 @@ export interface Patient {
   agent_worked_status: string | null;
   follow_up_date: string | null;
   schedules?: Schedule[]; // Array of schedules for the patient
+  uploaded_by?: string | null;
 }
 
 export interface PatientProfileResponse {

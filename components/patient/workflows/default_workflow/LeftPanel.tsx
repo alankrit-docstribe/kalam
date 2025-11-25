@@ -66,7 +66,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
         })
       : "N/A"
   );
-  const uploadedBy = "N/A";
+  const uploadedBy = patient?.uploaded_by || "N/A";
   const [assignedTo, setAssignedTo] = useState("Unassigned");
   const [aboutPatient, setAboutPatient] = useState(
     patient.clinical_summary?.ip_potential?.clinical_note ||

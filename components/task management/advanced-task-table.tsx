@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { cn } from "@/lib/utils"
-import { Checkbox } from "@/components/ui/checkbox"
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   ArrowUpDown,
   ArrowUp,
@@ -11,8 +11,8 @@ import {
   Download,
   Filter,
   GripVertical,
-} from "lucide-react"
-import { Button } from "@/components/ui/button"
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,155 +20,244 @@ import {
   DropdownMenuTrigger,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu"
-import { MultiSelect, type MultiSelectOption } from "@/components/ui/multi-select"
-import { Input } from "@/components/ui/input"
-import SegmentedControl from "./segmented-control"
-import { useRouter } from "next/navigation"
-import { useAvailableWorkflows } from "@/lib/hooks/use-available-workflows"
+} from "@/components/ui/dropdown-menu";
+import {
+  MultiSelect,
+  type MultiSelectOption,
+} from "@/components/ui/multi-select";
+import { Input } from "@/components/ui/input";
+import SegmentedControl from "./segmented-control";
+import { useRouter } from "next/navigation";
+import { useAvailableWorkflows } from "@/lib/hooks/use-available-workflows";
 
 export type TaskData = {
-  id: string
-  riskLevel: "High Risk" | "Rising Risk" | "Medium Risk" | "Low Risk"
-  status: "Not Worked" | "Worked" | "Completed"
-  agentWorkedStatus?: string
-  taskCount: number
-  name: string
-  age: number
-  gender: "Male" | "Female"
-  patientId: string
-  phone?: string
-  clientUhid?: string
-  specialty: string
-  diseaseCohort: string
-  patientTrajectory: string
-  patientTimeline: string
-  doctor: string
-  lastVisit: string
-  createdAt?: string
-  is_verified?: boolean
-}
+  id: string;
+  riskLevel: "High Risk" | "Rising Risk" | "Medium Risk" | "Low Risk";
+  status: "Not Worked" | "Worked" | "Completed";
+  agentWorkedStatus?: string;
+  taskCount: number;
+  name: string;
+  age: number;
+  gender: "Male" | "Female";
+  patientId: string;
+  phone?: string;
+  clientUhid?: string;
+  specialty: string;
+  diseaseCohort: string;
+  patientTrajectory: string;
+  patientTimeline: string;
+  doctor: string;
+  lastVisit: string;
+  createdAt?: string;
+  is_verified?: boolean;
+};
 
-type SortDirection = "asc" | "desc" | null
-type Density = "compact" | "comfortable" | "spacious"
+type SortDirection = "asc" | "desc" | null;
+type Density = "compact" | "comfortable" | "spacious";
 
 type ColumnDef = {
-  id: string
-  label: string
-  width: number
-  visible: boolean
-  sortable: boolean
-  filterable?: boolean
-}
+  id: string;
+  label: string;
+  width: number;
+  visible: boolean;
+  sortable: boolean;
+  filterable?: boolean;
+};
 
-const JUST_CREATED_WINDOW_MINUTES = 300
+const JUST_CREATED_WINDOW_MINUTES = 300;
 
 const isJustCreated = (createdAt?: string) => {
-  if (!createdAt) return false
-  const createdDate = new Date(createdAt)
-  if (Number.isNaN(createdDate.getTime())) return false
+  if (!createdAt) return false;
+  const createdDate = new Date(createdAt);
+  if (Number.isNaN(createdDate.getTime())) return false;
 
   // Convert UTC to IST (UTC + 5:30)
-  const istOffset = 5.5 * 60 * 60 * 1000 // 5.5 hours in milliseconds
-  const createdTimeIST = createdDate.getTime() + istOffset
-  const currentTimeIST = Date.now() + istOffset
+  const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+  const createdTimeIST = createdDate.getTime() + istOffset;
+  const currentTimeIST = Date.now() + istOffset;
 
-  const diffInMinutes = Math.abs(currentTimeIST - createdTimeIST) / (1000 * 60)
-  return diffInMinutes <= JUST_CREATED_WINDOW_MINUTES
-}
+  const diffInMinutes = Math.abs(currentTimeIST - createdTimeIST) / (1000 * 60);
+  return diffInMinutes <= JUST_CREATED_WINDOW_MINUTES;
+};
 
 const toTitleCase = (str: string) => {
-  if (!str) return str
+  if (!str) return str;
   return str
     .toLowerCase()
-    .split(' ')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ')
-}
+    .split(" ")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+};
 
 const DEFAULT_COLUMNS: ColumnDef[] = [
-  { id: "name", label: "Patient Name", width: 200, visible: true, sortable: true, filterable: true },
+  {
+    id: "name",
+    label: "Patient Name",
+    width: 200,
+    visible: true,
+    sortable: true,
+    filterable: true,
+  },
   // { id: "patientId", label: "ID", width: 100, visible: true, sortable: true, filterable: true },
-  { id: "clientUhid", label: "ID", width: 130, visible: true, sortable: true, filterable: true },
-  { id: "phone", label: "Phone", width: 130, visible: true, sortable: false, filterable: true },
+  {
+    id: "clientUhid",
+    label: "ID",
+    width: 130,
+    visible: true,
+    sortable: true,
+    filterable: true,
+  },
+  {
+    id: "phone",
+    label: "Phone",
+    width: 130,
+    visible: true,
+    sortable: false,
+    filterable: true,
+  },
   { id: "age", label: "Age/Gender", width: 110, visible: true, sortable: true },
-  { id: "status", label: "Worked/Not Worked", width: 140, visible: true, sortable: true, filterable: true },
-  { id: "agentWorkedStatus", label: "Status", width: 110, visible: true, sortable: true, filterable: true },
-  { id: "verified", label: "Verified", width: 100, visible: true, sortable: true },
-  { id: "doctorInfo", label: "Doctor Info", width: 240, visible: true, sortable: true, filterable: true },
-  { id: "diseaseCohort", label: "Disease Cohort", width: 160, visible: false, sortable: true, filterable: true },
-  { id: "patientTrajectory", label: "Trajectory", width: 120, visible: false, sortable: true, filterable: true },
-  { id: "patientTimeline", label: "Timeline", width: 120, visible: false, sortable: true, filterable: true },
-]
+  {
+    id: "status",
+    label: "Worked/Not Worked",
+    width: 140,
+    visible: true,
+    sortable: true,
+    filterable: true,
+  },
+  {
+    id: "agentWorkedStatus",
+    label: "Status",
+    width: 110,
+    visible: true,
+    sortable: true,
+    filterable: true,
+  },
+  {
+    id: "verified",
+    label: "Verified",
+    width: 100,
+    visible: true,
+    sortable: true,
+  },
+  {
+    id: "doctorInfo",
+    label: "Doctor Info",
+    width: 240,
+    visible: true,
+    sortable: true,
+    filterable: true,
+  },
+  {
+    id: "diseaseCohort",
+    label: "Disease Cohort",
+    width: 160,
+    visible: false,
+    sortable: true,
+    filterable: true,
+  },
+  {
+    id: "patientTrajectory",
+    label: "Trajectory",
+    width: 120,
+    visible: false,
+    sortable: true,
+    filterable: true,
+  },
+  {
+    id: "patientTimeline",
+    label: "Timeline",
+    width: 120,
+    visible: false,
+    sortable: true,
+    filterable: true,
+  },
+];
 
 interface AdvancedTaskTableProps {
-  tasks: TaskData[]
+  tasks: TaskData[];
   // Optional top-level context tabs to mirror the desktop header, shown next to the search
-  departmentType?: string // Now supports "opd" | "ipd" | "cancer" dynamically
-  onDepartmentTypeChange?: (v: string) => void
-  viewTab?: "patient" | "task"
-  onViewTabChange?: (v: "patient" | "task") => void
+  departmentType?: string; // Now supports "opd" | "ipd" | "cancer" dynamically
+  onDepartmentTypeChange?: (v: string) => void;
+  viewTab?: "patient" | "task";
+  onViewTabChange?: (v: "patient" | "task") => void;
   // Optional secondary row that appears directly below the toolbar (used for chips tabs)
-  secondaryRow?: React.ReactNode
+  secondaryRow?: React.ReactNode;
   // Backend search props
-  searchQuery?: string
-  onSearchQueryChange?: (v: string) => void
+  searchQuery?: string;
+  onSearchQueryChange?: (v: string) => void;
   // Current bucket/status for conditional column display
-  activeStatusTab?: string
+  activeStatusTab?: string;
   // All buckets for the current workflow to match bucket codes
-  workflowBuckets?: Array<{ id: string; bucket_code?: string; name?: string }>
+  workflowBuckets?: Array<{ id: string; bucket_code?: string; name?: string }>;
 }
 
-export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentTypeChange, viewTab, onViewTabChange, secondaryRow, searchQuery = "", onSearchQueryChange, activeStatusTab, workflowBuckets }: AdvancedTaskTableProps) {
+export default function AdvancedTaskTable({
+  tasks,
+  departmentType,
+  onDepartmentTypeChange,
+  viewTab,
+  onViewTabChange,
+  secondaryRow,
+  searchQuery = "",
+  onSearchQueryChange,
+  activeStatusTab,
+  workflowBuckets,
+}: AdvancedTaskTableProps) {
   const router = useRouter();
   const availableWorkflows = useAvailableWorkflows();
 
   // Dynamically adjust columns based on activeStatusTab
   const adjustedColumns = React.useMemo(() => {
     // Find the matching bucket
-    const currentBucket = workflowBuckets?.find(b =>
-      b.id === activeStatusTab ||
-      b.bucket_code === activeStatusTab ||
-      b.name === activeStatusTab
-    )
+    const currentBucket = workflowBuckets?.find(
+      (b) =>
+        b.id === activeStatusTab ||
+        b.bucket_code === activeStatusTab ||
+        b.name === activeStatusTab
+    );
 
     // Check if this is the "new" bucket by checking bucket_code or name
-    const isNewBucket = currentBucket?.bucket_code?.toUpperCase() === "NEW" ||
-                       currentBucket?.name?.toUpperCase() === "NEW" ||
-                       activeStatusTab?.toUpperCase() === "NEW"
+    const isNewBucket =
+      currentBucket?.bucket_code?.toUpperCase() === "NEW" ||
+      currentBucket?.name?.toUpperCase() === "NEW" ||
+      activeStatusTab?.toUpperCase() === "NEW";
 
     // Check if this is "todays" or "pending" bucket
-    const bucketCodeUpper = currentBucket?.bucket_code?.toUpperCase() || activeStatusTab?.toUpperCase() || ""
-    const isTodaysOrPending = bucketCodeUpper === "TODAYS" || bucketCodeUpper === "PENDING"
+    const bucketCodeUpper =
+      currentBucket?.bucket_code?.toUpperCase() ||
+      activeStatusTab?.toUpperCase() ||
+      "";
+    const isTodaysOrPending =
+      bucketCodeUpper === "TODAYS" || bucketCodeUpper === "PENDING";
 
-    return DEFAULT_COLUMNS.map(col => {
+    return DEFAULT_COLUMNS.map((col) => {
       // Only show verified column when activeStatusTab is "new"
       if (col.id === "verified") {
-        return { ...col, visible: isNewBucket }
+        return { ...col, visible: isNewBucket };
       }
       // Only show agentWorkedStatus column in "todays" or "pending" buckets
       if (col.id === "agentWorkedStatus") {
-        return { ...col, visible: isTodaysOrPending }
+        return { ...col, visible: isTodaysOrPending };
       }
-      return col
-    })
-  }, [activeStatusTab, workflowBuckets])
+      return col;
+    });
+  }, [activeStatusTab, workflowBuckets]);
 
-  const [columns, setColumns] = React.useState<ColumnDef[]>(adjustedColumns)
-  const [sortColumn, setSortColumn] = React.useState<string | null>(null)
-  const [sortDirection, setSortDirection] = React.useState<SortDirection>(null)
-  const [density] = React.useState<Density>("comfortable")
+  const [columns, setColumns] = React.useState<ColumnDef[]>(adjustedColumns);
+  const [sortColumn, setSortColumn] = React.useState<string | null>(null);
+  const [sortDirection, setSortDirection] = React.useState<SortDirection>(null);
+  const [density] = React.useState<Density>("comfortable");
 
   // Update columns when activeStatusTab changes
   React.useEffect(() => {
-    setColumns(adjustedColumns)
-  }, [adjustedColumns])
+    setColumns(adjustedColumns);
+  }, [adjustedColumns]);
   // Column resizing state
   const [resizing, setResizing] = React.useState<{
-    id: string
-    startX: number
-    startWidth: number
-  } | null>(null)
+    id: string;
+    startX: number;
+    startWidth: number;
+  } | null>(null);
 
   // Filters
   // const [riskFilters, setRiskFilters] = React.useState<string[]>([])
@@ -214,197 +303,221 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
   //     return true
   //   })
   // }, [tasks, riskFilters, statusFilters, specialtyFilters, doctorFilters])
-  const filteredTasks = tasks
+  const filteredTasks = tasks;
 
   // Sorting logic
   const sortedTasks = React.useMemo(() => {
-    if (!sortColumn || !sortDirection) return filteredTasks
+    if (!sortColumn || !sortDirection) return filteredTasks;
 
     return [...filteredTasks].sort((a, b) => {
       // Handle special case for doctorInfo column (sort by doctor name)
       if (sortColumn === "doctorInfo") {
-        const aValue = a.doctor
-        const bValue = b.doctor
+        const aValue = a.doctor;
+        const bValue = b.doctor;
         return sortDirection === "asc"
           ? aValue.localeCompare(bValue)
-          : bValue.localeCompare(aValue)
+          : bValue.localeCompare(aValue);
       }
 
-      const aValue = a[sortColumn as keyof TaskData]
-      const bValue = b[sortColumn as keyof TaskData]
+      const aValue = a[sortColumn as keyof TaskData];
+      const bValue = b[sortColumn as keyof TaskData];
 
-      if (aValue === undefined || bValue === undefined) return 0
+      if (aValue === undefined || bValue === undefined) return 0;
 
       if (typeof aValue === "string" && typeof bValue === "string") {
         return sortDirection === "asc"
           ? aValue.localeCompare(bValue)
-          : bValue.localeCompare(aValue)
+          : bValue.localeCompare(aValue);
       }
 
       if (typeof aValue === "number" && typeof bValue === "number") {
-        return sortDirection === "asc" ? aValue - bValue : bValue - aValue
+        return sortDirection === "asc" ? aValue - bValue : bValue - aValue;
       }
 
-      return 0
-    })
-  }, [filteredTasks, sortColumn, sortDirection])
+      return 0;
+    });
+  }, [filteredTasks, sortColumn, sortDirection]);
 
   const handleSort = (columnId: string) => {
     if (sortColumn === columnId) {
       if (sortDirection === "asc") {
-        setSortDirection("desc")
+        setSortDirection("desc");
       } else if (sortDirection === "desc") {
-        setSortDirection(null)
-        setSortColumn(null)
+        setSortDirection(null);
+        setSortColumn(null);
       }
     } else {
-      setSortColumn(columnId)
-      setSortDirection("asc")
+      setSortColumn(columnId);
+      setSortDirection("asc");
     }
-  }
+  };
 
   const toggleColumn = (columnId: string) => {
-    setColumns(cols =>
-      cols.map(col =>
+    setColumns((cols) =>
+      cols.map((col) =>
         col.id === columnId ? { ...col, visible: !col.visible } : col
       )
-    )
-  }
+    );
+  };
 
   // Column resize handlers
-  const MIN_COL_WIDTH = 80
-  const onResizeStart = (e: React.MouseEvent, id: string, startWidth: number) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setResizing({ id, startX: e.clientX, startWidth })
-  }
+  const MIN_COL_WIDTH = 80;
+  const onResizeStart = (
+    e: React.MouseEvent,
+    id: string,
+    startWidth: number
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setResizing({ id, startX: e.clientX, startWidth });
+  };
 
   React.useEffect(() => {
-    if (!resizing) return
+    if (!resizing) return;
     const onMouseMove = (e: MouseEvent) => {
-      const delta = e.clientX - resizing.startX
-      const newWidth = Math.max(MIN_COL_WIDTH, resizing.startWidth + delta)
-      setColumns(cols => cols.map(c => (c.id === resizing.id ? { ...c, width: newWidth } : c)))
-    }
-    const onMouseUp = () => setResizing(null)
+      const delta = e.clientX - resizing.startX;
+      const newWidth = Math.max(MIN_COL_WIDTH, resizing.startWidth + delta);
+      setColumns((cols) =>
+        cols.map((c) => (c.id === resizing.id ? { ...c, width: newWidth } : c))
+      );
+    };
+    const onMouseUp = () => setResizing(null);
 
-    window.addEventListener("mousemove", onMouseMove)
-    window.addEventListener("mouseup", onMouseUp)
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
     return () => {
-      window.removeEventListener("mousemove", onMouseMove)
-      window.removeEventListener("mouseup", onMouseUp)
-    }
-  }, [resizing])
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [resizing]);
 
   const exportToCSV = () => {
-    const visibleColumns = columns.filter(col => col.visible)
-    const headers = visibleColumns.map(col => col.label).join(",")
-    const rows = sortedTasks.map(task =>
-      visibleColumns.map(col => {
-        const value = task[col.id as keyof TaskData]
-        return typeof value === "string" ? `"${value}"` : value
-      }).join(",")
-    )
-    const csv = [headers, ...rows].join("\n")
-    const blob = new Blob([csv], { type: "text/csv" })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = `tasks-${new Date().toISOString().split("T")[0]}.csv`
-    a.click()
-  }
+    const visibleColumns = columns.filter((col) => col.visible);
+    const headers = visibleColumns.map((col) => col.label).join(",");
+    const rows = sortedTasks.map((task) =>
+      visibleColumns
+        .map((col) => {
+          const value = task[col.id as keyof TaskData];
+          return typeof value === "string" ? `"${value}"` : value;
+        })
+        .join(",")
+    );
+    const csv = [headers, ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `tasks-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+  };
 
   const resetFilters = () => {
     // setRiskFilters([])
     // setStatusFilters([])
     // setSpecialtyFilters([])
     // setDoctorFilters([])
-    onSearchQueryChange?.("")
-  }
+    onSearchQueryChange?.("");
+  };
 
   const getRiskColor = (risk: string) => {
     switch (risk) {
       case "High Risk":
-        return "bg-red-100 text-red-700 border-red-300"
+        return "bg-red-100 text-red-700 border-red-300";
       case "Rising Risk":
-        return "bg-orange-100 text-orange-700 border-orange-300"
+        return "bg-orange-100 text-orange-700 border-orange-300";
       case "Medium Risk":
-        return "bg-yellow-100 text-yellow-700 border-yellow-300"
+        return "bg-yellow-100 text-yellow-700 border-yellow-300";
       case "Low Risk":
-        return "bg-green-100 text-green-700 border-green-300"
+        return "bg-green-100 text-green-700 border-green-300";
       default:
-        return "bg-gray-100 text-gray-700 border-gray-300"
+        return "bg-gray-100 text-gray-700 border-gray-300";
     }
-  }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
       case "Not Worked":
-        return "bg-red-100 text-red-700"
+        return "bg-red-100 text-red-700";
       case "Worked":
-        return "bg-blue-100 text-blue-700"
+        return "bg-green-100 text-green-700";
       case "Completed":
-        return "bg-green-100 text-green-700"
+        return "bg-green-100 text-green-700";
       default:
-        return "bg-gray-100 text-gray-700"
+        return "bg-green-600 text-gray-700";
     }
-  }
+  };
 
   const densityMap = {
     compact: { padding: "px-2 py-1", text: "text-xs" },
     comfortable: { padding: "px-3 py-2.5", text: "text-sm" },
     spacious: { padding: "px-4 py-4", text: "text-sm" },
-  }
+  };
 
-  const visibleColumns = columns.filter(col => col.visible)
+  const visibleColumns = columns.filter((col) => col.visible);
   // const hasActiveFilters = riskFilters.length > 0 || statusFilters.length > 0 ||
   //   specialtyFilters.length > 0 || doctorFilters.length > 0
-  const hasActiveFilters = false
+  const hasActiveFilters = false;
 
   return (
     <div className="flex flex-col gap-4 ml-8">
       {/* Toolbar - Single Line */}
       <div className="flex items-center gap-2 p-3 bg-muted/30 rounded-lg border border-border flex-wrap">
         {/* Context tabs: Dynamic workflows and Patient/Task (now placed before search) */}
-        {typeof departmentType !== "undefined" && typeof viewTab !== "undefined" && (
-          <div className="flex items-center gap-2 shrink-0">
-            <SegmentedControl
-              items={availableWorkflows.map(w => ({ label: w.label, value: w.code.toLowerCase() }))}
-              defaultValue={departmentType}
-              onChange={(v) => onDepartmentTypeChange?.(v)}
-              size="xs"
-            />
-            {departmentType === "opd" && (
+        {typeof departmentType !== "undefined" &&
+          typeof viewTab !== "undefined" && (
+            <div className="flex items-center gap-2 shrink-0">
               <SegmentedControl
-                items={[
-                  {
-                    label: "Patient",
-                    value: "patient",
-                    icon: (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                        <circle cx="12" cy="7" r="4" />
-                      </svg>
-                    ),
-                  },
-                  {
-                    label: "Task",
-                    value: "task",
-                    icon: (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
-                        <path d="M9 11l3 3L22 4" />
-                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1-2-2h11" />
-                      </svg>
-                    ),
-                  },
-                ]}
-                defaultValue={viewTab}
-                onChange={(v) => onViewTabChange?.(v as "patient" | "task")}
+                items={availableWorkflows.map((w) => ({
+                  label: w.label,
+                  value: w.code.toLowerCase(),
+                }))}
+                defaultValue={departmentType}
+                onChange={(v) => onDepartmentTypeChange?.(v)}
                 size="xs"
               />
-            )}
-          </div>
-        )}
+              {departmentType === "opd" && (
+                <SegmentedControl
+                  items={[
+                    {
+                      label: "Patient",
+                      value: "patient",
+                      icon: (
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          className="w-4 h-4"
+                        >
+                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                          <circle cx="12" cy="7" r="4" />
+                        </svg>
+                      ),
+                    },
+                    {
+                      label: "Task",
+                      value: "task",
+                      icon: (
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          className="w-4 h-4"
+                        >
+                          <path d="M9 11l3 3L22 4" />
+                          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1-2-2h11" />
+                        </svg>
+                      ),
+                    },
+                  ]}
+                  defaultValue={viewTab}
+                  onChange={(v) => onViewTabChange?.(v as "patient" | "task")}
+                  size="xs"
+                />
+              )}
+            </div>
+          )}
 
         {/* Search (moved after tabs) - Powered by backend API */}
         <div className="flex-1 min-w-[200px] max-w-[300px]">
@@ -472,22 +585,21 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
         {/* Actions removed: Export and Columns buttons */}
       </div>
 
-      {secondaryRow && (
-        <div className="-mt-2">{secondaryRow}</div>
-      )}
+      {secondaryRow && <div className="-mt-2">{secondaryRow}</div>}
 
       {/* Table */}
       <div className="w-full overflow-auto border border-border rounded-lg bg-background shadow-sm">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 border-b border-border sticky top-0 z-10">
             <tr>
-              {visibleColumns.map(column => (
+              {visibleColumns.map((column) => (
                 <th
                   key={column.id}
                   style={{ width: column.width, minWidth: column.width }}
                   className={cn(
                     "relative group px-3 py-3 text-left font-semibold text-xs tracking-wider border-r border-border last:border-r-0",
-                    column.sortable && "cursor-pointer hover:bg-muted/80 select-none"
+                    column.sortable &&
+                      "cursor-pointer hover:bg-muted/80 select-none"
                   )}
                   onClick={() => column.sortable && handleSort(column.id)}
                 >
@@ -510,7 +622,9 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                   {/* Column resizer handle */}
                   <span
                     className="absolute top-0 right-0 h-full w-2 cursor-col-resize opacity-0 group-hover:opacity-100 flex items-center justify-center"
-                    onMouseDown={(e) => onResizeStart(e, column.id, column.width)}
+                    onMouseDown={(e) =>
+                      onResizeStart(e, column.id, column.width)
+                    }
                     aria-hidden
                   >
                     <GripVertical className="h-3 w-3 text-muted-foreground" />
@@ -529,7 +643,7 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                   index % 2 === 0 ? "bg-background" : "bg-muted/10"
                 )}
               >
-                {visibleColumns.map(column => (
+                {visibleColumns.map((column) => (
                   <td
                     key={column.id}
                     className={cn(
@@ -551,7 +665,10 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                     )}
                     {column.id === "name" && (
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="font-medium text-foreground truncate" title={toTitleCase(task.name)}>
+                        <div
+                          className="font-medium text-foreground truncate"
+                          title={toTitleCase(task.name)}
+                        >
                           {toTitleCase(task.name)}
                         </div>
                         {isJustCreated(task.createdAt) && (
@@ -598,7 +715,11 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                           "bg-blue-100 text-blue-700 border border-blue-300"
                         )}
                       >
-                        {task.agentWorkedStatus ? toTitleCase(task.agentWorkedStatus.replace(/_/g, ' ')) : "N/A"}
+                        {task.agentWorkedStatus
+                          ? toTitleCase(
+                              task.agentWorkedStatus.replace(/_/g, " ")
+                            )
+                          : "N/A"}
                       </span>
                     )}
                     {column.id === "verified" && (
@@ -621,20 +742,58 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                     {column.id === "doctorInfo" && (
                       <div className="flex flex-col gap-1.5 py-1">
                         <div className="flex items-center gap-1.5">
-                          <svg className="w-3 h-3 shrink-0" style={{ color: '#13538a' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                          <svg
+                            className="w-3 h-3 shrink-0"
+                            style={{ color: "#13538a" }}
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                            />
                           </svg>
-                          <span className="text-foreground text-xs font-semibold truncate" title={toTitleCase(task.doctor)}>
+                          <span
+                            className="text-foreground text-xs font-semibold truncate"
+                            title={toTitleCase(task.doctor)}
+                          >
                             {toTitleCase(task.doctor)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border" style={{ backgroundColor: '#e8f0f7', color: '#13538a', borderColor: '#13538a' }}>
+                          <span
+                            className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border"
+                            style={{
+                              backgroundColor: "#e8f0f7",
+                              color: "#13538a",
+                              borderColor: "#13538a",
+                            }}
+                          >
                             {toTitleCase(task.specialty)}
                           </span>
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border" style={{ backgroundColor: '#e8f0f7', color: '#13538a', borderColor: '#13538a' }}>
-                            <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          <span
+                            className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border"
+                            style={{
+                              backgroundColor: "#e8f0f7",
+                              color: "#13538a",
+                              borderColor: "#13538a",
+                            }}
+                          >
+                            <svg
+                              className="w-3 h-3 mr-1"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                              />
                             </svg>
                             {task.lastVisit}
                           </span>
@@ -642,17 +801,26 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
                       </div>
                     )}
                     {column.id === "diseaseCohort" && (
-                      <span className="truncate block" title={task.diseaseCohort}>
+                      <span
+                        className="truncate block"
+                        title={task.diseaseCohort}
+                      >
                         {task.diseaseCohort}
                       </span>
                     )}
                     {column.id === "patientTrajectory" && (
-                      <span className="truncate block" title={task.patientTrajectory}>
+                      <span
+                        className="truncate block"
+                        title={task.patientTrajectory}
+                      >
                         {task.patientTrajectory}
                       </span>
                     )}
                     {column.id === "patientTimeline" && (
-                      <span className="truncate block" title={task.patientTimeline}>
+                      <span
+                        className="truncate block"
+                        title={task.patientTimeline}
+                      >
                         {task.patientTimeline}
                       </span>
                     )}
@@ -667,7 +835,12 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
           <div className="py-12 text-center text-muted-foreground">
             <p className="text-sm">No tasks found matching your criteria</p>
             {hasActiveFilters && (
-              <Button variant="link" size="sm" onClick={resetFilters} className="mt-2">
+              <Button
+                variant="link"
+                size="sm"
+                onClick={resetFilters}
+                className="mt-2"
+              >
                 Clear all filters
               </Button>
             )}
@@ -675,5 +848,5 @@ export default function AdvancedTaskTable({ tasks, departmentType, onDepartmentT
         )}
       </div>
     </div>
-  )
+  );
 }

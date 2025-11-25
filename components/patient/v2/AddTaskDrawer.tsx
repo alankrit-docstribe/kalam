@@ -38,8 +38,6 @@ export function AddTaskDrawer({
 }: AddTaskDrawerProps) {
   const [taskTitle, setTaskTitle] = useState("");
   const [taskType, setTaskType] = useState("");
-  const [followUpDate, setFollowUpDate] = useState("");
-  const [status, setStatus] = useState("pending");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const uniqueTaskTypes = useMemo(() => {
@@ -61,8 +59,6 @@ export function AddTaskDrawer({
     if (!open) {
       setTaskTitle("");
       setTaskType(uniqueTaskTypes[0]?.value || "");
-      setFollowUpDate("");
-      setStatus("pending");
     } else if (uniqueTaskTypes.length > 0 && !taskType) {
       setTaskType(uniqueTaskTypes[0].value);
     }
@@ -86,8 +82,6 @@ export function AddTaskDrawer({
         patient_id: patientId,
         title: taskTitle.trim(),
         task_type: taskType.trim(),
-        follow_up_date: followUpDate || undefined,
-        status: status,
       });
 
       toast.success("Task created successfully");
@@ -174,36 +168,6 @@ export function AddTaskDrawer({
                 onChange={(event) => setTaskTitle(event.target.value)}
                 placeholder="Enter a short title (e.g., MRI Brain, CBC Panel)"
                 className="h-10"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-sm text-slate-700">
-                Status <span className="text-red-500">*</span>
-              </Label>
-              <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger className="h-10">
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="scheduled">Scheduled</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                  <SelectItem value="not_advised">Not Advised</SelectItem>
-                  <SelectItem value="billed">Billed</SelectItem>
-                  <SelectItem value="re-scheduled">Re-scheduled</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-sm text-slate-700">Follow-up Date</Label>
-              <Input
-                type="date"
-                value={followUpDate}
-                onChange={(e) => setFollowUpDate(e.target.value)}
-                className="h-10 block w-full"
-                min={new Date().toISOString().split("T")[0]}
               />
             </div>
           </div>

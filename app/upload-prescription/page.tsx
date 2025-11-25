@@ -1,61 +1,61 @@
-"use client";
+"use client"
 
-import { useEffect, useState } from "react";
-import { Camera, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { PrescriptionUploadModal } from "../../components/upload-prescription/prescription-upload-modal";
-import { PrescriptionList } from "../../components/upload-prescription/prescription-list";
-import { useAuth } from "@/lib/context/auth-context";
+import { useEffect, useState } from "react"
+import { Camera, Upload } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { PrescriptionUploadModal } from "../../components/upload-prescription/prescription-upload-modal"
+import { PrescriptionList } from "../../components/upload-prescription/prescription-list"
+import { useAuth } from "@/lib/context/auth-context"
 
 export default function PrescriptionsPage() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  const [refreshTrigger, setRefreshTrigger] = useState(0)
   const [counts, setCounts] = useState({
     uploaded: 0,
     processing: 0,
     completed: 0,
     total: 0,
     pending_review: 0,
-  });
-  const { user } = useAuth();
+  })
+  const { user } = useAuth()
 
   useEffect(() => {
     if (user) {
       // console.log("UploadPrescriptionPage - Login response", user)
     }
-  }, [user]);
+  }, [user])
 
   const handleCameraClick = () => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.capture = "environment";
-    input.multiple = true;
+    const input = document.createElement("input")
+    input.type = "file"
+    input.accept = "image/*"
+    input.capture = "environment"
+    input.multiple = true
     input.onchange = (e) => {
-      const files = Array.from((e.target as HTMLInputElement).files || []);
+      const files = Array.from((e.target as HTMLInputElement).files || [])
       if (files.length > 0) {
-        setSelectedFiles(files);
-        setIsModalOpen(true);
+        setSelectedFiles(files)
+        setIsModalOpen(true)
       }
-    };
-    input.click();
-  };
+    }
+    input.click()
+  }
 
   const handleUploadClick = () => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.multiple = true;
+    const input = document.createElement("input")
+    input.type = "file"
+    input.accept = "image/*"
+    input.multiple = true
     input.onchange = (e) => {
-      const files = Array.from((e.target as HTMLInputElement).files || []);
+      const files = Array.from((e.target as HTMLInputElement).files || [])
       if (files.length > 0) {
-        setSelectedFiles(files);
-        setIsModalOpen(true);
+        setSelectedFiles(files)
+        setIsModalOpen(true)
       }
-    };
-    input.click();
-  };
+    }
+    input.click()
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -63,12 +63,8 @@ export default function PrescriptionsPage() {
         {/* Page Header */}
         <header className="bg-white border-b border-gray-200 px-4 lg:px-8 py-4 lg:py-4 sticky top-0 z-30 shadow-sm">
           <div>
-            <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">
-              Prescriptions
-            </h1>
-            <p className="text-sm text-gray-500 mt-1">
-              Manage and track prescription uploads
-            </p>
+            <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Prescriptions</h1>
+            <p className="text-sm text-gray-500 mt-1">Manage and track prescription uploads</p>
           </div>
         </header>
 
@@ -82,30 +78,18 @@ export default function PrescriptionsPage() {
                 <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2">Uploaded</div>
               </div> */}
               <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
-                <div className="text-lg lg:text-4xl font-bold text-purple-600">
-                  {counts.total - counts.uploaded}
-                </div>
-                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2 whitespace-nowrap">
-                  Uploaded
-                </div>
+                <div className="text-lg lg:text-4xl font-bold text-purple-600">{counts.total - counts.uploaded}</div>
+                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2 whitespace-nowrap">Uploaded</div>
               </div>
               <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
-                <div className="text-lg lg:text-4xl font-bold text-orange-500">
-                  {counts.processing}
-                </div>
-                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2">
-                  Processing
-                </div>
+                <div className="text-lg lg:text-4xl font-bold text-orange-500">{counts.processing}</div>
+                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2">Processing</div>
               </div>
               <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
-                <div className="text-lg lg:text-4xl font-bold text-green-600">
-                  {counts.completed}
-                </div>
-                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2">
-                  Completed
-                </div>
+                <div className="text-lg lg:text-4xl font-bold text-green-600">{counts.completed}</div>
+                <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2">Completed</div>
               </div>
-
+              
               {/* <div className="bg-white border border-gray-200 rounded-lg p-2 lg:p-6 text-center shadow-sm">
                 <div className="text-lg lg:text-4xl font-bold text-blue-600">{counts.pending_review}</div>
                 <div className="text-[10px] lg:text-sm text-gray-600 mt-1 lg:mt-2 whitespace-nowrap">Pending</div>
@@ -121,9 +105,7 @@ export default function PrescriptionsPage() {
                   <Camera className="w-5 h-5 lg:w-8 lg:h-8 text-[#103a6d]" />
                 </div>
               </div>
-              <h3 className="text-base lg:text-lg font-semibold text-gray-900 mb-2 lg:mb-4">
-                Capture Prescription
-              </h3>
+              <h3 className="text-base lg:text-lg font-semibold text-gray-900 mb-2 lg:mb-4">Capture Prescription</h3>
               <div className="flex items-center justify-center gap-2 lg:gap-4">
                 <Button
                   onClick={handleCameraClick}
@@ -155,12 +137,12 @@ export default function PrescriptionsPage() {
       <PrescriptionUploadModal
         isOpen={isModalOpen}
         onClose={() => {
-          setIsModalOpen(false);
-          setSelectedFiles([]);
+          setIsModalOpen(false)
+          setSelectedFiles([])
         }}
         onUploadSuccess={() => {
           // Trigger a refresh of the prescription list
-          setRefreshTrigger((prev) => prev + 1);
+          setRefreshTrigger((prev) => prev + 1)
         }}
         selectedFiles={selectedFiles}
       />
@@ -174,5 +156,5 @@ export default function PrescriptionsPage() {
         <Camera className="w-6 h-6" />
       </button>
     </div>
-  );
+  )
 }

@@ -273,13 +273,7 @@ export interface CallHistoryMetaData {
   selected_actions?: string[]; // Array of task action IDs that were selected for this call
   appointment_data?: AppointmentData;
 
-  [key: string]:
-    | string
-    | number
-    | boolean
-    | string[]
-    | undefined
-    | AppointmentData; // Allow additional metadata fields including arrays
+  [key: string]: string | number | boolean | string[] | undefined | AppointmentData; // Allow additional metadata fields including arrays
 }
 
 export interface CallDerivedAnalytics {
@@ -389,8 +383,6 @@ export interface CreateVisitActionRequest {
   patient_id: string;
   title: string;
   task_type: string;
-  follow_up_date?: string;
-  status?: string;
 }
 
 export interface CreateVisitActionResponse {

@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import { useMemo } from "react";
 import { PatientProfileV2 } from "./patient-profilev2";
@@ -15,69 +15,80 @@ interface PatientProfileV2WrapperProps {
  * Format: age_gender_number (e.g., "62_female_9876543211")
  * Returns empty strings if UHID doesn't match expected format
  */
-function parseUHID(uhid: string): { age: string; gender: string; phone: string } {
-  const parts = uhid.split('_');
+function parseUHID(uhid: string): {
+  age: string;
+  gender: string;
+  phone: string;
+} {
+  const parts = uhid.split("_");
 
   if (parts.length === 3) {
     const [age, gender, phone] = parts;
     return {
-      age: age || '',
-      gender: gender ? gender.charAt(0).toUpperCase() + gender.slice(1).toLowerCase() : '',
-      phone: phone || ''
+      age: age || "",
+      gender: gender
+        ? gender.charAt(0).toUpperCase() + gender.slice(1).toLowerCase()
+        : "",
+      phone: phone || "",
     };
   }
 
   // Return empty if UHID doesn't match expected format
   return {
-    age: '',
-    gender: '',
-    phone: ''
+    age: "",
+    gender: "",
+    phone: "",
   };
 }
 
 function formatStringValue(value?: string | number | null): string {
-  if (value === undefined || value === null) return '';
+  if (value === undefined || value === null) return "";
   return String(value).trim();
 }
 
 function formatGenderValue(gender?: string | null): string {
   const formatted = formatStringValue(gender);
-  if (!formatted) return '';
+  if (!formatted) return "";
 
   const normalized = formatted.toLowerCase();
-  if (normalized === 'm' || normalized === 'male') return 'Male';
-  if (normalized === 'f' || normalized === 'female') return 'Female';
-  if (normalized === 'o' || normalized === 'other') return 'Other';
+  if (normalized === "m" || normalized === "male") return "Male";
+  if (normalized === "f" || normalized === "female") return "Female";
+  if (normalized === "o" || normalized === "other") return "Other";
 
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
-export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperProps) {
-  const { patient, loading, error, refetch } = usePatientProfile(patientId);
+export function PatientProfileV2Wrapper({
+  patientId,
+}: PatientProfileV2WrapperProps) {
+  const { patient, loading, error, refetch, updatePatient } =
+    usePatientProfile(patientId);
   const { user } = useAuth();
 
   const parsedUHIDData = useMemo(() => {
     if (!patient?.uhid) {
-      return { age: '', gender: '', phone: '' };
+      return { age: "", gender: "", phone: "" };
     }
     return parseUHID(patient.uhid);
   }, [patient?.uhid]);
 
   const verificationPatientData = useMemo(() => {
     if (!patient) {
-      return { firstName: '', lastName: '', age: '', gender: '', phone: '' };
+      return { firstName: "", lastName: "", age: "", gender: "", phone: "" };
     }
 
     const phiData = patient.phi || {};
     const phiName = formatStringValue(phiData.name);
-    const [phiFirstName, ...phiRemainingName] = phiName ? phiName.split(/\s+/) : [];
+    const [phiFirstName, ...phiRemainingName] = phiName
+      ? phiName.split(/\s+/)
+      : [];
 
     return {
-      firstName: phiFirstName || '',
-      lastName: phiRemainingName.join(' '),
+      firstName: phiFirstName || "",
+      lastName: phiRemainingName.join(" "),
       age: formatStringValue(phiData.age) || parsedUHIDData.age,
       gender: formatGenderValue(phiData.gender) || parsedUHIDData.gender,
-      phone: formatStringValue(phiData.phone) || parsedUHIDData.phone
+      phone: formatStringValue(phiData.phone) || parsedUHIDData.phone,
     };
   }, [patient, parsedUHIDData]);
 
@@ -99,8 +110,12 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
       <div className="h-screen flex items-center justify-center bg-gray-100">
         <div className="text-center max-w-md mx-auto p-6">
           <div className="bg-red-50 border border-red-200 rounded-lg p-6">
-            <h3 className="text-lg text-red-800 font-semibold mb-2">Error Loading Patient Profile</h3>
-            <p className="text-base text-red-600">{error || "Patient not found"}</p>
+            <h3 className="text-lg text-red-800 font-semibold mb-2">
+              Error Loading Patient Profile
+            </h3>
+            <p className="text-base text-red-600">
+              {error || "Patient not found"}
+            </p>
           </div>
         </div>
       </div>
@@ -114,26 +129,27 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
 
     // Get all prescription images from visits
     const allPrescriptionImages: string[] = [];
-    patient.visits?.forEach(visit => {
+    patient.visits?.forEach((visit) => {
       // console.log('[PatientProfileV2Wrapper] Processing visit:', {
       //   visit_id: visit.visit_id,
       //   prescription_ids: visit.prescription_ids,
       //   prescription_images_count: visit.prescription_images?.length
       // });
 
-      visit.prescription_images?.forEach(prescription => {
+      visit.prescription_images?.forEach((prescription) => {
         // console.log('[PatientProfileV2Wrapper] Prescription images:', {
         //   prescription_id: prescription.prescription_id,
         //   image_urls: prescription.image_urls
         // });
-        prescription.image_urls.forEach(url => {
+        prescription.image_urls.forEach((url) => {
           allPrescriptionImages.push(url);
         });
       });
     });
 
     // Get the first prescription ID from the fetched prescription images
-    const firstPrescriptionId = patient.visits?.[0]?.prescription_images?.[0]?.prescription_id || null;
+    const firstPrescriptionId =
+      patient.visits?.[0]?.prescription_images?.[0]?.prescription_id || null;
 
     // console.log('[PatientProfileV2Wrapper] Showing verification screen', {
     //   patientId,
@@ -147,12 +163,16 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
 
     const handleVerification = async () => {
       // console.log('[PatientProfileV2Wrapper] Verification completed, refetching patient data');
-      // After successful verification, refetch the patient data
-      await refetch();
+
+      // Optimistically update patient to verified to show profile immediately
+      updatePatient({ is_verified: true });
+
+      // After successful verification, refetch the patient data in background
+      await refetch(true);
     };
 
     // Get user ID
-    const userId = typeof user?.user === 'string' ? user.user : user?.user?.id;
+    const userId = typeof user?.user === "string" ? user.user : user?.user?.id;
 
     // Get workflow_code from patient's workflow_code field
     const workflowCode = patient.workflow_code || undefined;

@@ -727,10 +727,10 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
               'ip-admission': 1,
               'radiology': 2,
               'lab-test': 3,
-              'medication': 4,
-              'follow-up': 5,
-              'referral': 6,
-              'other': 7,
+              'follow-up': 4,
+              'referral': 5,
+              'other': 6,
+              'medication': 7,
             };
 
             const groupedTasks = Array.from(

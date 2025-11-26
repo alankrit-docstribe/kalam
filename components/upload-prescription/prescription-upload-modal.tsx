@@ -36,6 +36,7 @@ import type { WorkflowFormField } from "@/lib/types/auth.types";
 import { cn } from "@/lib/utils";
 import cfg from "@/lib/services/prescriptionconfig.json" assert { type: "json" };
 import { toast } from "sonner";
+import Image from "next/image";
 
 const FIELD_ACRONYMS = new Set([
   "ID",
@@ -592,11 +593,11 @@ export function PrescriptionUploadModal({
                           className="relative flex h-24 items-center justify-center overflow-hidden rounded-lg border-2 border-[#103a6d]/15 bg-white shadow-sm transition hover:border-[#103a6d]/40"
                         >
                           {isImage ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
+                            <Image
                               src={url}
                               alt={`Preview ${index + 1}`}
-                              className="w-full h-full object-cover"
+                              fill
+                              className="object-cover"
                             />
                           ) : (
                             <div className="flex items-center justify-center w-full h-full text-gray-600 px-2">

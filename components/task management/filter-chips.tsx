@@ -23,15 +23,11 @@ export default function FilterChips({
   onSelect,
   ariaLabel,
   className,
-  showNewLabel,
-  newCount,
 }: {
   chips: Chip[]
   onSelect?: (value: string) => void
   ariaLabel?: string
   className?: string
-  showNewLabel?: boolean
-  newCount?: number
 }) {
   const [active, setActive] = React.useState<string>(chips[0]?.value)
   const handleSelect = (v: string) => {

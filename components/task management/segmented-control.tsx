@@ -3,8 +3,6 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-type Item = { label: string; value: string; icon?: React.ReactNode }
-
 export default function SegmentedControl({
   items,
   defaultValue,

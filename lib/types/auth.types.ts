@@ -117,6 +117,7 @@ export interface WorkflowFormField {
   field_type: string;
   field_key: string;
   field_options: string[];
+  required?: boolean;
 }
 
 export interface WorkflowFormConfig {

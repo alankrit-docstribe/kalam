@@ -479,7 +479,7 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
 
           {/* About Patient */}
           <div>
-            <h3 className="text-sm mb-3 font-bold">About Patient</h3>
+            <h3 className="text-sm mb-3 font-bold">Clinical Summary</h3>
             <p className="text-sm leading-relaxed">
               {aboutPatient}
             </p>
@@ -567,15 +567,16 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
                 />
               </div>
 
-              <div className="space-y-2">
+                <div className="space-y-2">
                 <Label htmlFor="doctorName">Doctor Name</Label>
                 <Input
                   id="doctorName"
-                  value={tempDoctorName}
+                  value={toTitleCase(tempDoctorName)}
                   onChange={(e) => setTempDoctorName(e.target.value)}
+                  title={toTitleCase(tempDoctorName)}
                   className="border border-[#13538a]/30 focus:ring-2 focus:ring-[#13538a] focus:border-[#13538a]"
                 />
-              </div>
+                </div>
 
               <div className="space-y-2">
                 <Label htmlFor="department">Department</Label>

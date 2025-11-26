@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useAuth } from "@/lib/context/auth-context";
 import { uploadPrescription } from "@/lib/services/prescription.service";
 import type { WorkflowFormField } from "@/lib/types/auth.types";
@@ -131,10 +132,11 @@ export function PrescriptionUploadModal({
   const schemaSignature = useMemo(
     () =>
       JSON.stringify(
-        formSchema.map(({ field_key, field_type, field_options }) => ({
+        formSchema.map(({ field_key, field_type, field_options, required }) => ({
           field_key,
           field_type,
           field_options: field_options ?? [],
+          required,
         }))
       ),
     [formSchema]
@@ -142,7 +144,10 @@ export function PrescriptionUploadModal({
   const initialFormValues = useMemo(() => {
     const initial: Record<string, string> = {};
     formSchema.forEach((field) => {
-      if (field.field_type === "select" && field.field_options?.length) {
+      if (
+        (field.field_type === "select" || field.field_type === "radio") &&
+        field.field_options?.length
+      ) {
         initial[field.field_key] = field.field_options[0] ?? "";
       } else {
         initial[field.field_key] = "";
@@ -174,14 +179,19 @@ export function PrescriptionUploadModal({
       setUploadStatus({ type: null, message: "" });
       setFieldErrors({});
       setFormValues(initialFormValues);
-      // Set default workflow code if available
-      if (uploadWorkflows.length > 0) {
-        setSelectedWorkflowCode(uploadWorkflows[0].workflow_code || "");
-      }
     } else {
       setAttachedFiles([]);
     }
-  }, [isOpen, initialFormValues, uploadWorkflows]);
+  }, [isOpen, initialFormValues]);
+
+  useEffect(() => {
+    if (isOpen && uploadWorkflows.length > 0) {
+      setSelectedWorkflowCode((prev) => {
+        if (prev) return prev;
+        return uploadWorkflows[0].workflow_code || "";
+      });
+    }
+  }, [isOpen, uploadWorkflows]);
 
   const handleDrawerOpenChange = (open: boolean) => {
     if (!open) {
@@ -286,6 +296,10 @@ export function PrescriptionUploadModal({
       const isPhoneField =
         field.field_key.toLowerCase().includes("mobile") ||
         field.field_key.toLowerCase().includes("phone");
+
+      if (field.required && !value) {
+        errors[field.field_key] = `${field.field_name} is required`;
+      }
 
       // Only validate if value is provided
       if (value) {
@@ -445,6 +459,25 @@ export function PrescriptionUploadModal({
           placeholder={`Enter ${field.field_name.toLowerCase()}`}
           className={cn(fieldClassName(!!error), "min-h-[120px] py-3")}
         />
+      );
+    }
+
+    if (field.field_type === "radio") {
+      return (
+        <RadioGroup
+          value={value}
+          onValueChange={(val) => handleFieldChange(field, val)}
+          className="flex flex-row space-x-4 mt-2"
+        >
+          {field.field_options?.map((option) => (
+            <div key={option} className="flex items-center space-x-2">
+              <RadioGroupItem value={option} id={`${inputId}-${option}`} />
+              <Label htmlFor={`${inputId}-${option}`} className="font-normal cursor-pointer">
+                {option}
+              </Label>
+            </div>
+          ))}
+        </RadioGroup>
       );
     }
 
@@ -685,6 +718,7 @@ export function PrescriptionUploadModal({
                         className="text-sm font-semibold tracking-wide text-[#103a6d]"
                       >
                         {smartTitle(field.field_name)}
+                        {field.required && <span className="text-red-500 ml-1">*</span>}
                       </Label>
                       {renderFieldInput(field, value, inputId, error)}
                       {error && (

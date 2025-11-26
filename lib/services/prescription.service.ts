@@ -123,6 +123,101 @@ const storageProvider = (cfg.storageProvider as StorageProvider) || "gcp";
 const uploader = getUploader(storageProvider);
 
 /**
+ * Helper function to format file size
+ */
+const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return '0 Bytes';
+
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+  return `${(bytes / Math.pow(k, i)).toFixed(2)} ${sizes[i]}`;
+};
+
+/**
+ * Compress image files before upload
+ */
+const compressImage = async (file: File): Promise<File> => {
+  return new Promise((resolve, reject) => {
+    try {
+      // Only compress images, not PDFs or other files
+      if (!file.type.startsWith('image/')) {
+        console.log(`[Compression] Skipping non-image file: ${file.name}`);
+        resolve(file);
+        return;
+      }
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Could not get canvas context'));
+        return;
+      }
+
+      const img = new Image();
+
+      img.onload = () => {
+        try {
+          const maxWidth = 1200;
+          const maxHeight = 1200;
+          let { width, height } = img;
+
+          if (width > height) {
+            if (width > maxWidth) {
+              height = (height * maxWidth) / width;
+              width = maxWidth;
+            }
+          } else {
+            if (height > maxHeight) {
+              width = (width * maxHeight) / height;
+              height = maxHeight;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          ctx.drawImage(img, 0, 0, width, height);
+
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                reject(new Error('Failed to create blob'));
+                return;
+              }
+
+              URL.revokeObjectURL(img.src); // Clean up
+
+              // Create a new File object from the blob
+              const compressedFile = new File([blob], file.name, {
+                type: 'image/jpeg',
+                lastModified: Date.now(),
+              });
+
+              resolve(compressedFile);
+            },
+            'image/jpeg',
+            0.8
+          );
+        } catch (error) {
+          URL.revokeObjectURL(img.src); // Clean up
+          reject(new Error('Failed to compress image'));
+        }
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(img.src); // Clean up
+        reject(new Error('Failed to load image'));
+      };
+
+      img.src = URL.createObjectURL(file);
+    } catch (error) {
+      reject(new Error('Failed to process image'));
+    }
+  });
+};
+
+/**
  * Upload prescription files
  * Uses Next.js API route to avoid CORS issues
  */
@@ -207,12 +302,37 @@ export async function uploadPrescription(
       throw new Error("Failed to get upload URLs from server");
     }
 
-    // Step 3: Upload each file to GCS using the signed URLs
-    // console.log(
-    //   `[Prescription Upload] Starting GCS uploads for ${files.length} files`
-    // );
+    // Step 3: Compress images before upload
+    console.log(`[Prescription Upload] Compressing ${filteredFiles.length} files`);
+    const compressedFiles: File[] = [];
+
+    for (let i = 0; i < filteredFiles.length; i++) {
+      const originalFile = filteredFiles[i];
+      const originalSize = originalFile.size;
+
+      console.log(`[Compression] Original file: ${originalFile.name}, Size: ${formatFileSize(originalSize)}`);
+
+      try {
+        const compressedFile = await compressImage(originalFile);
+        const compressedSize = compressedFile.size;
+        const compressionRatio = ((originalSize - compressedSize) / originalSize * 100).toFixed(2);
+
+        console.log(`[Compression] Compressed file: ${compressedFile.name}, Size: ${formatFileSize(compressedSize)}`);
+        console.log(`[Compression] Compression ratio: ${compressionRatio}% reduction`);
+
+        compressedFiles.push(compressedFile);
+      } catch (error) {
+        console.error(`[Compression] Failed to compress ${originalFile.name}, using original:`, error);
+        compressedFiles.push(originalFile);
+      }
+    }
+
+    // Step 4: Upload each file to GCS using the signed URLs
+    console.log(
+      `[Prescription Upload] Starting GCS uploads for ${compressedFiles.length} files`
+    );
     const fileIds: string[] = [];
-    const uploadPromises = filteredFiles.map(async (file, index) => {
+    const uploadPromises = compressedFiles.map(async (file, index) => {
       const uploadUrlData = uploadUrlResponse.data.files[index];
       if (!uploadUrlData) {
         console.error(
@@ -239,10 +359,11 @@ export async function uploadPrescription(
 
       // Upload using selected provider
       try {
+        console.log(`[Upload] Uploading: ${file.name} (${formatFileSize(file.size)}) via ${storageProvider}`);
         await uploader.upload(file, uploadUrlData.upload_url);
-        // console.log(
-        //   `[Upload] Successfully uploaded: ${file.name} via ${storageProvider}`
-        // );
+        console.log(
+          `[Upload] Successfully uploaded: ${file.name} via ${storageProvider}`
+        );
       } catch (e) {
         console.error(
           `[Upload] Failed uploading ${file.name} via ${storageProvider}`,
@@ -254,9 +375,9 @@ export async function uploadPrescription(
 
     // Wait for all uploads to complete
     await Promise.all(uploadPromises);
-    // console.log("[Prescription Upload] All files uploaded successfully");
+    console.log("[Prescription Upload] All files uploaded successfully");
 
-    // Step 4: Confirm upload with backend, sending file_ids and form data
+    // Step 5: Confirm upload with backend, sending file_ids and form data
     const confirmPayload: ConfirmUploadRequest = {
       prescriptions: [
         {
@@ -309,9 +430,9 @@ export async function uploadPrescription(
     }
 
     const confirmData: ConfirmUploadResponse = await confirmRes.json();
-    // console.log("[Prescription Upload] Confirm upload success:", confirmData);
+    console.log("[Prescription Upload] Confirm upload success:", confirmData);
 
-    // Step 5: Return success
+    // Step 6: Return success
     return {
       success: true,
       message:

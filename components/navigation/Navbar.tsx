@@ -46,7 +46,7 @@ export default function Navbar() {
   // Trigger search when debounced query changes
   useEffect(() => {
     if (debouncedQuery.trim().length >= 2) {
-      search({ q: debouncedQuery, page: 1, page_size: 5 });
+      search({ q: debouncedQuery, page: 1, page_size: 7 });
       setShowResults(true);
     } else {
       clearResults();

@@ -29,6 +29,7 @@ const STATUS_OPTIONS = [
   { value: 'callback', label: 'Call back later' },
   { value: 'couldnt-reach', label: "Couldn't reach patient" },
   { value: 'closed', label: 'Closed enquiry' },
+  { value: 'not_interested', label: 'Not interested' },
 ];
 
 const SUB_STATUS_OPTIONS = [
@@ -69,7 +70,8 @@ export function FollowUpModal({ isOpen, onClose, onSubmit }: FollowUpModalProps)
       return;
     }
 
-    if (!followUpDate || !followUpTime) {
+    // Follow-up date and time are not required for 'closed' or 'not_interested' status
+    if (status !== 'closed' && status !== 'not_interested' && (!followUpDate || !followUpTime)) {
       toast.error("Follow-up date and time are required");
       return;
     }
@@ -82,8 +84,8 @@ export function FollowUpModal({ isOpen, onClose, onSubmit }: FollowUpModalProps)
     const data: FollowUpData = {
       status,
       subStatus: status === 'couldnt-reach' ? subStatus : undefined,
-      followUpDate,
-      followUpTime,
+      followUpDate: (status !== 'closed' && status !== 'not_interested') ? followUpDate : undefined,
+      followUpTime: (status !== 'closed' && status !== 'not_interested') ? followUpTime : undefined,
       remarks,
     };
 
@@ -105,7 +107,8 @@ export function FollowUpModal({ isOpen, onClose, onSubmit }: FollowUpModalProps)
   const isSubmitDisabled = () => {
     if (!status) return true;
     if (status === 'couldnt-reach' && !subStatus) return true;
-    if (!followUpDate || !followUpTime) return true;
+    // Follow-up date and time are not required for 'closed' or 'not_interested' status
+    if (status !== 'closed' && status !== 'not_interested' && (!followUpDate || !followUpTime)) return true;
     if (!remarks.trim()) return true;
     return false;
   };
@@ -160,59 +163,61 @@ export function FollowUpModal({ isOpen, onClose, onSubmit }: FollowUpModalProps)
         </div>
       )}
 
-      {/* Follow-up Date & Time */}
-      <div className="space-y-2">
-        <Label className="text-sm font-medium">
-          Follow-up Date & Time <span className="text-red-500">*</span>
-        </Label>
-        <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              className="w-full justify-start text-left font-normal"
-            >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {followUpDate && followUpTime ? (
-                <span>{format(followUpDate, 'MMM dd, yyyy')} at {followUpTime}</span>
-              ) : (
-                <span className="text-muted-foreground">Pick date and time</span>
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <div className="p-3 space-y-3">
-              <Calendar
-                mode="single"
-                selected={followUpDate}
-                onSelect={(date) => setFollowUpDate(date)}
-                disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
-                initialFocus
-              />
-              <div className="border-t pt-3">
-                <Label className="text-sm font-medium mb-2 block">Select Time</Label>
-                <Select value={followUpTime} onValueChange={(time) => {
-                  setFollowUpTime(time);
-                  if (followUpDate) {
-                    setIsCalendarOpen(false);
-                  }
-                }}>
-                  <SelectTrigger className="w-full">
-                    <Clock className="mr-2 h-4 w-4" />
-                    <SelectValue placeholder="Pick time" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[200px]">
-                    {TIME_SLOTS.map((time) => (
-                      <SelectItem key={time} value={time}>
-                        {time}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+      {/* Follow-up Date & Time - Hidden when status is 'closed' or 'not_interested' */}
+      {status !== 'closed' && status !== 'not_interested' && (
+        <div className="space-y-2">
+          <Label className="text-sm font-medium">
+            Follow-up Date & Time <span className="text-red-500">*</span>
+          </Label>
+          <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-left font-normal"
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {followUpDate && followUpTime ? (
+                  <span>{format(followUpDate, 'MMM dd, yyyy')} at {followUpTime}</span>
+                ) : (
+                  <span className="text-muted-foreground">Pick date and time</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <div className="p-3 space-y-3">
+                <Calendar
+                  mode="single"
+                  selected={followUpDate}
+                  onSelect={(date) => setFollowUpDate(date)}
+                  disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                  initialFocus
+                />
+                <div className="border-t pt-3">
+                  <Label className="text-sm font-medium mb-2 block">Select Time</Label>
+                  <Select value={followUpTime} onValueChange={(time) => {
+                    setFollowUpTime(time);
+                    if (followUpDate) {
+                      setIsCalendarOpen(false);
+                    }
+                  }}>
+                    <SelectTrigger className="w-full">
+                      <Clock className="mr-2 h-4 w-4" />
+                      <SelectValue placeholder="Pick time" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-[200px]">
+                      {TIME_SLOTS.map((time) => (
+                        <SelectItem key={time} value={time}>
+                          {time}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      )}
 
       {/* Remarks */}
       <div className="space-y-2">

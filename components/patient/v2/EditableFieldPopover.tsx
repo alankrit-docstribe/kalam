@@ -91,7 +91,7 @@ export function EditableFieldPopover({
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
-          <div className="relative inline-flex items-center sm:group-hover:pr-5 transition-[padding]">
+          <div className="relative inline-flex items-center sm:group-hover:pr-5 transition-[padding] gap-1">
             {children}
             {/* Show pencil always on mobile (<640px), on hover for desktop */}
             <Pencil className={`sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2 w-3 h-3 md:w-3.5 md:h-3.5 text-[#13538a] flex-shrink-0 transition-opacity ${

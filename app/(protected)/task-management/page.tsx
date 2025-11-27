@@ -61,7 +61,11 @@ export default function Page() {
 
     // Custom hooks
     const workflowBuckets = useWorkflowBuckets()
-    const workflowCounts = useWorkflowCounts(departmentType, tab, defaultsInitialized)
+    const workflowCounts = useWorkflowCounts(departmentType, tab, defaultsInitialized, {
+        workflows: user?.workflows,
+        activeTaskCategory,
+        obstetricsFilters
+    })
     const { patients, loading, error, totalCount, totalPages } = usePatientData({
         departmentType,
         tab,

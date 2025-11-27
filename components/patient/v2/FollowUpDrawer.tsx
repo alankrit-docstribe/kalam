@@ -144,8 +144,13 @@ export function FollowUpDrawer({
 
   const subReasons = getSubReasons(callReason);
 
-  // Check if follow-up date is required based on call sub reason
+  // Check if follow-up date is required based on call reason or call sub reason
   const isFollowUpDateRequired = () => {
+    // Don't require follow-up date if call reason is 'not_interested'
+    if (callReason === "not_interested") {
+      return false;
+    }
+
     const noFollowUpSubReasons = [
       "invalid_number",
       "wrong_number",

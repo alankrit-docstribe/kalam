@@ -1,14 +1,25 @@
 import { useState, useEffect } from "react"
 import { apiClient } from "@/lib/utils/api-client"
-import type { WorkflowCounts } from "@/lib/types/task-management"
+import type { Workflow, WorkflowCounts, ObstetricsFilters } from "@/lib/types/task-management"
 import { mapWorkflowKeyToParam } from "@/lib/utils/task-management/apiHelpers"
+import { DEFAULT_OBSTETRICS_FILTERS, WORKFLOW_CODE_MAP } from "@/lib/constants/task-management"
 
 export function useWorkflowCounts(
     departmentType: string,
     tab: "patient" | "task",
-    defaultsInitialized: boolean
+    defaultsInitialized: boolean,
+    options?: {
+        workflows?: Workflow[]
+        activeTaskCategory?: string
+        obstetricsFilters?: ObstetricsFilters
+    }
 ) {
     const [workflowCounts, setWorkflowCounts] = useState<WorkflowCounts | null>(null)
+    const {
+        workflows,
+        activeTaskCategory,
+        obstetricsFilters = DEFAULT_OBSTETRICS_FILTERS
+    } = options || {}
 
     useEffect(() => {
         let aborted = false
@@ -35,7 +46,44 @@ export function useWorkflowCounts(
                 } else if (workflowKey === "opd" && tab === "task") {
                     viewModeParam = "task"
                 }
-                const url = `/api/patients/counts?workflow=${workflowParam}&view_mode=${viewModeParam}`
+                let url = `/api/patients/counts?workflow=${workflowParam}&view_mode=${viewModeParam}`
+
+                let actionTypeParam = ""
+                const shouldIncludeActionType =
+                    (workflowKey === "opd" && tab === "task") ||
+                    (workflowKey === "ipd" && tab === "task") ||
+                    workflowKey === "cancer" ||
+                    workflowKey === "gynae"
+
+                if (shouldIncludeActionType && activeTaskCategory && workflows) {
+                    const codes = WORKFLOW_CODE_MAP[workflowKey] || []
+                    const workflow = workflows.find(w =>
+                        codes.some(code => w.workflow_code?.toLowerCase() === code.toLowerCase())
+                    )
+                    const taskType = workflow?.task_types?.find(tt => tt.id === activeTaskCategory)
+                    if (taskType?.code) {
+                        actionTypeParam = taskType.code
+                    }
+                }
+
+                if (actionTypeParam) {
+                    url += `&action_type=${encodeURIComponent(actionTypeParam)}`
+                }
+
+                const isGynaeObstetrics = workflowKey === "gynae" && actionTypeParam?.toLowerCase() === "obstetrics"
+
+                if (isGynaeObstetrics) {
+                    const trimmedTrimester = obstetricsFilters?.trimester || DEFAULT_OBSTETRICS_FILTERS.trimester
+                    const eddPref = obstetricsFilters?.eddPresent || DEFAULT_OBSTETRICS_FILTERS.eddPresent
+
+                    if (trimmedTrimester && trimmedTrimester !== "all") {
+                        url += `&trimester=${encodeURIComponent(trimmedTrimester)}`
+                    }
+
+                    if (eddPref && eddPref !== "all") {
+                        url += `&edd_present=${encodeURIComponent(eddPref)}`
+                    }
+                }
 
                 const response = await apiClient.get<{ success: boolean; data: WorkflowCounts }>(url, {
                     headers: { accept: "application/json" },
@@ -55,7 +103,15 @@ export function useWorkflowCounts(
 
         fetchWorkflowCounts()
         return () => { aborted = true }
-    }, [departmentType, tab, defaultsInitialized])
+    }, [
+        departmentType,
+        tab,
+        defaultsInitialized,
+        activeTaskCategory,
+        workflows,
+        obstetricsFilters?.trimester,
+        obstetricsFilters?.eddPresent
+    ])
 
     return workflowCounts
 }

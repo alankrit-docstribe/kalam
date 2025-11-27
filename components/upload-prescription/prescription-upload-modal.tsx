@@ -145,7 +145,7 @@ export function PrescriptionUploadModal({
     const initial: Record<string, string> = {};
     formSchema.forEach((field) => {
       if (
-        (field.field_type === "select" || field.field_type === "radio") &&
+        field.field_type === "select" &&
         field.field_options?.length
       ) {
         initial[field.field_key] = field.field_options[0] ?? "";
@@ -467,15 +467,26 @@ export function PrescriptionUploadModal({
         <RadioGroup
           value={value}
           onValueChange={(val) => handleFieldChange(field, val)}
-          className="flex flex-row space-x-4 mt-2"
+          className="flex flex-row gap-3 mt-2"
         >
           {field.field_options?.map((option) => (
-            <div key={option} className="flex items-center space-x-2">
-              <RadioGroupItem value={option} id={`${inputId}-${option}`} />
-              <Label htmlFor={`${inputId}-${option}`} className="font-normal cursor-pointer">
-                {option}
-              </Label>
-            </div>
+            <label
+              key={option}
+              htmlFor={`${inputId}-${option}`}
+              className={cn(
+                "flex-1 px-4 py-3 text-center text-sm font-medium border-2 rounded-lg cursor-pointer transition-all",
+                value === option
+                  ? "border-[#103a6d] bg-[#103a6d]/5 text-[#103a6d]"
+                  : "border-gray-300 bg-white text-gray-700 hover:border-gray-400"
+              )}
+            >
+              <RadioGroupItem
+                value={option}
+                id={`${inputId}-${option}`}
+                className="sr-only"
+              />
+              {option}
+            </label>
           ))}
         </RadioGroup>
       );

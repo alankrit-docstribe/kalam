@@ -3,8 +3,16 @@
 import { Fragment, ReactNode, ChangeEvent, useState } from "react";
 import { DashboardHeader } from "@/components/analytics/DashboardHeader";
 import { CallingPerformance } from "@/components/analytics/CallingPerformance";
+import { CallPerformanceTab } from "@/components/analytics/CallPerformanceTab";
 import { useAnalytics } from "@/lib/hooks/useAnalytics";
 import { useCallingPerformance } from "@/lib/hooks/useCallingPerformance";
+import { PrescriptionUploadsTab } from "@/components/analytics/PrescriptionUploadsTab";
+
+interface LabelCountPercentage {
+  label: string;
+  count: number;
+  percentage: number;
+}
 
 type SectionCardProps = {
   title: string;
@@ -48,6 +56,7 @@ const SimpleMetric = ({
   label: string;
   value: string | number;
   hint?: string;
+  accent?: string;
 }) => (
   <div
     className={`rounded-xl border p-3 shadow-sm bg-gradient-to-br ${accent}`}
@@ -266,7 +275,7 @@ export default function AnalyticsPage() {
   const [fromDate, setFromDate] = useState(getFormattedDate(7));
   const [toDate, setToDate] = useState(getFormattedDate(0));
   const [activeTab, setActiveTab] = useState<"overview" | "performance">(
-    "overview"
+    "performance"
   );
   const [detailTab, setDetailTab] = useState<"paediatric" | "gynae">(
     "paediatric"
@@ -718,13 +727,15 @@ export default function AnalyticsPage() {
   };
 
   const handlePedRowToggle = (row: TableRow) => {
-    if (!row.id) return;
-    setPedDrilldownRow((prev) => (prev === row.id ? null : row.id));
+    const id = row.id;
+    if (!id) return;
+    setPedDrilldownRow((prev) => (prev === id ? null : id));
   };
 
   const handleGynRowToggle = (row: TableRow) => {
-    if (!row.id) return;
-    setGynDrilldownRow((prev) => (prev === row.id ? null : row.id));
+    const id = row.id;
+    if (!id) return;
+    setGynDrilldownRow((prev) => (prev === id ? null : id));
   };
 
   const pediatricOpUtilRows: TableRow[] = [
@@ -845,7 +856,7 @@ export default function AnalyticsPage() {
       <main className="max-w-[1600px] mx-auto px-3 md:px-8 py-4 space-y-5 pb-16 md:pb-6">
         {activeTab === "overview" && (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2">
               {summaryItems.map((item) => (
                 <SimpleMetric
                   key={item.label}
@@ -856,6 +867,8 @@ export default function AnalyticsPage() {
                 />
               ))}
             </div>
+
+            <PrescriptionUploadsTab startDate={fromDate} endDate={toDate} />
 
             <div className="rounded-xl border border-slate-200 bg-white p-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">
@@ -1118,8 +1131,14 @@ export default function AnalyticsPage() {
             )}
 
             {performanceData && !performanceLoading && !performanceError && (
-              <CallingPerformance data={performanceData.data} />
+              <CallingPerformance 
+                data={performanceData.data} 
+              />
             )}
+
+            <div className="mt-6">
+              <CallPerformanceTab startDate={fromDate} endDate={toDate} />
+            </div>
 
             {!performanceData && !performanceLoading && !performanceError && (
               <div className="flex items-center justify-center py-20">

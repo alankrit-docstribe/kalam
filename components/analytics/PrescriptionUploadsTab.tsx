@@ -28,6 +28,14 @@ export function PrescriptionUploadsTab({ startDate, endDate }: PrescriptionUploa
   const [localStartDate, setLocalStartDate] = useState(startDate);
   const [localEndDate, setLocalEndDate] = useState(endDate);
   const [taskTypeFilter, setTaskTypeFilter] = useState<TaskTypeFilter>("all");
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 640);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   // Update local dates when parent dates change
   useEffect(() => {
@@ -80,36 +88,38 @@ export function PrescriptionUploadsTab({ startDate, endDate }: PrescriptionUploa
     return <div className="flex justify-center p-8">Loading...</div>;
   }
 
+  const barSize = isMobile ? 20 : 34;
+
   const getVisibleBars = () => {
     switch (taskTypeFilter) {
       case "obs":
         return (
-          <Bar dataKey="Obstetrics & Gynaecology" fill="#6d28d9" name="Obs & Gynae" barSize={34}>
+          <Bar dataKey="Obstetrics & Gynaecology" fill="#6d28d9" name="Obs & Gynae" barSize={barSize}>
             <LabelList dataKey="Obstetrics & Gynaecology" position="top" />
           </Bar>
         );
       case "peds":
         return (
-          <Bar dataKey="Pediatrics" fill="#059669" name="Pediatrics" barSize={34}>
+          <Bar dataKey="Pediatrics" fill="#059669" name="Pediatrics" barSize={barSize}>
             <LabelList dataKey="Pediatrics" position="top" />
           </Bar>
         );
       case "total":
         return (
-          <Bar dataKey="Grand Total" fill="#d97706" name="Total" barSize={34}>
+          <Bar dataKey="Grand Total" fill="#d97706" name="Total" barSize={barSize}>
             <LabelList dataKey="Grand Total" position="top" />
           </Bar>
         );
       default:
         return (
           <>
-            <Bar dataKey="Obstetrics & Gynaecology" fill="#6d28d9" name="Obs & Gynae" barSize={34}>
+            <Bar dataKey="Obstetrics & Gynaecology" fill="#6d28d9" name="Obs & Gynae" barSize={barSize}>
               <LabelList dataKey="Obstetrics & Gynaecology" position="top" />
             </Bar>
-            <Bar dataKey="Pediatrics" fill="#059669" name="Pediatrics" barSize={34}>
+            <Bar dataKey="Pediatrics" fill="#059669" name="Pediatrics" barSize={barSize}>
               <LabelList dataKey="Pediatrics" position="top" />
             </Bar>
-            <Bar dataKey="Grand Total" fill="#d97706" name="Total" barSize={34}>
+            <Bar dataKey="Grand Total" fill="#d97706" name="Total" barSize={barSize}>
               <LabelList dataKey="Grand Total" position="top" />
             </Bar>
           </>
@@ -120,24 +130,24 @@ export function PrescriptionUploadsTab({ startDate, endDate }: PrescriptionUploa
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <CardTitle>Prescription Upload Trends</CardTitle>
-            <div className="flex flex-col sm:flex-row gap-2">
+        <CardHeader className="p-3 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+            <CardTitle className="text-base sm:text-xl">Prescription Upload Trends</CardTitle>
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
               {/* Date Filter */}
-              <div className="flex gap-2 items-center">
+              <div className="flex gap-2 items-center justify-between sm:justify-start">
                 <input
                   type="date"
                   value={localStartDate}
                   onChange={(e) => setLocalStartDate(e.target.value)}
-                  className="px-2 py-1 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-2 py-1 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-auto"
                 />
                 <span className="text-sm text-slate-500">to</span>
                 <input
                   type="date"
                   value={localEndDate}
                   onChange={(e) => setLocalEndDate(e.target.value)}
-                  className="px-2 py-1 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="px-2 py-1 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-auto"
                 />
               </div>
 
@@ -145,7 +155,7 @@ export function PrescriptionUploadsTab({ startDate, endDate }: PrescriptionUploa
               <select
                 value={taskTypeFilter}
                 onChange={(e) => setTaskTypeFilter(e.target.value as TaskTypeFilter)}
-                className="px-3 py-1 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                className="px-3 py-1 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white w-full sm:w-auto"
               >
                 <option value="all">All Departments</option>
                 <option value="obs">Obs & Gynae Only</option>
@@ -155,34 +165,37 @@ export function PrescriptionUploadsTab({ startDate, endDate }: PrescriptionUploa
             </div>
           </div>
         </CardHeader>
-        <CardContent className="p-0 pb-2">
-          <div className="h-[520px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
+        <CardContent className="p-0 pb-2">  
+          <div className="h-[300px] sm:h-[520px] w-full overflow-x-auto">
+            <div className="h-full min-w-[600px] sm:min-w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
                 data={data}
                 barGap={0}
                 margin={{
                   top: 10,
-                  right: 20,
-                  left: 50,
+                  right: isMobile ? 10 : 20,
+                  left: isMobile ? 0 : 50,
                   bottom: 5,
                 }}
               >
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis
                   dataKey="date"
-                  interval={0}
+                  interval={isMobile ? "preserveStartEnd" : 0}
                   height={30}
+                  tick={{ fontSize: isMobile ? 10 : 12 }}
                 />
                 <YAxis
-                  label={{
+                  label={isMobile ? undefined : {
                     value: 'Upload Count',
                     angle: -90,
                     position: 'center',
                     dx: -30,
                     style: { fontWeight: 'bold', textAnchor: 'middle' }
                   }}
-                  ticks={[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140]}
+                  width={isMobile ? 30 : 60}
+                  tick={{ fontSize: isMobile ? 10 : 12 }}
                   domain={[0, 'dataMax + 10']}
                 />
                 <Tooltip />
@@ -190,6 +203,7 @@ export function PrescriptionUploadsTab({ startDate, endDate }: PrescriptionUploa
                 {getVisibleBars()}
               </BarChart>
             </ResponsiveContainer>
+            </div>
           </div>
         </CardContent>
       </Card>

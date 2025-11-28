@@ -20,9 +20,10 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
   // Helper function to format text to title case and remove underscores (keep plus signs)
   const formatToTitleCase = React.useCallback((text: string | null | undefined): string => {
     if (!text) return "";
-    // Split by underscore, then process each part (which may contain plus signs)
+    // Replace underscores with spaces, then process each part
     return text
-      .split("_")
+      .replace(/_/g, " ")
+      .split(" ")
       .map(part => {
         // For each part, split by plus sign, capitalize each word, then rejoin with +
         return part
@@ -152,120 +153,143 @@ export function DealHeader({ patient, onMobileMenuToggle }: DealHeaderProps) {
   return (
     <div className="border-b bg-white">
       {/* Top Section */}
-      <div className="px-3 md:px-6 py-2 md:-mt-4 flex items-center justify-between">
-        <div className="flex items-center gap-2 md:gap-3 flex-wrap">
-          {/* Mobile Menu Button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden flex-shrink-0"
-            onClick={onMobileMenuToggle}
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
+      <div className="px-3 md:px-6 py-2">
+        <div className="flex flex-col gap-1">
+          {/* Row 1: Name and Status */}
+          <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
+            {/* Identity Group */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* Mobile Menu Button */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="lg:hidden flex-shrink-0"
+                onClick={onMobileMenuToggle}
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
 
-          <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-            <EditableFieldPopover
-              title="Change Patient Name"
-              label="Patient Name"
-              value={patientData.name}
-              fieldType="text"
-              onSave={(value) => handleFieldUpdate("name", value)}
-            >
-              <h1 className="text-base md:text-xl">{patientData.name}</h1>
-            </EditableFieldPopover>
+          
 
-            {/* Doctor and Department Info */}
-            <div className="flex items-center gap-1 text-[11px] text-slate-600 flex-wrap">
-              {patient.last_visit?.doctor_name && (
-                <span className="text-blue-600">
-                  {formatPatientName(patient.last_visit.doctor_name)}
-                </span>
+              <EditableFieldPopover
+                title="Change Patient Name"
+                label="Patient Name"
+                value={patientData.name}
+                fieldType="text"
+                onSave={(value) => handleFieldUpdate("name", value)}
+              >
+                <h1 className="text-base md:text-xl whitespace-nowrap">{patientData.name}</h1>
+              </EditableFieldPopover>
+                  {/* Risk Badge - Mobile Only (before name) */}
+              {riskCategory && (
+                <Badge variant="secondary" className="md:hidden bg-[#ffebee] text-[#d32f2f] hover:bg-[#ffebee] text-xs flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
+                  Risk: {formatToTitleCase(riskCategory)}
+                </Badge>
               )}
+            </div>
+
+            {/* Status Group */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* Care Tags */}
+              {hasCareTags && (
+                <div className="flex items-center gap-1.5 flex-wrap text-xs">
+                  <span className="font-medium text-slate-600">Care Tags:</span>
+                  {careGapFlag && (
+                    <Badge variant="outline" className="text-xs">
+                      Care Gap
+                    </Badge>
+                  )}
+                  {hasChronicDisease && (
+                    <Badge variant="outline" className="text-xs">
+                      Chronic
+                    </Badge>
+                  )}
+                  {hasMultipleChronicDisease && (
+                    <Badge variant="outline" className="text-xs">
+                      Multiple Chronic
+                    </Badge>
+                  )}
+                </div>
+              )}
+
+              {/* Operational Snapshot Badges */}
+              {patient.clinical_summary?.operational_snapshot?.badges?.map((badge, index) => (
+                <Badge
+                  key={index}
+                  variant="outline"
+                  className="text-xs whitespace-nowrap"
+                >
+                  {formatToTitleCase(badge)}
+                </Badge>
+              ))}
+
+              {/* Bullet Separator */}
+              {(hasCareTags || (patient.clinical_summary?.operational_snapshot?.badges && patient.clinical_summary.operational_snapshot.badges.length > 0)) && (riskCategory || ipPotentialFlag) && (
+                <span className="text-slate-300 mx-1 hidden md:inline">•</span>
+              )}
+
+              {/* Risk Level Badge - Desktop Only */}
+              {riskCategory && (
+                <Badge variant="secondary" className="hidden md:flex bg-[#ffebee] text-[#d32f2f] hover:bg-[#ffebee] text-xs items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
+                  Risk: {formatToTitleCase(riskCategory)}
+                </Badge>
+              )}
+
+              {/* IP Potential Flag */}
+              {ipPotentialFlag && (
+                <Badge variant="secondary" className="bg-[#e3f2fd] text-[#1565c0] hover:bg-[#e3f2fd] text-xs flex items-center gap-1">
+                  <BedDouble className="w-3 h-3" />
+                  IP Potential
+                </Badge>
+              )}
+            </div>
+          </div>
+
+          {/* Row 2: Doctor and Department Info */}
+          <div className="flex flex-col md:flex-row md:items-center gap-1 text-[11px] md:text-xs text-slate-600">
+            <div className="flex items-center gap-1 flex-wrap">
+              {patient.last_visit?.doctor_name && (
+                <span className="text-blue-600 font-medium">
+                  {formatPatientName(patient.last_visit.doctor_name)}
+                  
+                </span>
+                
+              )}
+              
               {patient.last_visit?.doctor_name && patient.last_visit?.department && (
-                <span className="mx-0.5">•</span>
+                <span className="mx-0.5 md:inline">•</span>
               )}
               {patient.last_visit?.department && (
                 <span className="text-slate-700">
                   {formatPatientName(patient.last_visit.department)}
                 </span>
               )}
-              {patient.phi.phone && (
-                <>
-                  {(patient.last_visit?.doctor_name || patient.last_visit?.department) && (
-                    <span className="mx-0.5">•</span>
-                  )}
-                  <span className="lg:hidden flex items-center gap-1 text-slate-700">
-                    {patient.phi.phone}
-                    <button
-                      onClick={handleCopyPhone}
-                      className="inline-flex items-center justify-center hover:bg-slate-100 rounded p-0.5 transition-colors"
-                      aria-label="Copy phone number"
-                    >
-                      {copiedPhone ? (
-                        <Check className="h-3 w-3 text-green-600" />
-                      ) : (
-                        <Copy className="h-3 w-3 text-slate-500" />
-                      )}
-                    </button>
-                  </span>
-                </>
-              )}
             </div>
+            {patient.phi.phone && (
+              <>
+                {(patient.last_visit?.doctor_name || patient.last_visit?.department) && (
+                  <span className="mx-0.5 hidden md:inline">•</span>
+                )}
+                <span className="flex items-center gap-1 text-slate-700">
+                  Phone: {patient.phi.phone}
+                  <button
+                    onClick={handleCopyPhone}
+                    className="inline-flex items-center justify-center hover:bg-slate-100 rounded p-0.5 transition-colors"
+                    aria-label="Copy phone number"
+                  >
+                    {copiedPhone ? (
+                      <Check className="h-3 w-3 text-green-600" />
+                    ) : (
+                      <Copy className="h-3 w-3 text-slate-500" />
+                    )}
+                  </button>
+                </span>
+              </>
+            )}
           </div>
-
-          {/* Risk Level Badge - Read Only */}
-          {riskCategory && (
-            <Badge variant="secondary" className="bg-[#ffebee] text-[#d32f2f] hover:bg-[#ffebee] text-xs flex items-center gap-1">
-              <AlertTriangle className="w-3 h-3" />
-              Risk: {riskCategory}
-            </Badge>
-          )}
-
-          {/* IP Potential Flag */}
-          {ipPotentialFlag && (
-            <Badge variant="secondary" className="bg-[#e3f2fd] text-[#1565c0] hover:bg-[#e3f2fd] text-xs flex items-center gap-1">
-              <BedDouble className="w-3 h-3" />
-              IP Potential
-            </Badge>
-          )}
         </div>
-      </div>
-
-      {/* Clinical Flags Row */}
-      <div className="px-3 md:px-6 pb-1.5 flex items-center gap-2 flex-wrap">
-        {/* Care Tags */}
-        {hasCareTags && (
-          <div className="flex items-center gap-1.5 flex-wrap text-xs">
-            <span className="font-medium text-slate-600">Care Tags:</span>
-            {careGapFlag && (
-              <Badge variant="outline" className="text-xs">
-                Care Gap
-              </Badge>
-            )}
-            {hasChronicDisease && (
-              <Badge variant="outline" className="text-xs">
-                Chronic
-              </Badge>
-            )}
-            {hasMultipleChronicDisease && (
-              <Badge variant="outline" className="text-xs">
-                Multiple Chronic
-              </Badge>
-            )}
-          </div>
-        )}
-
-        {/* Operational Snapshot Badges */}
-        {patient.clinical_summary?.operational_snapshot?.badges?.map((badge, index) => (
-          <Badge
-            key={index}
-            variant="outline"
-            className="text-xs whitespace-nowrap"
-          >
-            {badge}
-          </Badge>
-        ))}
       </div>
 
       {/* Care Plan Info - Cancer Workflow Specific */}

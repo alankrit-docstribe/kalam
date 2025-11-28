@@ -416,11 +416,19 @@ export function LeftPanel({ patient, isMobile = false }: LeftPanelProps) {
               </div>
               <div className="flex justify-between">
                 <span>Doctor Name</span>
-                <span className="text-[#3f51b5] font-bold">{doctorName}</span>
+                <span className="text-[#3f51b5] font-bold">{toTitleCase(doctorName)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Department</span>
-                <span>{department}</span>
+                <span
+                  title={toTitleCase(department)}
+                  className="max-w-[180px] truncate"
+                >
+                  {department !== "N/A"
+                    ? toTitleCase(department.split(' ').slice(0, 4).join(' ')) +
+                      (department.split(' ').length > 4 ? '...' : '')
+                    : department}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span>Last Visit</span>

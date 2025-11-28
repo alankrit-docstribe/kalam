@@ -74,7 +74,7 @@ export function PatientDemographics({
     toast.success(`${field} copied`);
     setTimeout(() => setCopiedField(null), 2000);
   };
-
+  
   // Desktop inline editing functions
   const startEditing = (field: string, value: string) => {
     setEditingField(field);

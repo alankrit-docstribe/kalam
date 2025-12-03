@@ -214,6 +214,7 @@ export default function PatientProfile({ patientId }: PatientProfileProps) {
         prescriptionId={firstPrescriptionId || undefined}
         verifiedBy={userId || undefined}
         workflowCode={workflowCode}
+        uploadedBy={patient.uploaded_by}
       />
     );
   }

@@ -19,6 +19,7 @@ interface VerificationScreenProps {
   prescriptionId?: string;
   verifiedBy?: string;
   workflowCode?: string;
+  uploadedBy?: string | null;
 }
 
 export function VerificationScreen({
@@ -28,7 +29,8 @@ export function VerificationScreen({
   patientId,
   prescriptionId,
   verifiedBy,
-  workflowCode
+  workflowCode,
+  uploadedBy
 }: VerificationScreenProps) {
   const router = useRouter();
   const [patientData, setPatientData] = useState(initialPatientData);
@@ -42,6 +44,11 @@ export function VerificationScreen({
   const [isVerifying, setIsVerifying] = useState(false);
   const [noPhoneNumber, setNoPhoneNumber] = useState(false);
   const [showNoPhoneConfirm, setShowNoPhoneConfirm] = useState(false);
+
+  // Image panning state
+  const [imagePosition, setImagePosition] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
 
   // Log component mount and props
   useEffect(() => {
@@ -367,7 +374,12 @@ export function VerificationScreen({
   };
 
   const handleZoomOut = () => {
-    setZoom(prev => Math.max(prev - 0.25, 0.5));
+    const newZoom = Math.max(zoom - 0.25, 0.5);
+    setZoom(newZoom);
+    // Reset position if zooming back to 1 or below
+    if (newZoom <= 1) {
+      setImagePosition({ x: 0, y: 0 });
+    }
   };
 
   const handleRotate = () => {
@@ -380,6 +392,7 @@ export function VerificationScreen({
       setCurrentImageIndex(prev => prev - 1);
       setZoom(1);
       setRotation(0);
+      setImagePosition({ x: 0, y: 0 });
     }
   };
 
@@ -389,6 +402,7 @@ export function VerificationScreen({
       setCurrentImageIndex(prev => prev + 1);
       setZoom(1);
       setRotation(0);
+      setImagePosition({ x: 0, y: 0 });
     }
   };
 
@@ -407,6 +421,32 @@ export function VerificationScreen({
 
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
+
+  // Mouse drag handlers for panning
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (zoom > 1) {
+      setIsDragging(true);
+      setDragStart({ x: e.clientX - imagePosition.x, y: e.clientY - imagePosition.y });
+      e.preventDefault();
+    }
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (isDragging && zoom > 1) {
+      setImagePosition({
+        x: e.clientX - dragStart.x,
+        y: e.clientY - dragStart.y
+      });
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleMouseLeave = () => {
+    setIsDragging(false);
+  };
 
   // Helper function to check if a file is a PDF
   const isPDF = (url: string): boolean => {
@@ -627,7 +667,7 @@ export function VerificationScreen({
               style={{ backgroundColor: '#f8fafc' }}
             >
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-base md:text-lg text-gray-900 truncate">Prescription Image</h3>
                   {prescriptionImages.length > 1 && (
                     <span
@@ -635,6 +675,13 @@ export function VerificationScreen({
                       style={{ backgroundColor: '#13538a' }}
                     >
                       {currentImageIndex + 1} / {prescriptionImages.length}
+                    </span>
+                  )}
+                  {uploadedBy && (
+                    <span className="text-xs md:text-sm text-black flex items-center gap-1">
+                      <span className="opacity-50">•</span>
+                      <span className="font-medium">Uploaded by:</span>
+                      <span>{uploadedBy}</span>
                     </span>
                   )}
                 </div>
@@ -719,11 +766,17 @@ export function VerificationScreen({
                       <img
                         src={prescriptionImages[currentImageIndex]}
                         alt={`Prescription ${currentImageIndex + 1}`}
-                        className="max-w-full max-h-[300px] md:max-h-[400px] object-contain"
+                        className="max-w-full max-h-[300px] md:max-h-[400px] object-contain select-none"
                         style={{
-                          transform: `scale(${zoom}) rotate(${rotation}deg)`,
-                          transition: 'transform 0.2s ease-out'
+                          transform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${zoom}) rotate(${rotation}deg)`,
+                          transition: isDragging ? 'none' : 'transform 0.2s ease-out',
+                          cursor: zoom > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default'
                         }}
+                        onMouseDown={handleMouseDown}
+                        onMouseMove={handleMouseMove}
+                        onMouseUp={handleMouseUp}
+                        onMouseLeave={handleMouseLeave}
+                        draggable={false}
                         // onLoad={() => {
                         //   console.log('[VerificationScreen] Image loaded successfully:', prescriptionImages[currentImageIndex]);
                         // }}

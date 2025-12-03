@@ -170,6 +170,7 @@ export function PatientProfileV2Wrapper({ patientId }: PatientProfileV2WrapperPr
         prescriptionId={firstPrescriptionId || undefined}
         verifiedBy={userId || undefined}
         workflowCode={workflowCode}
+        uploadedBy={patient.uploaded_by}
       />
     );
   }

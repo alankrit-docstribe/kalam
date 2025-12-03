@@ -403,8 +403,8 @@ export function FollowUpDrawer({
                       <input
                         type="checkbox"
                         checked={selectedTaskTypes.has(group.taskType)}
-                        onChange={() => handleTaskTypeSelection(group.taskType)}
-                        className="mt-1 rounded border-slate-300"
+                        readOnly
+                        className="mt-1 rounded border-slate-300 cursor-pointer"
                       />
                       <div className="flex-1">
                         <p className="text-sm font-medium text-slate-900">

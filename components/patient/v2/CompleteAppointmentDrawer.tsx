@@ -407,11 +407,8 @@ export function CompleteAppointmentDrawer({
                             <div className="flex items-start gap-3">
                               <Checkbox
                                 checked={isSelected}
-                                onCheckedChange={() =>
-                                  handleToggleAppointment(appointmentId)
-                                }
                                 id={`complete-${appointment.appointment_id}`}
-                                className="mt-1"
+                                className="mt-1 pointer-events-none"
                               />
                               <label
                                 htmlFor={`complete-${appointment.appointment_id}`}
@@ -485,9 +482,8 @@ export function CompleteAppointmentDrawer({
                             <div className="flex items-start gap-3">
                               <Checkbox
                                 checked={isSelected}
-                                onCheckedChange={() => handleTaskTypeSelection(group.taskType)}
                                 id={`complete-tasktype-${group.taskType}`}
-                                className="mt-1"
+                                className="mt-1 pointer-events-none"
                               />
                               <label
                                 htmlFor={`complete-tasktype-${group.taskType}`}

@@ -273,7 +273,7 @@ export function CallPerformanceTab({
 
         {/* Filters Section */}
         <div className="px-2 py-1 bg-slate-50">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5">
             {/* Start Date Filter */}
             <div className="space-y-0.5">
               <Label htmlFor="start-date" className="text-xs font-medium">

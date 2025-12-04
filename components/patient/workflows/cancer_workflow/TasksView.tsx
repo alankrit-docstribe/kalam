@@ -154,7 +154,8 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [deleteDrawerOpen, setDeleteDrawerOpen] = useState(false);
   const [rescheduleDrawerOpen, setRescheduleDrawerOpen] = useState(false);
   const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
-  const [completeAppointmentDrawerOpen, setCompleteAppointmentDrawerOpen] = useState(false);
+  const [completeAppointmentDrawerOpen, setCompleteAppointmentDrawerOpen] =
+    useState(false);
   const [shareInfoDrawerOpen, setShareInfoDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
   const [addTaskDrawerOpen, setAddTaskDrawerOpen] = useState(false);
@@ -227,7 +228,10 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     return workflow || null;
   }, [patient.workflow_code, user?.workflows]);
 
-  const workflowStatuses = useMemo(() => matchedWorkflow?.statuses || [], [matchedWorkflow]);
+  const workflowStatuses = useMemo(
+    () => matchedWorkflow?.statuses || [],
+    [matchedWorkflow]
+  );
 
   const configuredTaskTypeOptions = useMemo(() => {
     if (!matchedWorkflow?.task_types) return [];
@@ -235,38 +239,37 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     return matchedWorkflow.task_types
       .filter((tt) => tt.is_active)
       .map((tt) => {
-        const value = tt.code || tt.name || ""
+        const value = tt.code || tt.name || "";
         return {
           value,
           label: tt.name || tt.code || "",
-        }
+        };
       })
-      .filter((option) => option.value)
-  }, [matchedWorkflow])
+      .filter((option) => option.value);
+  }, [matchedWorkflow]);
 
   const taskTypeOptions = useMemo(() => {
-    const seen = new Set<string>()
-    const options: { label: string; value: string }[] = []
+    const seen = new Set<string>();
+    const options: { label: string; value: string }[] = [];
 
     configuredTaskTypeOptions.forEach((option) => {
       if (!seen.has(option.value)) {
-        seen.add(option.value)
-        options.push(option)
+        seen.add(option.value);
+        options.push(option);
       }
-    })
+    });
+    (patient.task_actions || [])
+      .map((action) => action.action_type)
+      .filter((type): type is string => Boolean(type))
+      .forEach((type) => {
+        if (!seen.has(type)) {
+          seen.add(type);
+          options.push({ label: type, value: type });
+        }
+      });
 
-      ; (patient.task_actions || [])
-        .map((action) => action.action_type)
-        .filter((type): type is string => Boolean(type))
-        .forEach((type) => {
-          if (!seen.has(type)) {
-            seen.add(type)
-            options.push({ label: type, value: type })
-          }
-        })
-
-    return options
-  }, [patient.task_actions, configuredTaskTypeOptions])
+    return options;
+  }, [patient.task_actions, configuredTaskTypeOptions]);
 
   // Helper function to find schedule for a task
   const findScheduleForTask = (taskTitle: string): Schedule | undefined => {
@@ -558,9 +561,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
       .replace(/[^a-zA-Z0-9\s]/g, " ")
       .split(" ")
       .filter(Boolean)
-      .map(
-        (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-      )
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(" ");
   };
 
@@ -602,7 +603,9 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
       <div className="p-2 md:p-3 space-y-2 pb-20 md:pb-5">
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div>
-            <h3 className="text-sm md:text-base font-semibold text-slate-900">Tasks & Actions</h3>
+            <h3 className="text-sm md:text-base font-semibold text-slate-900">
+              Tasks & Actions
+            </h3>
             <p className="text-xs md:text-sm text-slate-500">
               Capture planned investigations, chemo cycles, or doctor reviews
             </p>
@@ -629,31 +632,34 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
             {(() => {
               // Define category order: Chemotherapy → Radiation → Investigation → Doctor Review
               const categoryOrder: Record<string, number> = {
-                'chemotherapy': 1,
-                'radiation': 2,
-                'investigation': 3,
-                'doctor-review': 4,
+                chemotherapy: 1,
+                radiation: 2,
+                investigation: 3,
+                "doctor-review": 4,
               };
 
               // Collect all tasks across all time-based categories
-              const allTasks = timeBasedCategories.flatMap(category => category.tasks);
+              const allTasks = timeBasedCategories.flatMap(
+                (category) => category.tasks
+              );
 
               // Group tasks by category type
               const groupedByCategory = Array.from(
-                allTasks.reduce((map, task) => {
-                  if (!map.has(task.categoryId)) {
-                    map.set(task.categoryId, {
-                      id: task.categoryId,
-                      name: task.categoryName,
-                      icon: task.icon,
-                      iconBgColor: task.iconBgColor,
-                      borderColor: task.borderColor,
-                      tasks: [],
-                    });
-                  }
-                  map.get(task.categoryId)?.tasks.push(task);
-                  return map;
-                }, new Map<string, ActionTypeGroup>())
+                allTasks
+                  .reduce((map, task) => {
+                    if (!map.has(task.categoryId)) {
+                      map.set(task.categoryId, {
+                        id: task.categoryId,
+                        name: task.categoryName,
+                        icon: task.icon,
+                        iconBgColor: task.iconBgColor,
+                        borderColor: task.borderColor,
+                        tasks: [],
+                      });
+                    }
+                    map.get(task.categoryId)?.tasks.push(task);
+                    return map;
+                  }, new Map<string, ActionTypeGroup>())
                   .values()
               ).sort((a, b) => {
                 const orderA = categoryOrder[a.id] || 999;
@@ -682,8 +688,13 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                             {group.name}
                           </h3>
                           <p className="text-xs text-slate-500">
-                            {group.tasks.length} {group.tasks.length === 1 ? 'test' : 'tests'} |
-                            {' '}{group.tasks.filter(t => editingTaskId !== t.id).length} selected
+                            {group.tasks.length}{" "}
+                            {group.tasks.length === 1 ? "test" : "tests"} |{" "}
+                            {
+                              group.tasks.filter((t) => editingTaskId !== t.id)
+                                .length
+                            }{" "}
+                            selected
                           </p>
                         </div>
                       </div>
@@ -698,7 +709,9 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                         return (
                           <div
                             key={task.id}
-                            className={`px-4 py-3 hover:bg-slate-50 transition-colors cursor-pointer ${!isLastItem ? 'border-b border-slate-100' : ''}`}
+                            className={`px-4 py-3 hover:bg-slate-50 transition-colors cursor-pointer ${
+                              !isLastItem ? "border-b border-slate-100" : ""
+                            }`}
                             onClick={() => {
                               if (editingTaskId !== task.id) {
                                 handleTaskClick(task);
@@ -711,13 +724,9 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                   type="text"
                                   value={editingTaskTitle}
                                   onChange={(e) =>
-                                    setEditingTaskTitle(
-                                      e.target.value
-                                    )
+                                    setEditingTaskTitle(e.target.value)
                                   }
-                                  onClick={(e) =>
-                                    e.stopPropagation()
-                                  }
+                                  onClick={(e) => e.stopPropagation()}
                                   className="w-full text-[11px] md:text-xs text-slate-900 px-2 py-1 border rounded mb-2"
                                   autoFocus
                                 />
@@ -764,10 +773,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                             size="sm"
                                             variant="ghost"
                                             onClick={(e) =>
-                                              handleEditTask(
-                                                e,
-                                                task
-                                              )
+                                              handleEditTask(e, task)
                                             }
                                             className="h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-slate-200 flex-shrink-0"
                                           >
@@ -780,8 +786,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                       </div>
                                     </div>
                                     {task.description &&
-                                      task.description !==
-                                      task.title && (
+                                      task.description !== task.title && (
                                         <div className="text-[11px] text-slate-600 mt-1">
                                           {task.description}
                                         </div>
@@ -797,28 +802,22 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                       </div>
                                     )}
                                     {(() => {
-                                      const schedule =
-                                        findScheduleForTask(
-                                          task.title
-                                        );
+                                      const schedule = findScheduleForTask(
+                                        task.title
+                                      );
                                       if (
                                         schedule?.occurrences &&
-                                        schedule.occurrences
-                                          .length > 0
+                                        schedule.occurrences.length > 0
                                       ) {
                                         const isExpanded =
-                                          expandedSchedules.get(
-                                            task.id
-                                          ) || false;
+                                          expandedSchedules.get(task.id) ||
+                                          false;
                                         const selectedOccurrenceId =
-                                          selectedOccurrences.get(
-                                            task.id
-                                          );
+                                          selectedOccurrences.get(task.id);
                                         const selectedOccurrence =
                                           schedule.occurrences.find(
                                             (occ) =>
-                                              occ.id ===
-                                              selectedOccurrenceId
+                                              occ.id === selectedOccurrenceId
                                           );
 
                                         return (
@@ -827,8 +826,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                             <div className="mb-2">
                                               <div className="flex items-center justify-between mb-1.5">
                                                 <span className="text-[10px] font-semibold text-slate-700 uppercase tracking-wide">
-                                                  Schedule
-                                                  Sessions
+                                                  Schedule Sessions
                                                 </span>
                                                 <div className="flex items-center gap-1.5">
                                                   <span className="text-[10px] font-medium text-slate-600">
@@ -842,12 +840,13 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                     <div
                                                       className="h-full bg-gradient-to-r from-blue-500 to-cyan-500 transition-all duration-300"
                                                       style={{
-                                                        width: `${((schedule.completed_sessions ||
-                                                          0) /
-                                                          (schedule.total_sessions ||
-                                                            1)) *
+                                                        width: `${
+                                                          ((schedule.completed_sessions ||
+                                                            0) /
+                                                            (schedule.total_sessions ||
+                                                              1)) *
                                                           100
-                                                          }%`,
+                                                        }%`,
                                                       }}
                                                     />
                                                   </div>
@@ -858,16 +857,13 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                             {/* Collapsible Sessions */}
                                             <div className="rounded-lg border border-slate-200 bg-gradient-to-br from-white to-slate-50 overflow-hidden shadow-sm">
                                               <button
-                                                onClick={(
-                                                  e
-                                                ) => {
+                                                onClick={(e) => {
                                                   e.stopPropagation();
                                                   setExpandedSchedules(
                                                     (prev) => {
-                                                      const next =
-                                                        new Map(
-                                                          prev
-                                                        );
+                                                      const next = new Map(
+                                                        prev
+                                                      );
                                                       next.set(
                                                         task.id,
                                                         !isExpanded
@@ -895,8 +891,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                         ).toLocaleDateString(
                                                           "en-US",
                                                           {
-                                                            month:
-                                                              "short",
+                                                            month: "short",
                                                             day: "numeric",
                                                             year: "numeric",
                                                           }
@@ -911,18 +906,18 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                 </div>
                                                 <div className="flex items-center gap-2">
                                                   <Badge
-                                                    className={`text-[9px] px-1.5 py-0 h-4 ${!selectedOccurrence
-                                                      ? "bg-slate-100 text-slate-600"
-                                                      : ""
-                                                      }`}
+                                                    className={`text-[9px] px-1.5 py-0 h-4 ${
+                                                      !selectedOccurrence
+                                                        ? "bg-slate-100 text-slate-600"
+                                                        : ""
+                                                    }`}
                                                   >
-                                                    {schedule
-                                                      .occurrences
-                                                      .length}{" "}
-                                                    {schedule
-                                                      .occurrences
-                                                      .length ===
-                                                      1
+                                                    {
+                                                      schedule.occurrences
+                                                        .length
+                                                    }{" "}
+                                                    {schedule.occurrences
+                                                      .length === 1
                                                       ? "session"
                                                       : "sessions"}
                                                   </Badge>
@@ -939,72 +934,57 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                 <div className="border-t border-slate-200 bg-white/50">
                                                   <div className="max-h-48 overflow-y-auto">
                                                     {schedule.occurrences.map(
-                                                      (
-                                                        occurrence,
-                                                        index
-                                                      ) => {
+                                                      (occurrence, index) => {
                                                         const isSelected =
                                                           occurrence.id ===
                                                           selectedOccurrenceId;
                                                         const status =
                                                           occurrence.status.toLowerCase();
 
-                                                        const statusConfig =
-                                                          {
-                                                            scheduled:
-                                                            {
-                                                              icon: Circle,
-                                                              color:
-                                                                "text-cyan-600",
-                                                              bg: "bg-cyan-50",
-                                                              border:
-                                                                "border-cyan-200",
-                                                            },
-                                                            completed:
-                                                            {
-                                                              icon: CheckCircle2,
-                                                              color:
-                                                                "text-blue-600",
-                                                              bg: "bg-blue-50",
-                                                              border:
-                                                                "border-blue-200",
-                                                            },
-                                                            cancelled:
-                                                            {
-                                                              icon: XCircle,
-                                                              color:
-                                                                "text-red-600",
-                                                              bg: "bg-red-50",
-                                                              border:
-                                                                "border-red-200",
-                                                            },
-                                                          }[
-                                                          status
-                                                          ] || {
+                                                        const statusConfig = {
+                                                          scheduled: {
                                                             icon: Circle,
                                                             color:
-                                                              "text-slate-600",
-                                                            bg: "bg-slate-50",
+                                                              "text-cyan-600",
+                                                            bg: "bg-cyan-50",
                                                             border:
-                                                              "border-slate-200",
-                                                          };
+                                                              "border-cyan-200",
+                                                          },
+                                                          completed: {
+                                                            icon: CheckCircle2,
+                                                            color:
+                                                              "text-blue-600",
+                                                            bg: "bg-blue-50",
+                                                            border:
+                                                              "border-blue-200",
+                                                          },
+                                                          cancelled: {
+                                                            icon: XCircle,
+                                                            color:
+                                                              "text-red-600",
+                                                            bg: "bg-red-50",
+                                                            border:
+                                                              "border-red-200",
+                                                          },
+                                                        }[status] || {
+                                                          icon: Circle,
+                                                          color:
+                                                            "text-slate-600",
+                                                          bg: "bg-slate-50",
+                                                          border:
+                                                            "border-slate-200",
+                                                        };
 
                                                         const StatusIcon =
                                                           statusConfig.icon;
 
                                                         return (
                                                           <button
-                                                            key={
-                                                              occurrence.id
-                                                            }
-                                                            onClick={(
-                                                              e
-                                                            ) => {
+                                                            key={occurrence.id}
+                                                            onClick={(e) => {
                                                               e.stopPropagation();
                                                               setSelectedOccurrences(
-                                                                (
-                                                                  prev
-                                                                ) => {
+                                                                (prev) => {
                                                                   const next =
                                                                     new Map(
                                                                       prev
@@ -1025,17 +1005,19 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                                                 }
                                                               );
                                                             }}
-                                                            className={`w-full px-3 py-2.5 flex items-start gap-2.5 hover:bg-slate-50 transition-all ${index !==
+                                                            className={`w-full px-3 py-2.5 flex items-start gap-2.5 hover:bg-slate-50 transition-all ${
+                                                              index !==
                                                               schedule
                                                                 .occurrences
                                                                 .length -
-                                                              1
-                                                              ? "border-b border-slate-100"
-                                                              : ""
-                                                              } ${isSelected
+                                                                1
+                                                                ? "border-b border-slate-100"
+                                                                : ""
+                                                            } ${
+                                                              isSelected
                                                                 ? "bg-blue-50/50 border-l-2 border-l-blue-500"
                                                                 : ""
-                                                              }`}
+                                                            }`}
                                                           >
                                                             <div
                                                               className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center ${statusConfig.bg} ${statusConfig.border} border`}
@@ -1099,29 +1081,23 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                     })()}
                                   </div>
                                   <div className="flex items-center gap-2">
-                                    {getStatusBadge(
-                                      task.workflow_status
-                                    )}
+                                    {getStatusBadge(task.workflow_status)}
                                   </div>
                                 </div>
                                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1.5 border-t border-slate-100 mt-auto">
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     <span
-                                      className={`text-[11px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${task.urgency.toLowerCase() ===
-                                        "high"
-                                        ? "bg-red-50 text-red-700"
-                                        : task.urgency.toLowerCase() ===
-                                          "medium"
+                                      className={`text-[11px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${
+                                        task.urgency.toLowerCase() === "high"
+                                          ? "bg-red-50 text-red-700"
+                                          : task.urgency.toLowerCase() ===
+                                            "medium"
                                           ? "bg-orange-50 text-orange-700"
                                           : "bg-slate-100 text-slate-700"
-                                        }`}
+                                      }`}
                                     >
-                                      {task.urgency
-                                        .charAt(0)
-                                        .toUpperCase() +
-                                        task.urgency.slice(
-                                          1
-                                        )}{" "}
+                                      {task.urgency.charAt(0).toUpperCase() +
+                                        task.urgency.slice(1)}{" "}
                                       Priority
                                     </span>
                                     <Button
@@ -1137,9 +1113,9 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                        onClick={(e) => {
-                                          void handleDelete(e, task);
-                                        }}
+                                      onClick={(e) => {
+                                        void handleDelete(e, task);
+                                      }}
                                       className="h-6 px-2 text-[11px] border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 hover:text-red-700 whitespace-nowrap"
                                     >
                                       <Trash2 className="w-3 h-3 mr-1" />
@@ -1290,7 +1266,6 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         taskActions={patient.task_actions || []}
         patientId={patient.patient_id}
         onCompleted={onPatientUpdate}
-
       />
     </>
   );

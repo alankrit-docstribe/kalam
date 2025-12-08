@@ -61,9 +61,33 @@ export function CallHistory({ callData = [] }: CallHistoryProps) {
     return "bg-gray-100 text-gray-700 hover:bg-gray-100";
   };
 
+  // Parse rescheduled appointment info from remarks (UI only)
+  const parseRescheduledInfo = (remarks: string) => {
+    const rescheduledPattern = /Rescheduled appointment to (.+?)\. Reason: (.+?)\. Remarks: (.+)/;
+    const match = remarks.match(rescheduledPattern);
+
+    if (match) {
+      return {
+        isRescheduled: true,
+        newDate: match[1],
+        reason: match[2],
+        actualRemarks: match[3]
+      };
+    }
+
+    return {
+      isRescheduled: false,
+      actualRemarks: remarks
+    };
+  };
+
   return (
     <div className="space-y-4">
-      {callData.map((call) => (
+      {callData.map((call) => {
+        // Parse rescheduled info for this call
+        const rescheduledInfo = parseRescheduledInfo(call.remarks);
+
+        return (
         <Card
           key={call.id}
           className="p-4 hover:shadow-lg transition-all duration-200 border-l-4"
@@ -154,7 +178,7 @@ export function CallHistory({ callData = [] }: CallHistoryProps) {
           {/* Content Grid */}
           <div className="grid grid-cols-4 gap-4 -mt-4">
             {/* Contact & Date Info */}
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div>
                 <div className="text-slate-500 text-[10px] mb-0.5">
                   Care Coordinator
@@ -165,29 +189,29 @@ export function CallHistory({ callData = [] }: CallHistoryProps) {
                 </div>
               </div>
               <div>
-                <div className="flex items-start gap-6">
-                  <div>
-                    <div className="text-slate-500 text-[10px] mb-0.5">
-                      Call Date
-                    </div>
-                    <div className="flex items-center gap-1.5 text-slate-700">
-                      <Clock className="w-3 h-3 text-slate-400" />
-                      <span className="text-xs">{call.timestamp}</span>
-                    </div>
-                  </div>
-                  {call.rescheduledDate && (
-                    <div>
-                      <div className="text-slate-500 text-[10px] mb-0.5">
-                        Rescheduled Date
-                      </div>
-                      <div className="flex items-center gap-1.5 text-slate-700">
-                        <Calendar className="w-3 h-3 text-slate-400" />
-                        <span className="text-xs">{call.rescheduledDate}</span>
-                      </div>
-                    </div>
-                  )}
+                <div className="text-slate-500 text-[10px] mb-0.5">
+                  Call Date
+                </div>
+                <div className="flex items-center gap-1.5 text-slate-700 bg-slate-50 p-1.5 rounded-lg">
+                  <Clock className="w-3 h-3 text-slate-400" />
+                  <span className="text-xs">{call.timestamp}</span>
                 </div>
               </div>
+              {(call.rescheduledDate || rescheduledInfo.isRescheduled) && (
+                <div>
+                  <div className="text-slate-500 text-[10px] mb-0.5">
+                    Rescheduled Date
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-amber-50 p-1.5 rounded-lg">
+                    <Calendar className="w-3 h-3 text-amber-600" />
+                    <span className="text-amber-700 text-xs font-semibold">
+                      {rescheduledInfo.isRescheduled
+                        ? rescheduledInfo.newDate
+                        : call.rescheduledDate}
+                    </span>
+                  </div>
+                </div>
+              )}
               {call.followUpDate && (
                 <div>
                   <div className="text-slate-500 text-[10px] mb-0.5">
@@ -208,7 +232,9 @@ export function CallHistory({ callData = [] }: CallHistoryProps) {
               <div>
                 <div className="text-slate-500 text-[10px] mb-0.5">Reason</div>
                 <div className="text-slate-900 text-xs font-semibold bg-slate-100 px-2 py-1 rounded">
-                  {call.reason}
+                  {rescheduledInfo.isRescheduled
+                    ? `Rescheduled appointment to ${rescheduledInfo.newDate}. Reason: ${rescheduledInfo.reason}`
+                    : call.reason}
                 </div>
               </div>
               {call.subReason && (
@@ -227,12 +253,13 @@ export function CallHistory({ callData = [] }: CallHistoryProps) {
             <div className="col-span-2">
               <div className="text-slate-500 text-[10px] mb-0.5">Remarks</div>
               <div className="text-slate-700 text-xs bg-slate-50 p-2 rounded-lg break-words">
-                {call.remarks}
+                {rescheduledInfo.actualRemarks}
               </div>
             </div>
           </div>
         </Card>
-      ))}
+        );
+      })}
     </div>
   );
 }

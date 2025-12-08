@@ -311,8 +311,8 @@ export interface CallHistory {
 export interface CreateCallHistoryRequest {
   patient_id: string;
   call_status: string;
-  call_reason: string;
-  call_sub_reason: string;
+  call_reason?: string;
+  call_sub_reason?: string;
   remarks?: string;
   follow_up_date?: string;
   meta_data?: CallHistoryMetaData;

@@ -1492,6 +1492,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         onBack={handleBackToActionSelect}
         appointments={patient.appointments || []}
         onRescheduled={onPatientUpdate}
+        patientId={patient.patient_id}
       />
 
       {/* Cancel Drawer */}

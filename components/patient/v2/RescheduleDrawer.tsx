@@ -23,8 +23,12 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { rescheduleAppointment } from "@/lib/services/appointment.service";
+import { createCallHistory } from "@/lib/services/call-history.service";
 import { toast } from "sonner";
-import type { Appointment } from "@/lib/types/patient.types";
+import type {
+  Appointment,
+  CreateCallHistoryRequest,
+} from "@/lib/types/patient.types";
 
 interface RescheduleDrawerProps {
   open: boolean;
@@ -33,6 +37,7 @@ interface RescheduleDrawerProps {
   onBack?: () => void;
   appointments: Appointment[];
   onRescheduled?: () => void;
+  patientId?: string;
 }
 
 export function RescheduleDrawer({
@@ -42,6 +47,7 @@ export function RescheduleDrawer({
   onBack,
   appointments,
   onRescheduled,
+  patientId,
 }: RescheduleDrawerProps) {
   const [selectedAppointmentId, setSelectedAppointmentId] =
     useState<string>("");
@@ -130,6 +136,26 @@ export function RescheduleDrawer({
       toast.success("Appointment rescheduled successfully", {
         description: `Rescheduled to ${selectedDateTime.toLocaleString()}`,
       });
+
+      // Create call history entry if patientId is available
+      if (patientId) {
+        try {
+          const callHistoryData: CreateCallHistoryRequest = {
+            patient_id: patientId,
+            call_status: "Connected",
+            remarks: `Rescheduled appointment to ${selectedDateTime.toLocaleString()}. Reason: Reschedule Appointment - Patient Request. Remarks: ${remarks}`,
+            meta_data: {
+              appointment_data: {
+                appointment_date: rescheduleAt,
+                visit_action_id: actionItems.map((a) => a.action_id),
+              },
+            },
+          };
+          await createCallHistory(callHistoryData);
+        } catch (callHistoryError) {
+          console.error("Failed to create call history", callHistoryError);
+        }
+      }
 
       // Call onRescheduled callback if provided
       if (onRescheduled) {

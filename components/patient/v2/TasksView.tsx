@@ -1,7 +1,17 @@
-"use client"
+"use client";
 
 import { useState, useMemo } from "react";
-import { Zap, Syringe, Stethoscope, ClipboardList, Trash2, Pencil, CheckSquare, Square, Plus } from "lucide-react";
+import {
+  Zap,
+  Syringe,
+  Stethoscope,
+  ClipboardList,
+  Trash2,
+  Pencil,
+  CheckSquare,
+  Square,
+  Plus,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
@@ -44,7 +54,10 @@ interface TaskCategory {
   name: string;
   count: number;
   frequency: string;
-  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  icon: React.ComponentType<{
+    className?: string;
+    style?: React.CSSProperties;
+  }>;
   icon: React.ComponentType<{ className?: string }>;
   iconBgColor: string;
   borderColor: string;
@@ -56,12 +69,14 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   const [scheduleDrawerOpen, setScheduleDrawerOpen] = useState(false);
   const [billDrawerOpen, setBillDrawerOpen] = useState(false);
   const [declinedDrawerOpen, setDeclinedDrawerOpen] = useState(false);
-  const [negativeFeedbackDrawerOpen, setNegativeFeedbackDrawerOpen] = useState(false);
+  const [negativeFeedbackDrawerOpen, setNegativeFeedbackDrawerOpen] =
+    useState(false);
   const [followUpDrawerOpen, setFollowUpDrawerOpen] = useState(false);
   const [deleteDrawerOpen, setDeleteDrawerOpen] = useState(false);
   const [rescheduleDrawerOpen, setRescheduleDrawerOpen] = useState(false);
   const [cancelDrawerOpen, setCancelDrawerOpen] = useState(false);
-  const [completeAppointmentDrawerOpen, setCompleteAppointmentDrawerOpen] = useState(false);
+  const [completeAppointmentDrawerOpen, setCompleteAppointmentDrawerOpen] =
+    useState(false);
   const [shareInfoDrawerOpen, setShareInfoDrawerOpen] = useState(false);
   const [taskActionDrawerOpen, setTaskActionDrawerOpen] = useState(false);
   const [addTaskDrawerOpen, setAddTaskDrawerOpen] = useState(false);
@@ -76,10 +91,14 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   } | null>(null);
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [editingTaskTitle, setEditingTaskTitle] = useState("");
-  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<number>>(new Set());
+  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<number>>(
+    new Set()
+  );
   const [selectionMode, setSelectionMode] = useState<string | null>(null); // category id when in selection mode
   // Track optimistic updates: taskId -> newTitle
-  const [optimisticUpdates, setOptimisticUpdates] = useState<Map<number, string>>(new Map());
+  const [optimisticUpdates, setOptimisticUpdates] = useState<
+    Map<number, string>
+  >(new Map());
 
   // Get workflow statuses from auth context based on patient's workflow_code
   const workflowStatuses = useMemo(() => {
@@ -116,7 +135,10 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
 
     patient.task_actions?.forEach((action) => {
       // Filter out tasks with status or workflow_status "not_advised"
-      if (action.status === "not_advised" || action.workflow_status === "not_advised") {
+      if (
+        action.status === "not_advised" ||
+        action.workflow_status === "not_advised"
+      ) {
         return;
       }
 
@@ -136,7 +158,10 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
           icon = Syringe;
           iconBgColor = "bg-blue-100";
           borderColor = "border-l-blue-500";
-        } else if (categoryKey.toLowerCase().includes("doctor") || categoryKey.toLowerCase().includes("review")) {
+        } else if (
+          categoryKey.toLowerCase().includes("doctor") ||
+          categoryKey.toLowerCase().includes("review")
+        ) {
           icon = Stethoscope;
           iconBgColor = "bg-green-100";
           borderColor = "border-l-green-500";
@@ -161,7 +186,11 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
       const optimisticTitle = optimisticUpdates.get(taskId);
       category.tasks.push({
         id: taskId,
-        title: optimisticTitle || action.title || action.description || "Untitled Task",
+        title:
+          optimisticTitle ||
+          action.title ||
+          action.description ||
+          "Untitled Task",
         status: action.status || "",
         actionText: action.action_type || "",
       });
@@ -231,7 +260,11 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
       return;
     }
 
-    setSelectedTask({ title: task.title, id: task.id, actionId: task.id.toString() });
+    setSelectedTask({
+      title: task.title,
+      id: task.id,
+      actionId: task.id.toString(),
+    });
     setDeleteDrawerOpen(true);
   };
 
@@ -260,10 +293,12 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     setEditingTaskTitle("");
 
     // Apply optimistic update - this will show the new title immediately
-    setOptimisticUpdates(prev => new Map(prev).set(taskId, newTitle));
+    setOptimisticUpdates((prev) => new Map(prev).set(taskId, newTitle));
 
     try {
-      const { updateVisitAction } = await import("@/lib/services/patient.service");
+      const { updateVisitAction } = await import(
+        "@/lib/services/patient.service"
+      );
       await updateVisitAction(taskId.toString(), {
         title: newTitle,
       });
@@ -273,7 +308,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     } catch (error) {
       console.error("Failed to update task:", error);
       // On error, remove optimistic update and re-enter edit mode
-      setOptimisticUpdates(prev => {
+      setOptimisticUpdates((prev) => {
         const next = new Map(prev);
         next.delete(taskId);
         return next;
@@ -287,7 +322,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   };
 
   const handleToggleTaskSelection = (taskId: number) => {
-    setSelectedTaskIds(prev => {
+    setSelectedTaskIds((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(taskId)) {
         newSet.delete(taskId);
@@ -299,23 +334,23 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
   };
 
   const handleSelectAllInCategory = (categoryId: string) => {
-    const category = taskCategories.find(cat => cat.id === categoryId);
+    const category = taskCategories.find((cat) => cat.id === categoryId);
     if (!category) return;
 
-    setSelectedTaskIds(prev => {
+    setSelectedTaskIds((prev) => {
       const newSet = new Set(prev);
-      category.tasks.forEach(task => newSet.add(task.id));
+      category.tasks.forEach((task) => newSet.add(task.id));
       return newSet;
     });
   };
 
   const handleDeselectAllInCategory = (categoryId: string) => {
-    const category = taskCategories.find(cat => cat.id === categoryId);
+    const category = taskCategories.find((cat) => cat.id === categoryId);
     if (!category) return;
 
-    setSelectedTaskIds(prev => {
+    setSelectedTaskIds((prev) => {
       const newSet = new Set(prev);
-      category.tasks.forEach(task => newSet.delete(task.id));
+      category.tasks.forEach((task) => newSet.delete(task.id));
       return newSet;
     });
   };
@@ -344,7 +379,18 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     // You can open schedule drawer with multiple task IDs
   };
 
-  const handleActionSelect = (action: 'schedule' | 'bill' | 'declined' | 'negative-feedback' | 'follow-up' | 'reschedule' | 'cancel' | 'complete-appointment' | 'share-info') => {
+  const handleActionSelect = (
+    action:
+      | "schedule"
+      | "bill"
+      | "declined"
+      | "negative-feedback"
+      | "follow-up"
+      | "reschedule"
+      | "cancel"
+      | "complete-appointment"
+      | "share-info"
+  ) => {
     // console.log('[TasksView] Action selected:', action);
     // console.log('[TasksView] Selected task:', selectedTask);
 
@@ -354,27 +400,27 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
     // Use setTimeout to ensure the action drawer closes before opening the next one
     setTimeout(() => {
       // console.log('[TasksView] Timeout fired for action:', action);
-      if (action === 'schedule') {
+      if (action === "schedule") {
         setScheduleDrawerOpen(true);
-      } else if (action === 'bill') {
+      } else if (action === "bill") {
         setBillDrawerOpen(true);
-      } else if (action === 'declined') {
+      } else if (action === "declined") {
         setDeclinedDrawerOpen(true);
-      } else if (action === 'negative-feedback') {
+      } else if (action === "negative-feedback") {
         setNegativeFeedbackDrawerOpen(true);
-      } else if (action === 'follow-up') {
+      } else if (action === "follow-up") {
         setFollowUpDrawerOpen(true);
-      } else if (action === 'reschedule') {
+      } else if (action === "reschedule") {
         // console.log('[TasksView] Opening reschedule drawer');
         setRescheduleDrawerOpen(true);
-      } else if (action === 'cancel') {
+      } else if (action === "cancel") {
         // console.log('[TasksView] Opening cancel drawer');
         setCancelDrawerOpen(true);
-      } else if (action === 'complete-appointment') {
+      } else if (action === "complete-appointment") {
         // console.log('[TasksView] Setting completeAppointmentDrawerOpen to TRUE');
         setCompleteAppointmentDrawerOpen(true);
         // console.log('[TasksView] Called setCompleteAppointmentDrawerOpen(true)');
-      } else if (action === 'share-info') {
+      } else if (action === "share-info") {
         setShareInfoDrawerOpen(true);
       }
     }, 150);
@@ -435,34 +481,52 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
               key={category.id}
               className={`border-l-4 ${category.borderColor} rounded-md border bg-white shadow-sm overflow-hidden`}
             >
-              <Accordion type="multiple" defaultValue={[category.id]} className="w-full">
+              <Accordion
+                type="multiple"
+                defaultValue={[category.id]}
+                className="w-full"
+              >
                 <AccordionItem value={category.id} className="border-b-0">
                   <AccordionTrigger className="px-3 md:px-4 py-3 hover:no-underline hover:bg-slate-50">
                     <div className="flex items-center gap-2 md:gap-3 flex-1">
-                      <div className={`w-7 h-7 md:w-8 md:h-8 ${category.iconBgColor} rounded flex items-center justify-center flex-shrink-0`}>
+                      <div
+                        className={`w-7 h-7 md:w-8 md:h-8 ${category.iconBgColor} rounded flex items-center justify-center flex-shrink-0`}
+                      >
                         <Icon className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-700" />
                       </div>
                       <div className="text-left min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs md:text-sm text-slate-900 truncate">{category.name}</span>
-                          <Badge variant="outline" className="text-xs h-5 px-1.5 flex-shrink-0">
+                          <span className="text-xs md:text-sm text-slate-900 truncate">
+                            {category.name}
+                          </span>
+                          <Badge
+                            variant="outline"
+                            className="text-xs h-5 px-1.5 flex-shrink-0"
+                          >
                             {category.count}
                           </Badge>
                         </div>
-                        <div className="text-xs text-slate-500 truncate">{category.frequency}</div>
+                        <div className="text-xs text-slate-500 truncate">
+                          {category.frequency}
+                        </div>
                       </div>
                       {category.count > 1 && (
                         <Button
                           size="sm"
-                          variant={selectionMode === category.id ? "default" : "outline"}
+                          variant={
+                            selectionMode === category.id
+                              ? "default"
+                              : "outline"
+                          }
                           onClick={(e) => {
                             e.stopPropagation();
                             handleToggleSelectionMode(category.id);
                           }}
-                          className={`h-7 px-2 md:px-3 text-xs flex-shrink-0 ${selectionMode === category.id
-                            ? "bg-[#13538a] hover:bg-[#0f4470] text-white"
-                            : "border-slate-300 hover:border-[#13538a]"
-                            }`}
+                          className={`h-7 px-2 md:px-3 text-xs flex-shrink-0 ${
+                            selectionMode === category.id
+                              ? "bg-[#13538a] hover:bg-[#0f4470] text-white"
+                              : "border-slate-300 hover:border-[#13538a]"
+                          }`}
                         >
                           {selectionMode === category.id ? (
                             <>
@@ -488,7 +552,9 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => handleSelectAllInCategory(category.id)}
+                            onClick={() =>
+                              handleSelectAllInCategory(category.id)
+                            }
                             className="h-7 px-2 text-xs"
                           >
                             Select All
@@ -496,7 +562,9 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => handleDeselectAllInCategory(category.id)}
+                            onClick={() =>
+                              handleDeselectAllInCategory(category.id)
+                            }
                             className="h-7 px-2 text-xs"
                           >
                             Deselect All
@@ -541,17 +609,20 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                 handleTaskClick(task);
                               }
                             }}
-                            className={`p-2 md:p-3 bg-slate-50 rounded-md border transition-all cursor-pointer ${isSelected
-                              ? "bg-blue-50 border-blue-300 shadow-sm"
-                              : "hover:bg-white hover:border-[#13538a] hover:shadow-sm"
-                              }`}
+                            className={`p-2 md:p-3 bg-slate-50 rounded-md border transition-all cursor-pointer ${
+                              isSelected
+                                ? "bg-blue-50 border-blue-300 shadow-sm"
+                                : "hover:bg-white hover:border-[#13538a] hover:shadow-sm"
+                            }`}
                           >
                             {editingTaskId === task.id ? (
                               <div className="mb-1">
                                 <input
                                   type="text"
                                   value={editingTaskTitle}
-                                  onChange={(e) => setEditingTaskTitle(e.target.value)}
+                                  onChange={(e) =>
+                                    setEditingTaskTitle(e.target.value)
+                                  }
                                   onClick={(e) => e.stopPropagation()}
                                   className="w-full text-xs md:text-sm text-slate-900 px-2 py-1 border rounded"
                                   autoFocus
@@ -586,12 +657,16 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                   {isInSelectionMode && (
                                     <Checkbox
                                       checked={isSelected}
-                                      onCheckedChange={() => handleToggleTaskSelection(task.id)}
+                                      onCheckedChange={() =>
+                                        handleToggleTaskSelection(task.id)
+                                      }
                                       onClick={(e) => e.stopPropagation()}
                                       className="flex-shrink-0"
                                     />
                                   )}
-                                  <div className="text-xs md:text-sm text-slate-900">{task.title}</div>
+                                  <div className="text-xs md:text-sm text-slate-900">
+                                    {task.title}
+                                  </div>
                                   {!isInSelectionMode && (
                                     <Button
                                       size="sm"
@@ -610,7 +685,9 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
                                 <div className="text-xs text-slate-500">
                                   {task.status} •{" "}
                                   <button
-                                    onClick={(e) => handleScheduleClick(e, task)}
+                                    onClick={(e) =>
+                                      handleScheduleClick(e, task)
+                                    }
                                     className="text-[#13538a] hover:underline"
                                   >
                                     {task.actionText}
@@ -749,6 +826,7 @@ export function TasksView({ patient, onPatientUpdate }: TasksViewProps) {
         onBack={handleBackToActionSelect}
         appointments={patient.appointments || []}
         onRescheduled={onPatientUpdate}
+        patientId={patient.patient_id}
       />
 
       {/* Cancel Drawer */}

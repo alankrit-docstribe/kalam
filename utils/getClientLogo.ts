@@ -10,6 +10,9 @@ export const getClientLogo = () => {
     ankura: "/images/ankura-logo2.png",
     sant_parmanand: "/images/sant_parmanand_logo.png",
     demo: "/images/docstribe-logo.png",
+    kalinga: "/images/kalinga-logo.png",
+    batra: "/images/batra-logo.png",
+    utkal: "/images/utkal-logo.png",
   };
 
   return logos[client ?? ""] || "images/docstribe-logo.png";

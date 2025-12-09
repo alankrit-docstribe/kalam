@@ -76,12 +76,18 @@ export function useWorkflowCounts(
                     const trimmedTrimester = obstetricsFilters?.trimester || DEFAULT_OBSTETRICS_FILTERS.trimester
                     const eddPref = obstetricsFilters?.eddPresent || DEFAULT_OBSTETRICS_FILTERS.eddPresent
 
+                    const filters: Record<string, any> = {}
+
                     if (trimmedTrimester && trimmedTrimester !== "all") {
-                        url += `&trimester=${encodeURIComponent(trimmedTrimester)}`
+                        filters.trimester = [trimmedTrimester]
                     }
 
                     if (eddPref && eddPref !== "all") {
-                        url += `&edd_present=${encodeURIComponent(eddPref)}`
+                        filters.edd_present = eddPref === "true"
+                    }
+
+                    if (Object.keys(filters).length > 0) {
+                        url += `&filters=${encodeURIComponent(JSON.stringify(filters))}`
                     }
                 }
 

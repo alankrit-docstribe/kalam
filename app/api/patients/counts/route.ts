@@ -23,19 +23,15 @@ export async function GET(request: Request) {
     const page = searchParams.get("page") || "1";
     const pageSize = searchParams.get("page_size") || "20";
     const actionType = searchParams.get("action_type") || "";
-    const trimester = searchParams.get("trimester") || "";
-    const eddPresent = searchParams.get("edd_present") || "";
+    const filters = searchParams.get("filters") || "";
 
     // Build backend URL with query parameters
     let backendUrl = `${apiUrl}/patients/counts?workflow=${workflow}&view_mode=${viewMode}&page=${page}&page_size=${pageSize}`;
     if (bucket) {
       backendUrl += `&bucket=${bucket}`;
     }
-    if (trimester) {
-      backendUrl += `&trimester=${encodeURIComponent(trimester)}`;
-    }
-    if (eddPresent) {
-      backendUrl += `&edd_present=${encodeURIComponent(eddPresent)}`;
+    if (filters) {
+      backendUrl += `&filters=${encodeURIComponent(filters)}`;
     }
     if (actionType) {
       backendUrl += `&action_type=${actionType}`;

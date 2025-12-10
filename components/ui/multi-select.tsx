@@ -73,10 +73,10 @@ export function MultiSelect({
           ) : (
             <>
               {selectedOptions.slice(0, maxDisplay).map((option) => (
-                <Badge key={option.value} variant="secondary" className="mr-1">
+                <Badge key={option.value} variant="secondary" className="mr-1 bg-blue-100 text-blue-800 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300">
                   {option.label}
                   <button
-                    className="ml-1 rounded-full outline-none hover:bg-accent"
+                    className="ml-1 rounded-full outline-none hover:bg-blue-300 dark:hover:bg-blue-800"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={(e) => handleRemove(option.value, e)}
                   >
@@ -85,7 +85,7 @@ export function MultiSelect({
                 </Badge>
               ))}
               {selectedOptions.length > maxDisplay && (
-                <Badge variant="secondary">+{selectedOptions.length - maxDisplay}</Badge>
+                <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">+{selectedOptions.length - maxDisplay}</Badge>
               )}
             </>
           )}

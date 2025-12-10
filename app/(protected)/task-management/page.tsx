@@ -290,11 +290,12 @@ export default function Page() {
         if (previousDepartmentType.current !== departmentType) {
             setActiveStatusTab("")
             setActiveTaskCategory("")
+            setActiveFilters({}) // Clear dynamic filters on workflow switch
             setDefaultsInitialized(false)
             setCurrentPage(1) // Reset to first page when workflow changes
             previousDepartmentType.current = departmentType
         }
-    }, [departmentType, setActiveStatusTab, setActiveTaskCategory, setDefaultsInitialized, paginationReady])
+    }, [departmentType, setActiveStatusTab, setActiveTaskCategory, setActiveFilters, setDefaultsInitialized, paginationReady])
 
     // Handle workflow/tab interaction
     useEffect(() => {

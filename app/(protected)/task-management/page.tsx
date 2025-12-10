@@ -30,7 +30,7 @@ import { mapPatientToTask } from "@/lib/utils/task-management/dataMappers"
 import type { ObstetricsFilters } from "@/lib/types/task-management"
 
 // Import constants
-import { DEFAULT_WORKFLOW, DEFAULT_PAGE_SIZE, DEBOUNCE_DELAY_MS, MIN_SEARCH_LENGTH, DEFAULT_OBSTETRICS_FILTERS } from "@/lib/constants/task-management"
+import { DEFAULT_WORKFLOW, DEFAULT_PAGE_SIZE, DEBOUNCE_DELAY_MS, MIN_SEARCH_LENGTH } from "@/lib/constants/task-management"
 
 export default function Page() {
     const { user } = useAuth()
@@ -41,7 +41,7 @@ export default function Page() {
     const [departmentType, setDepartmentType] = usePersistentState("taskManagement.departmentType", DEFAULT_WORKFLOW)
     const [activeStatusTab, setActiveStatusTab] = usePersistentState("taskManagement.activeStatusTab", "")
     const [activeTaskCategory, setActiveTaskCategory] = usePersistentState("taskManagement.activeTaskCategory", "")
-    const [obstetricsFilters, setObstetricsFilters] = usePersistentState<ObstetricsFilters>("taskManagement.obstetricsFilters", DEFAULT_OBSTETRICS_FILTERS)
+    const [activeFilters, setActiveFilters] = usePersistentState<Record<string, string[]>>("taskManagement.activeFilters", {})
 
     // Local state
     const [searchOpen, setSearchOpen] = useState(false)
@@ -64,7 +64,7 @@ export default function Page() {
     const workflowCounts = useWorkflowCounts(departmentType, tab, defaultsInitialized, {
         workflows: user?.workflows,
         activeTaskCategory,
-        obstetricsFilters
+        activeFilters
     })
     const { patients, loading, error, totalCount, totalPages } = usePatientData({
         departmentType,
@@ -77,7 +77,7 @@ export default function Page() {
         workflows: user?.workflows,
         defaultsInitialized,
         paginationReady,
-        obstetricsFilters
+        activeFilters
     })
 
     // Initialize filter defaults
@@ -144,21 +144,9 @@ export default function Page() {
         return currentWorkflow.task_types.find(tt => tt.id === activeTaskCategory)
     }, [currentWorkflow, activeTaskCategory])
 
-    const shouldShowObstetricsFilters = useMemo(() => {
-        if (departmentType.toLowerCase() !== "gynae" || !activeTaskType) return false
-        const identifier = `${activeTaskType.code ?? ""} ${activeTaskType.name ?? ""}`.toLowerCase()
-        return identifier.includes("obstetric")
-    }, [departmentType, activeTaskType])
-
-    useEffect(() => {
-        if (!shouldShowObstetricsFilters && mobileFiltersOpen) {
-            setMobileFiltersOpen(false)
-        }
-    }, [shouldShowObstetricsFilters, mobileFiltersOpen, setMobileFiltersOpen])
-
-    const handleObstetricsFiltersChange = useCallback((value: ObstetricsFilters) => {
-        setObstetricsFilters(value)
-    }, [setObstetricsFilters])
+    const handleFiltersChange = useCallback((filters: Record<string, string[]>) => {
+        setActiveFilters(filters)
+    }, [setActiveFilters])
 
     const handleSearchOpenChange = useCallback((value: boolean) => {
         setSearchOpen(value)
@@ -337,8 +325,7 @@ export default function Page() {
     const previousFilters = React.useRef({
         status: activeStatusTab,
         category: activeTaskCategory,
-        trimester: obstetricsFilters.trimester,
-        edd: obstetricsFilters.eddPresent,
+        filters: activeFilters,
     })
     const hasInitializedFilters = React.useRef(false)
     useEffect(() => {
@@ -346,8 +333,7 @@ export default function Page() {
             previousFilters.current = {
                 status: activeStatusTab,
                 category: activeTaskCategory,
-                trimester: obstetricsFilters.trimester,
-                edd: obstetricsFilters.eddPresent,
+                filters: activeFilters,
             }
             hasInitializedFilters.current = false
             return
@@ -357,30 +343,27 @@ export default function Page() {
             previousFilters.current = {
                 status: activeStatusTab,
                 category: activeTaskCategory,
-                trimester: obstetricsFilters.trimester,
-                edd: obstetricsFilters.eddPresent,
+                filters: activeFilters,
             }
             hasInitializedFilters.current = true
             return
         }
 
-        const { status, category, trimester, edd } = previousFilters.current
+        const { status, category, filters } = previousFilters.current
         const hasFilterChanged =
             status !== activeStatusTab ||
             category !== activeTaskCategory ||
-            trimester !== obstetricsFilters.trimester ||
-            edd !== obstetricsFilters.eddPresent
+            JSON.stringify(filters) !== JSON.stringify(activeFilters)
 
         if (hasFilterChanged) {
             setCurrentPage(1)
             previousFilters.current = {
                 status: activeStatusTab,
                 category: activeTaskCategory,
-                trimester: obstetricsFilters.trimester,
-                edd: obstetricsFilters.eddPresent,
+                filters: activeFilters,
             }
         }
-    }, [activeStatusTab, activeTaskCategory, obstetricsFilters.trimester, obstetricsFilters.eddPresent, defaultsInitialized, paginationReady])
+    }, [activeStatusTab, activeTaskCategory, activeFilters, defaultsInitialized, paginationReady])
 
     return (
         <div className="min-h-screen flex bg-gray-50 overflow-hidden">
@@ -392,7 +375,7 @@ export default function Page() {
                     searchOpen={searchOpen}
                     searchQuery={searchQuery}
                     filtersOpen={mobileFiltersOpen}
-                    showFilterToggle={shouldShowObstetricsFilters}
+                    showFilterToggle={false}
                     onDepartmentTypeChange={setDepartmentType}
                     onTabChange={setTab}
                     onSearchOpenChange={handleSearchOpenChange}
@@ -415,10 +398,6 @@ export default function Page() {
                         activeTaskCategory={activeTaskCategory}
                         onStatusSelect={setActiveStatusTab}
                         onCategorySelect={setActiveTaskCategory}
-                        showObstetricsFilters={shouldShowObstetricsFilters}
-                        obstetricsFilters={obstetricsFilters}
-                        onObstetricsFiltersChange={handleObstetricsFiltersChange}
-                        obstetricsFiltersVisible={mobileFiltersOpen}
                     />
                 </div>
 
@@ -480,6 +459,8 @@ export default function Page() {
                                 onSearchQueryChange={setSearchQuery}
                                 activeStatusTab={activeStatusTab}
                                 workflowBuckets={currentWorkflowBuckets}
+                                activeFilters={activeFilters}
+                                onFiltersChange={handleFiltersChange}
                                 secondaryRow={
                                     <TaskManagementFilters
                                         departmentType={departmentType}
@@ -494,9 +475,6 @@ export default function Page() {
                                         activeTaskCategory={activeTaskCategory}
                                         onStatusSelect={setActiveStatusTab}
                                         onCategorySelect={setActiveTaskCategory}
-                                        showObstetricsFilters={shouldShowObstetricsFilters}
-                                        obstetricsFilters={obstetricsFilters}
-                                        onObstetricsFiltersChange={handleObstetricsFiltersChange}
                                     />
                                 }
                             />

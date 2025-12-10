@@ -1,9 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { X } from "lucide-react"
+import { X, Check, ChevronDown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command"
 import { cn } from "@/lib/utils"
 
 export type MultiSelectOption = {
@@ -30,6 +29,19 @@ export function MultiSelect({
   maxDisplay = 2,
 }: MultiSelectProps) {
   const [open, setOpen] = React.useState(false)
+  const [search, setSearch] = React.useState("")
+  const containerRef = React.useRef<HTMLDivElement>(null)
+
+  // Close dropdown when clicking outside
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
 
   const handleSelect = (value: string) => {
     const newSelected = selected.includes(value)
@@ -38,14 +50,19 @@ export function MultiSelect({
     onChange(newSelected)
   }
 
-  const handleRemove = (value: string) => {
+  const handleRemove = (value: string, e: React.MouseEvent) => {
+    e.stopPropagation()
     onChange(selected.filter((item) => item !== value))
   }
 
   const selectedOptions = options.filter((option) => selected.includes(option.value))
+  
+  const filteredOptions = options.filter((option) =>
+    option.label.toLowerCase().includes(search.toLowerCase())
+  )
 
   return (
-    <div className={cn("relative", className)}>
+    <div ref={containerRef} className={cn("relative", className)}>
       <div
         className="flex min-h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background cursor-pointer hover:bg-accent/50"
         onClick={() => setOpen(!open)}
@@ -60,14 +77,8 @@ export function MultiSelect({
                   {option.label}
                   <button
                     className="ml-1 rounded-full outline-none hover:bg-accent"
-                    onMouseDown={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleRemove(option.value)
-                    }}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => handleRemove(option.value, e)}
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -79,49 +90,50 @@ export function MultiSelect({
             </>
           )}
         </div>
-        <svg
+        <ChevronDown
           className={cn("h-4 w-4 opacity-50 shrink-0 transition-transform", open && "rotate-180")}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        />
       </div>
 
       {open && (
-        <div className="absolute top-full mt-1 w-full z-50 rounded-md border bg-popover text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95">
-          <Command className="rounded-md">
-            <CommandInput placeholder="Search..." className="h-9" />
-            <CommandEmpty>No option found.</CommandEmpty>
-            <CommandGroup className="max-h-64 overflow-auto p-1">
-              {options.map((option) => {
+        <div className="absolute top-full mt-1 w-full z-[100] rounded-md border bg-popover text-popover-foreground shadow-md">
+          <div className="p-2 border-b">
+            <input
+              type="text"
+              placeholder="Search..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full h-8 px-2 text-sm bg-transparent border rounded-md outline-none focus:ring-1 focus:ring-ring"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+          <div className="max-h-64 overflow-auto p-1">
+            {filteredOptions.length === 0 ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">No option found.</div>
+            ) : (
+              filteredOptions.map((option) => {
                 const isSelected = selected.includes(option.value)
                 return (
-                  <CommandItem
+                  <div
                     key={option.value}
-                    onSelect={() => handleSelect(option.value)}
-                    className="cursor-pointer"
+                    onClick={() => handleSelect(option.value)}
+                    className="flex items-center px-2 py-1.5 text-sm rounded-sm cursor-pointer hover:bg-accent hover:text-accent-foreground"
                   >
                     <div
                       className={cn(
-                        "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
-                        isSelected ? "bg-primary text-primary-foreground" : "opacity-50"
+                        "mr-2 flex h-4 w-4 items-center justify-center",
+                        isSelected ? "opacity-100" : "opacity-0"
                       )}
                     >
-                      {isSelected && (
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
+                      <Check className="h-4 w-4" />
                     </div>
                     {option.icon && <option.icon className="mr-2 h-4 w-4" />}
                     <span>{option.label}</span>
-                  </CommandItem>
+                  </div>
                 )
-              })}
-            </CommandGroup>
-          </Command>
+              })
+            )}
+          </div>
         </div>
       )}
     </div>

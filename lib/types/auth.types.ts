@@ -108,6 +108,7 @@ export interface Workflow {
   status_config?: StatusConfig[];
   statuses?: WorkflowStatus[];
   task_types?: WorkflowTaskType[];
+  filter_config?: Record<string, string[]>;
   created_at?: string;
   updated_at?: string;
 }

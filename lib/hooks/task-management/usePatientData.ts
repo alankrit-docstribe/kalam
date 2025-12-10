@@ -16,7 +16,7 @@ interface UsePatientDataParams {
     workflows: Workflow[] | undefined
     defaultsInitialized: boolean
     paginationReady: boolean
-    obstetricsFilters?: ObstetricsFilters
+    activeFilters?: Record<string, string[]>
 }
 
 export function usePatientData(params: UsePatientDataParams) {
@@ -31,7 +31,7 @@ export function usePatientData(params: UsePatientDataParams) {
         workflows,
         defaultsInitialized,
         paginationReady,
-        obstetricsFilters = DEFAULT_OBSTETRICS_FILTERS
+        activeFilters = {}
     } = params
 
     const [patients, setPatients] = useState<TaskData[]>([])
@@ -120,25 +120,28 @@ export function usePatientData(params: UsePatientDataParams) {
                     url += `&action_type=${actionTypeParam}`
                 }
 
-                const isGynaeObstetrics = workflowKey === "gynae" && actionTypeParam?.toLowerCase() === "obstetrics"
+                // Handle dynamic filters
+                const filters: Record<string, any> = {}
+                
+                if (activeFilters && Object.keys(activeFilters).length > 0) {
+                    Object.entries(activeFilters).forEach(([key, values]) => {
+                        if (values && values.length > 0) {
+                            // Check if all values are boolean strings ("true"/"false")
+                            const isBooleanFilter = values.every(v => v.toLowerCase() === "true" || v.toLowerCase() === "false")
+                            
+                            if (isBooleanFilter && values.length === 1) {
+                                // For single boolean selection, send as boolean directly
+                                filters[key] = values[0].toLowerCase() === "true"
+                            } else {
+                                // For multiple selections or non-boolean, send as array
+                                filters[key] = values
+                            }
+                        }
+                    })
+                }
 
-                if (isGynaeObstetrics) {
-                    const trimmedTrimester = obstetricsFilters?.trimester || DEFAULT_OBSTETRICS_FILTERS.trimester
-                    const eddPref = obstetricsFilters?.eddPresent || DEFAULT_OBSTETRICS_FILTERS.eddPresent
-
-                    const filters: Record<string, any> = {}
-
-                    if (trimmedTrimester && trimmedTrimester !== "all") {
-                        filters.trimester = [trimmedTrimester]
-                    }
-
-                    if (eddPref && eddPref !== "all") {
-                        filters.edd_present = eddPref === "true"
-                    }
-
-                    if (Object.keys(filters).length > 0) {
-                        url += `&filters=${encodeURIComponent(JSON.stringify(filters))}`
-                    }
+                if (Object.keys(filters).length > 0) {
+                    url += `&filters=${encodeURIComponent(JSON.stringify(filters))}`
                 }
 
                 const resp: unknown = await apiClient.get(url, {
@@ -175,7 +178,7 @@ export function usePatientData(params: UsePatientDataParams) {
         workflows,
         defaultsInitialized,
         paginationReady,
-        obstetricsFilters
+        activeFilters
     ])
 
     return { patients, loading, error, totalCount, totalPages }

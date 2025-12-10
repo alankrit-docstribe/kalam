@@ -59,12 +59,30 @@ export default function Page() {
     // Search functionality
     const { results: searchResults, search: searchPatients, clearResults } = usePatientSearch()
 
+    // Get the filter config for current workflow
+    const currentWorkflowFilterConfig = useMemo(() => {
+        const workflowKey = departmentType.toLowerCase()
+        const workflows = user?.workflows || []
+        const codeMap: Record<string, string[]> = {
+            opd: ["opd", "OPD"],
+            ipd: ["ipd", "IPD"],
+            cancer: ["cancer_workflow", "CANCER_WORKFLOW", "cancer", "CANCER"],
+            gynae: ["gynae_workflow", "GYNAE_WORKFLOW", "gynae", "GYNAE"],
+        }
+        const codes = codeMap[workflowKey] || []
+        const workflow = workflows.find(w =>
+            codes.some(code => w.workflow_code?.toLowerCase() === code.toLowerCase())
+        )
+        return workflow?.filter_config || {}
+    }, [departmentType, user?.workflows])
+
     // Custom hooks
     const workflowBuckets = useWorkflowBuckets()
     const workflowCounts = useWorkflowCounts(departmentType, tab, defaultsInitialized, {
         workflows: user?.workflows,
         activeTaskCategory,
-        activeFilters
+        activeFilters,
+        workflowFilterConfig: currentWorkflowFilterConfig
     })
     const { patients, loading, error, totalCount, totalPages } = usePatientData({
         departmentType,
@@ -77,7 +95,8 @@ export default function Page() {
         workflows: user?.workflows,
         defaultsInitialized,
         paginationReady,
-        activeFilters
+        activeFilters,
+        workflowFilterConfig: currentWorkflowFilterConfig
     })
 
     // Initialize filter defaults

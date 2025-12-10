@@ -12,13 +12,15 @@ export function useWorkflowCounts(
         workflows?: Workflow[]
         activeTaskCategory?: string
         activeFilters?: Record<string, string[]>
+        workflowFilterConfig?: Record<string, string[]>
     }
 ) {
     const [workflowCounts, setWorkflowCounts] = useState<WorkflowCounts | null>(null)
     const {
         workflows,
         activeTaskCategory,
-        activeFilters = {}
+        activeFilters = {},
+        workflowFilterConfig = {}
     } = options || {}
 
     useEffect(() => {
@@ -70,11 +72,15 @@ export function useWorkflowCounts(
                     url += `&action_type=${encodeURIComponent(actionTypeParam)}`
                 }
 
-                // Handle dynamic filters
+                // Handle dynamic filters - only include filters that are valid for current workflow
                 const filters: Record<string, any> = {}
+                const validFilterKeys = Object.keys(workflowFilterConfig)
                 
                 if (activeFilters && Object.keys(activeFilters).length > 0) {
                     Object.entries(activeFilters).forEach(([key, values]) => {
+                        // Only include this filter if it's defined in the current workflow's filter_config
+                        if (!validFilterKeys.includes(key)) return
+                        
                         if (values && values.length > 0) {
                             // Check if all values are boolean strings ("true"/"false")
                             const isBooleanFilter = values.every(v => typeof v === 'string' && (v.toLowerCase() === "true" || v.toLowerCase() === "false"))
@@ -118,7 +124,8 @@ export function useWorkflowCounts(
         defaultsInitialized,
         activeTaskCategory,
         workflows,
-        activeFilters
+        activeFilters,
+        workflowFilterConfig
     ])
 
     return workflowCounts

@@ -11,14 +11,16 @@ export function useWorkflowCounts(
     options?: {
         workflows?: Workflow[]
         activeTaskCategory?: string
-        obstetricsFilters?: ObstetricsFilters
+        activeFilters?: Record<string, string[]>
+        workflowFilterConfig?: Record<string, string[]>
     }
 ) {
     const [workflowCounts, setWorkflowCounts] = useState<WorkflowCounts | null>(null)
     const {
         workflows,
         activeTaskCategory,
-        obstetricsFilters = DEFAULT_OBSTETRICS_FILTERS
+        activeFilters = {},
+        workflowFilterConfig = {}
     } = options || {}
 
     useEffect(() => {
@@ -70,19 +72,32 @@ export function useWorkflowCounts(
                     url += `&action_type=${encodeURIComponent(actionTypeParam)}`
                 }
 
-                const isGynaeObstetrics = workflowKey === "gynae" && actionTypeParam?.toLowerCase() === "obstetrics"
+                // Handle dynamic filters - only include filters that are valid for current workflow
+                const filters: Record<string, any> = {}
+                const validFilterKeys = Object.keys(workflowFilterConfig)
+                
+                if (activeFilters && Object.keys(activeFilters).length > 0) {
+                    Object.entries(activeFilters).forEach(([key, values]) => {
+                        // Only include this filter if it's defined in the current workflow's filter_config
+                        if (!validFilterKeys.includes(key)) return
+                        
+                        if (values && values.length > 0) {
+                            // Check if all values are boolean strings ("true"/"false")
+                            const isBooleanFilter = values.every(v => typeof v === 'string' && (v.toLowerCase() === "true" || v.toLowerCase() === "false"))
+                            
+                            if (isBooleanFilter && values.length === 1) {
+                                // For single boolean selection, send as boolean directly
+                                filters[key] = values[0].toLowerCase() === "true"
+                            } else {
+                                // For multiple selections or non-boolean, send as array
+                                filters[key] = values
+                            }
+                        }
+                    })
+                }
 
-                if (isGynaeObstetrics) {
-                    const trimmedTrimester = obstetricsFilters?.trimester || DEFAULT_OBSTETRICS_FILTERS.trimester
-                    const eddPref = obstetricsFilters?.eddPresent || DEFAULT_OBSTETRICS_FILTERS.eddPresent
-
-                    if (trimmedTrimester && trimmedTrimester !== "all") {
-                        url += `&trimester=${encodeURIComponent(trimmedTrimester)}`
-                    }
-
-                    if (eddPref && eddPref !== "all") {
-                        url += `&edd_present=${encodeURIComponent(eddPref)}`
-                    }
+                if (Object.keys(filters).length > 0) {
+                    url += `&filters=${encodeURIComponent(JSON.stringify(filters))}`
                 }
 
                 const response = await apiClient.get<{ success: boolean; data: WorkflowCounts }>(url, {
@@ -109,8 +124,8 @@ export function useWorkflowCounts(
         defaultsInitialized,
         activeTaskCategory,
         workflows,
-        obstetricsFilters?.trimester,
-        obstetricsFilters?.eddPresent
+        activeFilters,
+        workflowFilterConfig
     ])
 
     return workflowCounts

@@ -27,7 +27,7 @@ import { computeStatusItems, computeCategoryItems, computeStatusesForCategory } 
 import { mapPatientToTask } from "@/lib/utils/task-management/dataMappers"
 
 // Import types
-import type { ObstetricsFilters } from "@/lib/types/task-management"
+
 
 // Import constants
 import { DEFAULT_WORKFLOW, DEFAULT_PAGE_SIZE, DEBOUNCE_DELAY_MS, MIN_SEARCH_LENGTH } from "@/lib/constants/task-management"

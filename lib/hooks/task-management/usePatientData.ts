@@ -127,7 +127,7 @@ export function usePatientData(params: UsePatientDataParams) {
                     Object.entries(activeFilters).forEach(([key, values]) => {
                         if (values && values.length > 0) {
                             // Check if all values are boolean strings ("true"/"false")
-                            const isBooleanFilter = values.every(v => v.toLowerCase() === "true" || v.toLowerCase() === "false")
+                            const isBooleanFilter = values.every(v => typeof v === 'string' && (v.toLowerCase() === "true" || v.toLowerCase() === "false"))
                             
                             if (isBooleanFilter && values.length === 1) {
                                 // For single boolean selection, send as boolean directly

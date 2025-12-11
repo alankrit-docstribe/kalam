@@ -33,7 +33,7 @@ export default function TaskManagementFilters(
   // OPD Patient View: Only show Status row
   if (workflowKey === "opd" && tab === "patient") {
     return (
-      <div className="sticky top-0 z-10 bg-white text-foreground py-2">
+      <div className="relative md:sticky md:top-0 z-10 bg-white text-foreground py-2 px-2 sm:px-0 overflow-x-auto">
         <ChipRow
           title="Status"
           items={statusItems.map((s) => ({
@@ -49,7 +49,7 @@ export default function TaskManagementFilters(
   // OPD Task View: Show both Task Type and Status
   if (workflowKey === "opd" && tab === "task") {
     return (
-      <div className="sticky top-0 z-10 bg-white text-foreground py-2">
+      <div className="relative md:sticky md:top-0 z-10 bg-white text-foreground py-2 px-2 sm:px-0 overflow-x-auto">
         <div className="space-y-2">
           {categoryItems.length > 0 && (
             <ChipRow
@@ -76,7 +76,7 @@ export default function TaskManagementFilters(
 
   // Cancer/Gynae/IPD workflows
   return (
-    <div className="sticky top-0 z-10 bg-white text-foreground py-2">
+    <div className="relative md:sticky md:top-0 z-10 bg-white text-foreground py-2 px-2 sm:px-0 overflow-x-auto">
       <div className="space-y-2">
         {/* Task Type row - for CANCER and GYNAE workflows */}
         {(workflowKey === "cancer" || workflowKey === "gynae") &&

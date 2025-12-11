@@ -5,7 +5,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import { useAuth } from "@/lib/context/auth-context"
 import { usePatientSearch } from "@/hook/usePatientSearch"
 import { useRouter } from "next/navigation"
-
+import { Filter } from "lucide-react";
+import { MultiSelect } from "@/components/ui/multi-select";
+import { Button } from "@/components/ui/button";
 // Import new hooks
 import { usePersistentState } from "@/lib/hooks/task-management/usePersistentState"
 import { useWorkflowBuckets } from "@/lib/hooks/task-management/useWorkflowBuckets"
@@ -386,133 +388,185 @@ export default function Page() {
     }, [activeStatusTab, activeTaskCategory, activeFilters, defaultsInitialized, paginationReady])
 
     return (
-        <div className="min-h-screen flex bg-gray-50 overflow-hidden">
-            <main className="flex-1 flex flex-col min-w-0 max-w-full overflow-hidden">
-                {/* Mobile Header */}
-                <TaskManagementMobileHeader
-                    departmentType={departmentType}
-                    tab={tab}
-                    searchOpen={searchOpen}
-                    searchQuery={searchQuery}
-                    filtersOpen={mobileFiltersOpen}
-                    showFilterToggle={false}
-                    onDepartmentTypeChange={setDepartmentType}
-                    onTabChange={setTab}
-                    onSearchOpenChange={handleSearchOpenChange}
-                    onSearchQueryChange={setSearchQuery}
-                    onFilterToggle={handleFilterToggle}
-                />
+      <div className="min-h-screen flex bg-gray-50 overflow-hidden">
+        <main className="flex-1 flex flex-col min-w-0 max-w-full overflow-hidden">
+          {/* Mobile Header */}
+          <TaskManagementMobileHeader
+            departmentType={departmentType}
+            tab={tab}
+            searchOpen={searchOpen}
+            searchQuery={searchQuery}
+            filtersOpen={mobileFiltersOpen}
+            showFilterToggle={false}
+            onDepartmentTypeChange={setDepartmentType}
+            onTabChange={setTab}
+            onSearchOpenChange={handleSearchOpenChange}
+            onSearchQueryChange={setSearchQuery}
+            onFilterToggle={handleFilterToggle}
+          />
 
-                {/* Mobile Filters */}
-                <div className="md:hidden">
-                    <TaskManagementFilters
-                        departmentType={departmentType}
-                        tab={tab}
-                        statusItems={
-                            tab === "patient"
-                                ? statusItems
-                                : (activeTaskCategory ? statusesForCategory : [])
-                        }
-                        categoryItems={categoryItems}
-                        activeStatusTab={activeStatusTab}
-                        activeTaskCategory={activeTaskCategory}
-                        onStatusSelect={setActiveStatusTab}
-                        onCategorySelect={setActiveTaskCategory}
-                    />
+          {/* Mobile Filters */}
+          <div className="md:hidden">
+            <TaskManagementFilters
+              departmentType={departmentType}
+              tab={tab}
+              statusItems={
+                tab === "patient"
+                  ? statusItems
+                  : activeTaskCategory
+                  ? statusesForCategory
+                  : []
+              }
+              categoryItems={categoryItems}
+              activeStatusTab={activeStatusTab}
+              activeTaskCategory={activeTaskCategory}
+              onStatusSelect={setActiveStatusTab}
+              onCategorySelect={setActiveTaskCategory}
+            />
+            {/* Mobile Dynamic Filters */}
+            {Object.entries(currentWorkflowFilterConfig).length > 0 && (
+              <div className="px-4 py-2 flex items-center gap-2 flex-wrap bg-muted/30 border-b border-border">
+                <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <Filter className="h-3.5 w-3.5" />
                 </div>
+                {Object.entries(currentWorkflowFilterConfig).map(
+                  ([key, values]) => (
+                    <MultiSelect
+                      key={key}
+                      options={(values as string[]).map((v) => ({
+                        label:
+                          v.charAt(0).toUpperCase() +
+                          v.slice(1).toLowerCase().replace(/_/g, " "),
+                        value: v,
+                      }))}
+                      selected={activeFilters[key] || []}
+                      onChange={(newValues) =>
+                        handleFiltersChange({
+                          ...activeFilters,
+                          [key]: newValues,
+                        })
+                      }
+                      placeholder={
+                        key.charAt(0).toUpperCase() +
+                        key.slice(1).replace(/_/g, " ")
+                      }
+                      className="w-[120px]"
+                    />
+                  )
+                )}
+                {Object.keys(activeFilters).some(
+                  (key) => activeFilters[key].length > 0
+                ) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setActiveFilters({})}
+                    className="text-xs h-8 px-2"
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
 
-                {/* Desktop Filter Bar (empty for now) */}
-                <div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border"></div>
+          {/* Desktop Filter Bar (empty for now) */}
+          <div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border"></div>
 
-                {/* Content */}
-                <section className="px-4 flex-1 bg-gray-50 min-w-0 overflow-hidden pb-20 md:pb-0">
-                    <Suspense
-                        fallback={
-                            <Card>
-                                <CardContent className="py-8 text-sm text-muted-foreground">Loading tasks…</CardContent>
-                            </Card>
-                        }
-                    >
-                        {error && (
-                            <Card className="mb-2">
-                                <CardContent className="py-3 text-sm text-red-600">{error}</CardContent>
-                            </Card>
-                        )}
-                        {loading && (
-                            <Card className="mb-2">
-                                <CardContent className="py-3 text-sm text-muted-foreground">Loading patients…</CardContent>
-                            </Card>
-                        )}
+          {/* Content */}
+          <section className="px-4 flex-1 bg-gray-50 min-w-0 overflow-hidden pb-20 md:pb-0">
+            <Suspense
+              fallback={
+                <Card>
+                  <CardContent className="py-8 text-sm text-muted-foreground">
+                    Loading tasks…
+                  </CardContent>
+                </Card>
+              }
+            >
+              {error && (
+                <Card className="mb-2">
+                  <CardContent className="py-3 text-sm text-red-600">
+                    {error}
+                  </CardContent>
+                </Card>
+              )}
+              {loading && (
+                <Card className="mb-2">
+                  <CardContent className="py-3 text-sm text-muted-foreground">
+                    Loading patients…
+                  </CardContent>
+                </Card>
+              )}
 
-                        {/* Mobile: Card View */}
-                        <div className="md:hidden grid grid-cols-1 gap-1 sm:gap-1.5 w-full min-w-0 overflow-hidden">
-                            {pagedData.map((task) => (
-                                <TaskCard
-                                    key={task.id}
-                                    name={task.name}
-                                    badges={[
-                                        { text: task.riskLevel },
-                                        { text: task.status }
-                                    ]}
-                                    phone={task.phone}
-                                    tasks={`${task.taskCount} tasks`}
-                                    doctor={task.doctor}
-                                    date={task.lastVisit}
-                                    timeAgo=""
-                                    patientId={task.patientId}
-                                    is_verified={task.is_verified}
-                                    activeStatusTab={activeStatusTab}
-                                    agentWorkedStatus={task.agentWorkedStatus}
-                                />
-                            ))}
-                        </div>
+              {/* Mobile: Card View */}
+              <div className="md:hidden grid grid-cols-1 gap-1 sm:gap-1.5 w-full min-w-0 overflow-hidden">
+                {pagedData.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    name={task.name}
+                    badges={[{ text: task.riskLevel }, { text: task.status }]}
+                    phone={task.phone}
+                    tasks={`${task.taskCount} tasks`}
+                    doctor={task.doctor}
+                    date={task.lastVisit}
+                    timeAgo=""
+                    patientId={task.patientId}
+                    is_verified={task.is_verified}
+                    activeStatusTab={activeStatusTab}
+                    agentWorkedStatus={task.agentWorkedStatus}
+                  />
+                ))}
+              </div>
 
-                        {/* Desktop: Advanced Table View */}
-                        <div className="hidden md:block">
-                            <AdvancedTaskTable
-                                tasks={pagedData}
-                                departmentType={departmentType}
-                                onDepartmentTypeChange={setDepartmentType}
-                                viewTab={tab}
-                                onViewTabChange={setTab}
-                                searchQuery={searchQuery}
-                                onSearchQueryChange={setSearchQuery}
-                                activeStatusTab={activeStatusTab}
-                                workflowBuckets={currentWorkflowBuckets}
-                                activeFilters={activeFilters}
-                                onFiltersChange={handleFiltersChange}
-                                secondaryRow={
-                                    <TaskManagementFilters
-                                        departmentType={departmentType}
-                                        tab={tab}
-                                        statusItems={
-                                            tab === "patient"
-                                                ? statusItems
-                                                : (activeTaskCategory ? statusesForCategory : [])
-                                        }
-                                        categoryItems={categoryItems}
-                                        activeStatusTab={activeStatusTab}
-                                        activeTaskCategory={activeTaskCategory}
-                                        onStatusSelect={setActiveStatusTab}
-                                        onCategorySelect={setActiveTaskCategory}
-                                    />
-                                }
-                            />
-                        </div>
+              {/* Desktop: Advanced Table View */}
+              <div className="hidden md:block">
+                <AdvancedTaskTable
+                  tasks={pagedData}
+                  departmentType={departmentType}
+                  onDepartmentTypeChange={setDepartmentType}
+                  viewTab={tab}
+                  onViewTabChange={setTab}
+                  searchQuery={searchQuery}
+                  onSearchQueryChange={setSearchQuery}
+                  activeStatusTab={activeStatusTab}
+                  workflowBuckets={currentWorkflowBuckets}
+                  activeFilters={activeFilters}
+                  onFiltersChange={handleFiltersChange}
+                  secondaryRow={
+                    <TaskManagementFilters
+                      departmentType={departmentType}
+                      tab={tab}
+                      statusItems={
+                        tab === "patient"
+                          ? statusItems
+                          : activeTaskCategory
+                          ? statusesForCategory
+                          : []
+                      }
+                      categoryItems={categoryItems}
+                      activeStatusTab={activeStatusTab}
+                      activeTaskCategory={activeTaskCategory}
+                      onStatusSelect={setActiveStatusTab}
+                      onCategorySelect={setActiveTaskCategory}
+                    />
+                  }
+                />
+              </div>
 
-                        {/* Pagination */}
-                        <TaskManagementPagination
-                            currentPage={currentPage}
-                            totalPages={effectiveTotalPages}
-                            pageSize={pageSize}
-                            totalItems={totalItems}
-                            searchQuery={debouncedSearchQuery}
-                            onPageChange={setCurrentPage}
-                            onPageSizeChange={setPageSize}
-                        />
-                    </Suspense>
-                </section>
-            </main>
-        </div>
-    )
+              {/* Pagination */}
+              <TaskManagementPagination
+                currentPage={currentPage}
+                totalPages={effectiveTotalPages}
+                pageSize={pageSize}
+                totalItems={totalItems}
+                searchQuery={debouncedSearchQuery}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setPageSize}
+              />
+            </Suspense>
+          </section>
+        </main>
+      </div>
+    );
 }

@@ -530,7 +530,10 @@ export default function AdvancedTaskTable({
         {Object.entries(filterConfig).map(([key, values]) => (
           <MultiSelect
             key={key}
-            options={values.map((v) => ({ label: toTitleCase(v), value: v }))}
+            options={values.map((v) => ({
+              label: toTitleCase(v),
+              value: v,
+            }))}
             selected={activeFilters[key] || []}
             onChange={(newValues) => handleFilterChange(key, newValues)}
             placeholder={toTitleCase(key.replace(/_/g, " "))}

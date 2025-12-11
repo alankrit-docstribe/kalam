@@ -27,6 +27,9 @@ import { Label } from "@/components/ui/label";
 const USER_VISIBLE_COLUMNS: Record<string, string[]> = {
   Counsellor: ["Obstetrics", "Admissions"],
   Suparna: ["Radiology"],
+  Akin: ["Admissions", "Radiology", "Follow Up", "Referral", "Lab Test"],
+  Paras: ["Radiology", "Follow Up", "Referral", "Lab Test"],
+  // Add if you want specific tasks
 };
 
 // Trimester options for Obstetrics
@@ -148,7 +151,8 @@ export function CallPerformanceTab({
         !key.includes("_%") &&
         !lowerKey.startsWith("kshitij") &&
         !lowerKey.startsWith("kshitiz") &&
-        !lowerKey.startsWith("admin")
+        !lowerKey.startsWith("admin") &&
+        !lowerKey.startsWith("first")
       );
     });
 

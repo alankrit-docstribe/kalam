@@ -11,7 +11,9 @@ export default async function PatientPage({ params }: PatientPageProps) {
 
 
 
+
   
+
   
 
   return <PatientProfileV2Wrapper patientId={patientId} />;

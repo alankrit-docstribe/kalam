@@ -35,6 +35,7 @@ import { useAuth } from "@/lib/context/auth-context";
 import { uploadPrescription } from "@/lib/services/prescription.service";
 import type { WorkflowFormField } from "@/lib/types/auth.types";
 import { cn } from "@/lib/utils";
+import { isImageBlurry } from "@/lib/utils/image-processing";
 import cfg from "@/lib/services/prescriptionconfig.json" assert { type: "json" };
 import { toast } from "sonner";
 
@@ -199,6 +200,66 @@ export function PrescriptionUploadModal({
     }
   };
 
+  const processFiles = async (files: File[]) => {
+    const validFiles: File[] = [];
+    const blurryFiles: string[] = [];
+    const processingToast = toast.loading("Checking image quality...", {
+      description: "This may take a moment for the first image",
+    });
+
+    try {
+      for (const file of files) {
+        if (file.type.startsWith("image/")) {
+          try {
+            console.log(`[Upload Modal] Starting blur check for: ${file.name}`);
+            const { isBlurry, score } = await isImageBlurry(file);
+            console.log(`[Upload Modal] Blur result - File: ${file.name}, Score: ${score.toFixed(2)}, IsBlurry: ${isBlurry}`);
+
+            if (isBlurry) {
+              console.log(`[Upload Modal] REJECTED: ${file.name} - Image is too blurry (score: ${score.toFixed(2)})`);
+              blurryFiles.push(file.name);
+            } else {
+              console.log(`[Upload Modal] ACCEPTED: ${file.name} - Image quality is good (score: ${score.toFixed(2)})`);
+              validFiles.push(file);
+            }
+          } catch (e) {
+            console.error("[Upload Modal] Error checking blur for", file.name, e);
+            // If blur check fails, allow the file through
+            console.log(`[Upload Modal] ACCEPTED: ${file.name} - Blur check failed, allowing upload`);
+            validFiles.push(file);
+          }
+        } else {
+          // Non-image files (like PDFs) are always allowed
+          validFiles.push(file);
+        }
+      }
+    } finally {
+      toast.dismiss(processingToast);
+    }
+
+    if (blurryFiles.length > 0) {
+      const message = blurryFiles.length === 1
+        ? `Image "${blurryFiles[0]}" is too blurry. Please retake with better focus.`
+        : `${blurryFiles.length} images are too blurry. Please retake with better focus.`;
+
+      toast.error(message, {
+        style: {
+          fontSize: "1.2rem",
+          padding: "1.5rem",
+          fontWeight: "500",
+        },
+        duration: 5000,
+      });
+    }
+
+    if (validFiles.length > 0) {
+      setAttachedFiles((prev) => [...prev, ...validFiles]);
+      if (blurryFiles.length === 0) {
+        toast.success(`${validFiles.length} image${validFiles.length > 1 ? 's' : ''} added successfully!`);
+      }
+    }
+  };
+
   const handleCameraClick = () => {
     const input = document.createElement("input");
     input.type = "file";
@@ -208,7 +269,7 @@ export function PrescriptionUploadModal({
     input.onchange = (e) => {
       const files = Array.from((e.target as HTMLInputElement).files || []);
       if (files.length > 0) {
-        setAttachedFiles((prev) => [...prev, ...files]);
+        processFiles(files);
       }
     };
     input.click();
@@ -222,7 +283,7 @@ export function PrescriptionUploadModal({
     input.onchange = (e) => {
       const files = Array.from((e.target as HTMLInputElement).files || []);
       if (files.length > 0) {
-        setAttachedFiles((prev) => [...prev, ...files]);
+        processFiles(files);
       }
     };
     input.click();

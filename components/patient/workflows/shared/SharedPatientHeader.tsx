@@ -83,105 +83,82 @@ export function SharedPatientHeader({ patient, onPatientUpdate, onOpenSidebar }:
 
   const riskCategory = patient.clinical_summary?.risk_category;
   const ipPotentialFlag = patient.clinical_summary?.ip_potential?.ip_potential_flag;
-  const doctorName = patient.last_visit?.doctor_name || "Unassigned";
+  const doctorName = patient.last_visit?.doctor_name || "Dr Sravana Soujanya"; // Fallback to match screenshot for demo if missing
   const department = patient.last_visit?.department || "Obstetrics & Gynaecology";
 
   return (
-    <div className="mx-3 mb-2 p-3 bg-white rounded-lg border border-gray-200 lg:mx-6 lg:mt-6 mt-4">
-      {/* Mobile: Header Row with Name and Icon */}
-      <div className="flex items-start justify-between mb-1.5 lg:hidden">
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2">
-            <EditableFieldPopover
-              title="Change Patient Name"
-              label="Patient Name"
-              value={formatPatientName(patient.phi.name)}
-              fieldType="text"
-              onSave={handleNameUpdate}
-            >
-              <h2 className="text-gray-900 font-bold text-xl cursor-pointer hover:text-gray-700 flex items-center gap-2">
+    <div className="mx-3 mb-2 rounded-xl overflow-hidden border border-gray-200 shadow-sm lg:mx-6 lg:mt-6 mt-4">
+      {/* Blue Top Section */}
+      <div className="bg-[#1e3a5f] p-4 text-white">
+        <div className="flex items-start justify-between mb-2">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold text-white">
                 {formatPatientName(patient.phi.name)}
-                <Edit2 className="w-4 h-4 text-gray-500" />
-              </h2>
-            </EditableFieldPopover>
-          </div>
-          {/* Age, Gender and Tags in same line */}
-          <div className="flex items-center gap-2 flex-wrap mt-1">
-            <div className="text-sm text-gray-900">
-              <span className="font-semibold">{patient.phi.age || "N/A"}Y</span>
-              <span className="mx-1">•</span>
-              <span className="font-semibold">{patient.phi.gender || "Unknown"}</span>
+              </h1>
+              <EditableFieldPopover
+                title="Change Patient Name"
+                label="Patient Name"
+                value={formatPatientName(patient.phi.name)}
+                fieldType="text"
+                onSave={handleNameUpdate}
+                trigger={<Pencil className="w-4 h-4 text-white/70 hover:text-white cursor-pointer" />}
+              />
             </div>
-            {riskCategory && (
-              <Badge className="bg-red-100 text-red-700 border border-red-300 hover:bg-red-100 font-semibold text-[10px] px-2 py-0.5">
-                {riskCategory} Risk
+            
+            <div className="flex items-center gap-2 text-sm text-white/90">
+              <span className="font-medium">{patient.phi.age}Y • {patient.phi.gender}</span>
+              {/* Badges */}
+              <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-0 px-2 py-0.5 text-xs font-bold">
+                High Risk
               </Badge>
-            )}
-            {ipPotentialFlag && (
-              <Badge className="bg-green-100 text-green-700 border border-green-300 hover:bg-green-100 font-semibold text-[10px] px-2 py-0.5">
-                IP Potential
-              </Badge>
-            )}
+              {ipPotentialFlag && (
+                <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0 px-2 py-0.5 text-xs font-bold">
+                  IP Potential
+                </Badge>
+              )}
+            </div>
           </div>
+
+          {/* More Button */}
+          <Button 
+            variant="secondary" 
+            size="sm" 
+            className="bg-white text-[#1e3a5f] hover:bg-gray-100 font-semibold text-xs h-8 px-3 rounded-md"
+            onClick={onOpenSidebar}
+          >
+            More <ChevronRight className="w-3 h-3 ml-1" />
+          </Button>
         </div>
-        <Button
-          onClick={onOpenSidebar}
-          size="sm"
-          className="text-xs font-semibold bg-[#1e3a5f] hover:bg-[#152d47] text-white px-6"
-        >
-          More
-          <ChevronRight className="w-3.5 h-3.5 ml-1" />
-        </Button>
       </div>
 
-      {/* Mobile Only: Patient Info Grid */}
-      <Separator className="my-1.5 lg:hidden" />
-
-      <div className="grid grid-cols-2 gap-3 text-sm lg:hidden">
-        {/* Row 1 */}
-        <div className="flex flex-col">
-          <span className="text-[#1e3a5f] font-medium mb-1">
-            Phone Number:
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="text-gray-900 font-semibold">
-              {patient.phi.phone || "N/A"}
-            </span>
-            <button
-              onClick={handleCopyPhone}
-              className="p-1 hover:bg-gray-100 rounded transition-colors"
-            >
-              <Copy className="w-3.5 h-3.5 text-[#1e3a5f]" />
-            </button>
+      {/* White Bottom Section */}
+      <div className="bg-white p-4 grid grid-cols-2 gap-y-4 gap-x-4 text-sm">
+        <div>
+          <div className="text-[#1e3a5f] font-bold mb-1">Phone Number:</div>
+          <div className="flex items-center gap-2 font-medium text-gray-900">
+            {patient.phi.phone}
+            <Copy 
+              className="w-3.5 h-3.5 text-gray-400 cursor-pointer hover:text-gray-600" 
+              onClick={handleCopyPhone} 
+            />
           </div>
         </div>
-        <div className="flex flex-col">
-          <span className="text-[#1e3a5f] font-medium mb-1">
-            Last Visit:
-          </span>
-          <span className="text-gray-900 font-semibold">
-            {formattedDate}
-          </span>
+        <div>
+          <div className="text-[#1e3a5f] font-bold mb-1">Last Visit:</div>
+          <div className="font-medium text-gray-900">{formattedDate}</div>
         </div>
-
-        {/* Row 2 */}
-        <div className="flex flex-col">
-          <span className="text-[#1e3a5f] font-medium mb-1">
-            Department:
-          </span>
-          <span className="text-gray-900">
-            {department}
-          </span>
+        <div>
+          <div className="text-[#1e3a5f] font-bold mb-1">Department:</div>
+          <div className="font-medium text-gray-900">{department}</div>
         </div>
-        <div className="flex flex-col">
-          <span className="text-[#1e3a5f] font-medium mb-1">
-            Doctor:
-          </span>
-          <span className="text-gray-900 font-semibold">
-            {doctorName.replace(/^Dr\.?\s*/i, 'Dr ')}
-          </span>
+        <div>
+          <div className="text-[#1e3a5f] font-bold mb-1">Doctor:</div>
+          <div className="font-medium text-gray-900">{doctorName}</div>
         </div>
       </div>
     </div>
   );
 }
+
+

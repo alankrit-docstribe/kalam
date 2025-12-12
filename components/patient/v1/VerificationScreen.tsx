@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Check, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
+import { Check, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, Plus, Minus, ChevronDown } from "lucide-react";
 // import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -663,34 +663,26 @@ export function VerificationScreen({
             transition={{ duration: 0.4, delay: 0.1 }}
           >
             <div
-              className="px-3 md:px-6 py-2.5 md:py-4 border-b flex items-center justify-between gap-2"
-              style={{ backgroundColor: '#f8fafc' }}
+              className="px-3 md:px-6 py-2.5 md:py-4 border-b flex items-start justify-between gap-2 bg-white"
             >
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-base md:text-lg text-gray-900 truncate">Prescription Image</h3>
-                  {prescriptionImages.length > 1 && (
+                <h3 className="text-base md:text-lg font-medium truncate" style={{ color: '#13538a' }}>Prescription Image</h3>
+                {uploadedBy && (
+                  <p className="text-xs md:text-sm text-black font-medium mt-0.5 flex items-center gap-1">
+                    <span className="text-gray-400">•</span>
+                    Uploaded by: {uploadedBy}
+                  </p>
+                )}
+                {prescriptionImages.length > 1 && (
+                  <div className="mt-1">
                     <span
-                      className="text-xs md:text-sm px-2 py-0.5 rounded-full text-white flex-shrink-0"
+                      className="text-[10px] px-2 py-0.5 rounded-full text-white inline-block"
                       style={{ backgroundColor: '#13538a' }}
                     >
                       {currentImageIndex + 1} / {prescriptionImages.length}
                     </span>
-                  )}
-                  {uploadedBy && (
-                    <span className="text-xs md:text-sm text-black flex items-center gap-1">
-                      <span className="opacity-50">•</span>
-                      <span className="font-medium">Uploaded by:</span>
-                      <span>{uploadedBy}</span>
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs md:text-sm text-gray-500 hidden sm:block">
-                  {prescriptionImages.length > 1
-                    ? 'Use arrows to navigate • Verify against prescriptions'
-                    : 'Verify against this prescription'
-                  }
-                </p>
+                  </div>
+                )}
               </div>
 
               {/* Image Controls */}
@@ -863,139 +855,85 @@ export function VerificationScreen({
 
             <div className="relative z-10">
               {/* Header */}
-              <div className="mb-3 md:mb-6">
+              <div className="mb-4 md:mb-6">
                 <div className="flex items-center justify-between">
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-base md:text-xl text-gray-900 flex items-center gap-2">
-                      <span className="w-1 h-6 md:h-7 rounded-full" style={{ backgroundColor: '#13538a' }} />
+                    <h2 className="text-lg md:text-xl font-medium text-[#13538a] flex items-center gap-3">
+                      <span className="w-1.5 h-6 rounded-full bg-[#13538a]" />
                       Verify Patient Details
                     </h2>
-                    <p className="text-[10px] md:text-sm text-gray-500 ml-3 md:ml-3">
-                      {editingField ? 'Editing...' : 'Review and confirm information'}
-                    </p>
                   </div>
-                  {/* {editingField && (
-                    <motion.div
-                      initial={{ scale: 0, rotate: -180 }}
-                      animate={{ scale: 1, rotate: 0 }}
-                      className="flex-shrink-0"
-                    >
-                      <div className="w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: '#13538a20' }}>
-                        <Edit3 className="w-3.5 h-3.5 md:w-5 md:h-5" style={{ color: '#13538a' }} />
-                      </div>
-                    </motion.div>
-                  )} */}
                 </div>
               </div>
 
-              {/* Verification Fields */}
-              <div className="space-y-2.5 md:space-y-5">
-                {/* Age Field with +/- Buttons */}
-                <div>
-                  <label className="block text-xs md:text-sm mb-1.5 md:mb-2 text-gray-700 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#13538a' }} />
-                    Age
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleAgeDecrement}
-                      className="p-2 md:p-2.5 rounded-lg transition-all flex-shrink-0 shadow-sm hover:shadow-md"
-                      style={{
-                        backgroundColor: '#f8fafc',
-                        border: '2px solid #e2e8f0'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = '#13538a10';
-                        e.currentTarget.style.borderColor = '#13538a';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = '#f8fafc';
-                        e.currentTarget.style.borderColor = '#e2e8f0';
-                      }}
-                    >
-                      <Minus className="w-3.5 h-3.5 md:w-5 md:h-5" style={{ color: '#13538a' }} />
-                    </button>
-                    <input
-                      type="text"
-                      value={tempData.age}
-                      onChange={(e) => handleFieldChange('age', e.target.value)}
-                      onClick={() => handleFieldClick('age')}
-                      className="flex-1 px-3 py-2 md:py-3.5 text-center border-2 rounded-lg focus:outline-none transition-all shadow-sm text-base md:text-xl"
-                      style={{
-                        borderColor: editingField === 'age' ? '#13538a' : '#e2e8f0',
-                        backgroundColor: '#ffffff'
-                      }}
-                      placeholder="Age"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAgeIncrement}
-                      className="p-2 md:p-2.5 rounded-lg transition-all flex-shrink-0 shadow-sm hover:shadow-md"
-                      style={{
-                        backgroundColor: '#f8fafc',
-                        border: '2px solid #e2e8f0'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = '#13538a10';
-                        e.currentTarget.style.borderColor = '#13538a';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = '#f8fafc';
-                        e.currentTarget.style.borderColor = '#e2e8f0';
-                      }}
-                    >
-                      <Plus className="w-3.5 h-3.5 md:w-5 md:h-5" style={{ color: '#13538a' }} />
-                    </button>
-                  </div>
-                </div>
 
-                {/* Gender Field - Custom Button Selection */}
-                <div>
-                  <label className="block text-xs md:text-sm mb-1.5 md:mb-2 text-gray-700 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#13538a' }} />
-                    Gender
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {['Male', 'Female', 'Other'].map((gender) => (
+              {/* Verification Fields */}
+              <div className="space-y-4 md:space-y-6">
+                
+                {/* Row 1: Age and Gender */}
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Age Field */}
+                  <div>
+                    <label className="block text-xs md:text-sm mb-1.5 text-[#13538a] font-medium flex items-center gap-1.5">
+                      <span className="w-1 h-1 rounded-full bg-[#13538a]" />
+                      Age
+                    </label>
+                    <div className="flex items-center">
                       <button
-                        key={gender}
                         type="button"
-                        onClick={() => {
-                          handleFieldChange('gender', gender);
+                        onClick={handleAgeDecrement}
+                        className="px-3 py-2 rounded-l-lg border-y border-l border-gray-200 bg-gray-50 hover:bg-gray-100 transition-colors"
+                      >
+                        <Minus className="w-4 h-4 text-gray-500" />
+                      </button>
+                      <input
+                        type="text"
+                        value={tempData.age}
+                        onChange={(e) => handleFieldChange('age', e.target.value)}
+                        onClick={() => handleFieldClick('age')}
+                        className="w-full py-2 text-center border-y border-gray-200 focus:outline-none text-gray-900 font-medium"
+                        placeholder="Age"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAgeIncrement}
+                        className="px-3 py-2 rounded-r-lg border-y border-r border-gray-200 bg-gray-50 hover:bg-gray-100 transition-colors"
+                      >
+                        <Plus className="w-4 h-4 text-gray-500" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Gender Field */}
+                  <div>
+                    <label className="block text-xs md:text-sm mb-1.5 text-[#13538a] font-medium flex items-center gap-1.5">
+                      <span className="w-1 h-1 rounded-full bg-[#13538a]" />
+                      Gender
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={tempData.gender}
+                        onChange={(e) => {
+                          handleFieldChange('gender', e.target.value);
                           handleFieldClick('gender');
                         }}
-                        className="relative px-3 py-2 md:py-3 rounded-lg border-2 transition-all shadow-sm hover:shadow-md text-xs md:text-base"
-                        style={{
-                          backgroundColor: tempData.gender === gender ? '#13538a' : '#ffffff',
-                          borderColor: tempData.gender === gender ? '#13538a' : '#e2e8f0',
-                          color: tempData.gender === gender ? '#ffffff' : '#374151'
-                        }}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg appearance-none bg-white text-gray-900 font-medium focus:outline-none focus:border-[#13538a]"
                       >
-                        {tempData.gender === gender && (
-                          <motion.div
-                            layoutId="gender-indicator"
-                            className="absolute inset-0 rounded-lg"
-                            style={{ backgroundColor: '#13538a' }}
-                            initial={false}
-                            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                          />
-                        )}
-                        <span className="relative z-10 flex items-center justify-center gap-1.5">
-                          {tempData.gender === gender && (
-                            <Check className="w-3 h-3 md:w-4 md:h-4" />
-                          )}
-                          {gender}
-                        </span>
-                      </button>
-                    ))}
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                      </select>
+                      <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                        <ChevronDown className="w-4 h-4 text-gray-500" />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
                 {/* Phone Field */}
                 <div>
-                  <label className="block text-xs md:text-sm mb-1.5 md:mb-2 text-gray-700 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#13538a' }} />
+                  <label className="block text-xs md:text-sm mb-1.5 text-[#13538a] font-medium flex items-center gap-1.5">
+                    <span className="w-1 h-1 rounded-full bg-[#13538a]" />
                     Phone Number
                   </label>
                   <div className="relative">
@@ -1007,77 +945,26 @@ export function VerificationScreen({
                       disabled={noPhoneNumber}
                       placeholder="10 digit number"
                       maxLength={10}
-                      className="w-full px-3 md:px-4 py-2 md:py-3.5 border-2 rounded-lg focus:outline-none transition-all shadow-sm disabled:bg-gray-50 disabled:cursor-not-allowed text-base md:text-lg"
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-[#13538a] transition-all disabled:bg-gray-50 disabled:cursor-not-allowed text-gray-900 font-medium"
                       style={{
-                        borderColor: editingField === 'phone' ? '#13538a' : '#e2e8f0',
                         backgroundColor: noPhoneNumber ? '#f9fafb' : '#ffffff'
                       }}
                     />
                     {tempData.phone && tempData.phone !== 'No Number' && tempData.phone.length === 10 && (
-                      <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        className="absolute right-3 top-1/2 -translate-y-1/2"
-                      >
-                        <div className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-green-500 flex items-center justify-center">
-                          <Check className="w-3 h-3 md:w-4 md:h-4 text-white" strokeWidth={3} />
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                        <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
+                          <Check className="w-3 h-3 text-white" strokeWidth={3} />
                         </div>
-                      </motion.div>
+                      </div>
                     )}
                   </div>
                   {tempData.phone && tempData.phone !== 'No Number' && tempData.phone.length < 10 && (
-                    <motion.p
-                      initial={{ opacity: 0, y: -5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="text-[10px] md:text-xs mt-1 flex items-center gap-1"
-                      style={{ color: '#d97706' }}
-                    >
+                    <p className="text-xs mt-1 text-amber-600 flex items-center gap-1">
                       <span className="w-1 h-1 rounded-full bg-amber-500" />
                       {10 - tempData.phone.length} digits remaining
-                    </motion.p>
+                    </p>
                   )}
                 </div>
-
-                {/* No Phone Number Checkbox */}
-                {/* <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2 }}
-                  className="p-2.5 md:p-3.5 rounded-lg border-2 shadow-sm"
-                  style={{
-                    backgroundColor: noPhoneNumber ? '#fef3c7' : '#fffbeb',
-                    borderColor: noPhoneNumber ? '#f59e0b' : '#fbbf24'
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={handleNoPhoneToggle}
-                    className="flex items-center gap-2 md:gap-2.5 w-full text-left group"
-                  >
-                    <div 
-                      className="w-4 h-4 md:w-5 md:h-5 rounded border-2 transition-all flex items-center justify-center flex-shrink-0 shadow-sm"
-                      style={{
-                        backgroundColor: noPhoneNumber ? '#f59e0b' : '#ffffff',
-                        borderColor: noPhoneNumber ? '#f59e0b' : '#fbbf24'
-                      }}
-                    >
-                      {noPhoneNumber && (
-                        <motion.div
-                          initial={{ scale: 0, rotate: -180 }}
-                          animate={{ scale: 1, rotate: 0 }}
-                          transition={{ type: "spring", stiffness: 500, damping: 15 }}
-                        >
-                          <Check className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-white" strokeWidth={3} />
-                        </motion.div>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="text-[11px] md:text-base" style={{ color: '#92400e' }}>
-                        No phone number available in prescription
-                      </span>
-                    </div>
-                  </button>
-                </motion.div> */}
 
                 {/* No Phone Confirmation (Step 2) */}
                 <AnimatePresence>

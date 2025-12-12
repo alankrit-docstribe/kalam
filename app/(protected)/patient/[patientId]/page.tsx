@@ -9,6 +9,9 @@ interface PatientPageProps {
 export default async function PatientPage({ params }: PatientPageProps) {
   const { patientId } = await params;
 
+
+
+  
   
 
   return <PatientProfileV2Wrapper patientId={patientId} />;
